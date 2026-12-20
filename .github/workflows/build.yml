@@ -107,7 +107,7 @@ jobs:
         run: |
           # A shared CI machine is sometimes too slow to create the test world in time; that is retried once.
           echo "cores: $(nproc)" | tee -a ingame.log; free -m | tee -a ingame.log
-          ( sleep 70; for k in 1 2; do for p in $(pgrep -f KnotClient); do echo "=== jstack $p"; jstack $p | grep -A14 -E '"(Server thread|Render thread|Test thread)"'; done; sleep 20; done ) > threads.log 2>&1 &
+          ( sleep 70; for k in 1 2; do for p in $(ps -eo pid,comm --sort=-%cpu | awk '$2=="java"{print $1}' | head -2); do echo "=== jstack $p"; jstack $p | grep -A14 -E '"(Server thread|Render thread|Test thread)"'; done; sleep 20; done ) > threads.log 2>&1 &
           ( while true; do sleep 25; echo "--- top"; top -b -n1 -o %CPU | head -12; done ) > cpu.log 2>&1 &
           for attempt in 1 2; do
             echo "=== attempt $attempt" | tee -a ingame.log
