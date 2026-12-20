@@ -1,0 +1,138 @@
+name: Build VEXX Client
+
+# Runs on every push and can be started by hand from the Actions tab (also in the GitHub mobile app).
+# Everything a person needs to read lands in the run's summary page, so no command line is needed.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# bash with pipefail, so a failing step piped through tee is reported as failed
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # 1. The engine-independent code and its 450+ checks, plus a check of every Minecraft name against the real Yarn mappings.
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Unit tests (no Minecraft needed)
+        run: |
+          mkdir -p /tmp/lib
+          curl -fsSL -o /tmp/lib/gson.jar https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar
+          GSON=/tmp/lib/gson.jar PREVIEW_DIR=/tmp/previews bash -c 'mkdir -p /tmp/previews && bash tests/run.sh' 2>&1 | tee tests.log
+          echo "### Unit tests" >> $GITHUB_STEP_SUMMARY
+          echo "PASS lines: $(grep -c '^PASS' tests.log), FAIL lines: $(grep -c '^FAIL' tests.log)" >> $GITHUB_STEP_SUMMARY
+      - name: Check Minecraft names against Yarn 1.21.11
+        run: |
+          git clone --depth 1 --branch 1.21.11 https://github.com/FabricMC/yarn.git /tmp/yarn
+          python3 tools/yarn_check.py /tmp/yarn/mappings src/main/java | tee yarn.log
+          python3 tools/mixin_check.py /tmp/yarn/mappings src/main/java/dev/vexx/client/mixin | tee -a yarn.log
+          echo "### Yarn name check" >> $GITHUB_STEP_SUMMARY
+          tail -3 yarn.log >> $GITHUB_STEP_SUMMARY
+
+  # 2. The real Fabric build. This is what produces the JAR.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+      - name: Summary (errors first, so they can be read on a phone)
+        if: always()
+        run: |
+          {
+            echo "### Gradle build"
+            if grep -q "BUILD SUCCESSFUL" build.log; then echo "**BUILD SUCCESSFUL**"; else echo "**BUILD FAILED**"; fi
+            echo '```'
+            grep -E "error:|warning: \[|FAILED|What went wrong|Could not|symbol:|location:" -A2 build.log | head -150
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vexx-client-jar
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+  # 3. The real game, headless: boots Minecraft 1.21.11, makes a world and checks the hooks from screenshots of the real render.
+  ingame:
+    runs-on: ubuntu-latest
+    needs: build
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Software OpenGL and a virtual display
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libglu1-mesa mesa-utils
+      - name: Run the in-game tests
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_GL_VERSION_OVERRIDE: "4.5"
+          MESA_GLSL_VERSION_OVERRIDE: "450"
+        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGametest -PvexxGametest --no-daemon --stacktrace 2>&1 | tee ingame.log; exit ${PIPESTATUS[0]}
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### In-game tests"
+            grep "VexxGameTest" ingame.log || echo "(no test lines found: the game may not have started; see the ingame-log artifact)"
+          } >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingame-log
+          path: |
+            ingame.log
+            build/run/**/logs/latest.log
+            run/**/logs/latest.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingame-screenshots
+          path: |
+            build/run/**/screenshots/**
+            run/**/screenshots/**
+          if-no-files-found: ignore
+
+  # 4. Only if the main build failed: the same project with the older, stable Loom, so a bad snapshot is not mistaken for a code error.
+  build-fallback:
+    runs-on: ubuntu-latest
+    needs: build
+    if: failure()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Switch to the stable Loom 1.14 / Loader 0.18.1 / Fabric API 0.139.5
+        run: |
+          sed -i "s/id 'net.fabricmc.fabric-loom-remap'/id 'fabric-loom'/" build.gradle
+          sed -i "s/^loom_version=.*/loom_version=1.14/; s/^loader_version=.*/loader_version=0.18.1/; s/^fabric_version=.*/fabric_version=0.139.5+1.21.11/" gradle.properties
+      - name: Build
+        run: ./gradlew build --no-daemon --stacktrace 2>&1 | tee build-fallback.log; exit ${PIPESTATUS[0]}
+      - name: Summary
+        if: always()
+        run: |
+          { echo "### Fallback build (stable Loom)"; grep -E "BUILD|error:|What went wrong" -A2 build-fallback.log | head -80; } >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vexx-client-jar-fallback
+          path: build/libs/*.jar
+          if-no-files-found: ignore

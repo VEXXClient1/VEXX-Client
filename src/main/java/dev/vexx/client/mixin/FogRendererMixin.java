@@ -1,0 +1,57 @@
+package dev.vexx.client.mixin;
+
+import dev.vexx.client.mc.VexxClient;
+import dev.vexx.client.visual.SkyDirector;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.render.fog.FogRenderer;
+import net.minecraft.client.world.ClientWorld;
+import org.joml.Vector4f;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/**
+ * Sky Mod: the horizon. The colour of the sky near the horizon is the fog colour, so it is changed here, but only
+ * for ordinary air in the overworld. Under water, in lava, with blindness and so on the game's own fog is kept.
+ * New vectors are returned instead of editing the game's, so nothing can build up from frame to frame.
+ */
+@Mixin(FogRenderer.class)
+public abstract class FogRendererMixin {
+    /** Set at the start of each fog update: may the custom horizon be used for this frame's fog? */
+    private static boolean vexx$useCustom;
+
+    @Inject(method = "applyFog(Lnet/minecraft/client/render/Camera;ILnet/minecraft/client/render/RenderTickCounter;FLnet/minecraft/client/world/ClientWorld;)Lorg/joml/Vector4f;",
+            at = @At("HEAD"), require = 0)
+    private void vexx$begin(Camera camera, int viewDistance, RenderTickCounter counter, float skyDarkness, ClientWorld world, CallbackInfoReturnable<Vector4f> cir) {
+        SkyDirector sky = VexxClient.sky();
+        vexx$useCustom = sky != null && sky.active() && VexxClient.isOverworld(world)
+                && "ATMOSPHERIC".equals(camera.getSubmersionType().name());
+    }
+
+    @Inject(method = "applyFog(Lnet/minecraft/client/render/Camera;ILnet/minecraft/client/render/RenderTickCounter;FLnet/minecraft/client/world/ClientWorld;)Lorg/joml/Vector4f;",
+            at = @At("RETURN"), cancellable = true, require = 0)
+    private void vexx$clearColour(Camera camera, int viewDistance, RenderTickCounter counter, float skyDarkness, ClientWorld world, CallbackInfoReturnable<Vector4f> cir) {
+        if (vexx$useCustom && cir.getReturnValue() != null) cir.setReturnValue(vexx$tint(cir.getReturnValue(), world));
+    }
+
+    /** The fog uniform buffer is written from this colour, which is what the sky's horizon is shaded with. */
+    @ModifyVariable(method = "applyFog(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V", at = @At("HEAD"), argsOnly = true, require = 0)
+    private Vector4f vexx$bufferColour(Vector4f fogColor) {
+        if (!vexx$useCustom || fogColor == null) return fogColor;
+        ClientWorld world = net.minecraft.client.MinecraftClient.getInstance().world;
+        return world == null ? fogColor : vexx$tint(fogColor, world);
+    }
+
+    private static Vector4f vexx$tint(Vector4f vanilla, ClientWorld world) {
+        SkyDirector sky = VexxClient.sky();
+        int argb = 0xFF000000
+                | (Math.round(clamp(vanilla.x) * 255f) << 16) | (Math.round(clamp(vanilla.y) * 255f) << 8) | Math.round(clamp(vanilla.z) * 255f);
+        int out = sky.horizon(argb, world.getTimeOfDay(), System.nanoTime());
+        return new Vector4f(((out >> 16) & 255) / 255f, ((out >> 8) & 255) / 255f, (out & 255) / 255f, vanilla.w);
+    }
+
+    private static float clamp(float v) { return v < 0f ? 0f : Math.min(v, 1f); }
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "vexxclient",
+  "version": "${version}",
+  "name": "VEXX Client",
+  "description": "VEXX Client: modules, click GUI, HUD and visuals for Minecraft 1.21.11.",
+  "authors": [
+    "VEXX Client"
+  ],
+  "license": "MIT",
+  "icon": "assets/vexxclient/icon.png",
+  "environment": "client",
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "entrypoints": {
+    "client": [
+      "dev.vexx.client.mc.VexxClient"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "vexxclient.mixins.json",
+      "environment": "client"
+    },
+    {
+      "config": "vexxclient.splash.mixins.json",
+      "environment": "client"
+    }
+  ]
+}

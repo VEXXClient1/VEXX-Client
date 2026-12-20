@@ -1,0 +1,17 @@
+{
+  "required": false,
+  "package": "dev.vexx.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "SkyRenderStateAccessor",
+    "SkyRenderingMixin",
+    "FogRendererMixin",
+    "WorldRendererMixin",
+    "EntityRenderManagerMixin",
+    "GameRendererMixin",
+    "InGameHudMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

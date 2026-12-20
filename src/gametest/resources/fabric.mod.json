@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "vexxclient-gametest",
+  "name": "VEXX Client in-game tests",
+  "version": "1.0.0",
+  "environment": "client",
+  "license": "All-Rights-Reserved",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "dev.vexx.client.gametest.VexxGameTest"
+    ]
+  },
+  "depends": {
+    "vexxclient": "*"
+  }
+}

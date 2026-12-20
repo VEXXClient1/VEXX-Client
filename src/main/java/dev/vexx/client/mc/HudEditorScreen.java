@@ -1,0 +1,66 @@
+package dev.vexx.client.mc;
+
+// NOT COMPILED here. Names and descriptors were checked against the Yarn 1.21.11 mappings (tools/yarn_check.py, tools/mixin_check.py).
+
+import dev.vexx.client.game.GameSnapshot;
+import dev.vexx.client.modules.ModuleRegistry;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.text.Text;
+
+/** Drag HUD elements around. Enabled elements only; turn more on in the click GUI first. */
+public final class HudEditorScreen extends Screen {
+    private final ModuleRegistry registry;
+
+    public HudEditorScreen(ModuleRegistry registry) {
+        super(Text.literal("Vexx HUD editor"));
+        this.registry = registry;
+    }
+
+    @Override public boolean shouldPause() { return false; }
+
+    @Override public boolean shouldCloseOnEsc() { return false; }
+
+    @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        McRenderer r = new McRenderer(context);
+        GameSnapshot g = McGameView.snapshot(MinecraftClient.getInstance(), delta, false, false);
+        context.fill(0, 0, width, height, 0x66000000);
+        registry.hud.render(r, g, width, height, true);
+        String hint = "Drag elements to move them. Press Esc when you are done.";
+        r.drawText(hint, (width - r.textWidth(hint, 1f)) / 2f, height / 2f, 0xFFEDEBF5, 1f);
+    }
+
+    // The click event's own x and y have no stable Yarn names, so the pointer comes from the mouse, in GUI units.
+    private double pointerX() { return client.mouse.getScaledX(client.getWindow()); }
+    private double pointerY() { return client.mouse.getScaledY(client.getWindow()); }
+
+    @Override public boolean mouseClicked(Click click, boolean doubled) {
+        return click.button() == 0 && registry.hud.mousePressed((float) pointerX(), (float) pointerY());
+    }
+
+    @Override public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+        registry.hud.mouseDragged((float) pointerX(), (float) pointerY(), width, height);
+        return true;
+    }
+
+    @Override public boolean mouseReleased(Click click) {
+        registry.hud.mouseReleased();
+        return true;
+    }
+
+    @Override public boolean keyPressed(KeyInput input) {
+        if (input.isEscape()) {
+            close();
+            return true;
+        }
+        return super.keyPressed(input);
+    }
+
+    @Override public void close() {
+        VexxClient.saveConfig();
+        super.close();
+    }
+}

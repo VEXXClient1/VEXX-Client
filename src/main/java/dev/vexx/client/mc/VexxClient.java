@@ -1,0 +1,182 @@
+package dev.vexx.client.mc;
+
+// NOT COMPILED here. Names and descriptors were checked against the Yarn 1.21.11 mappings (tools/yarn_check.py, tools/mixin_check.py).
+
+import dev.vexx.client.core.ConfigManager;
+import dev.vexx.client.core.HookStatus;
+import dev.vexx.client.core.Module;
+import dev.vexx.client.core.PermitList;
+import dev.vexx.client.core.PlayEnvironment;
+import dev.vexx.client.modules.camera.FovController;
+import dev.vexx.client.game.GameSnapshot;
+import dev.vexx.client.gui.ClickGui;
+import dev.vexx.client.gui.LoadingScreen;
+import dev.vexx.client.modules.ModuleRegistry;
+import dev.vexx.client.modules.hud.Watermark;
+import dev.vexx.client.modules.visuals.CustomSkies;
+import dev.vexx.client.visual.SkyDirector;
+import java.util.HashMap;
+import java.util.Map;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import org.lwjgl.glfw.GLFW;
+
+/** Fabric entrypoint: wires the tested Vexx core into the running game. */
+public final class VexxClient implements ClientModInitializer {
+    private static final System.Logger LOG = System.getLogger("VexxClient");
+    private static ModuleRegistry registry;
+    private static ClickGui gui;
+    private static ConfigManager config;
+    private static PermitList permits;
+    private static SkyDirector sky;
+    private static final LoadingScreen LOADING = new LoadingScreen();
+    private static long lastHudNanos = System.nanoTime();
+
+    private boolean openKeyWasDown;
+    private final Map<String, Boolean> moduleKeyWasDown = new HashMap<>();
+
+    @Override
+    public void onInitializeClient() {
+        registry = new ModuleRegistry();
+        sky = new SkyDirector(registry.skies, registry.timeChanger);
+        gui = new ClickGui(registry.manager);
+        config = new ConfigManager(FabricLoader.getInstance().getConfigDir().resolve("vexxclient"), registry.manager);
+        config.registerSettings("gui", gui.guiSettings());
+        config.load();
+        permits = new PermitList(FabricLoader.getInstance().getConfigDir().resolve("vexxclient").resolve("permitted_servers.txt"));
+        permits.load();
+        gui.permitLabel = VexxClient::permitLabel;
+        gui.onTogglePermit = () -> {
+            String id = currentServer(MinecraftClient.getInstance());
+            if (id != null) permits.toggle(id);
+        };
+        gui.onOpenHudEditor = () -> MinecraftClient.getInstance().setScreen(new HudEditorScreen(registry));
+
+        ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+        HudRenderCallback.EVENT.register(this::onHud);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> saveConfig());
+        LOG.log(System.Logger.Level.INFO, "VEXX Client " + Watermark.VERSION + " loaded with " + registry.manager.all().size() + " modules");
+    }
+
+    // ---- accessors for mixins ----
+    public static SkyDirector sky() { return sky; }
+    /** Used by the in-game tests (src/gametest). */
+    public static ModuleRegistry registry() { return registry; }
+    public static ClickGui gui() { return gui; }
+    public static FovController fov() { return registry == null ? null : registry.fov; }
+    public static boolean hidesVanillaCrosshair() { return registry != null && registry.crosshair.isEnabled(); }
+
+    /** The environment Vexx modules are gated on, read from the live game. */
+    private static PlayEnvironment environment(MinecraftClient mc) {
+        String server = currentServer(mc);
+        return new Env(mc.isInSingleplayer(), server != null && permits != null && permits.contains(server));
+    }
+
+    /** True when Custom Models is on and allowed here, and a player this far away is drawn by it instead of the game. */
+    public static boolean replacesVanillaPlayer(double distance) {
+        if (registry == null) return false;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || mc.options.hudHidden) return false; // the custom characters are part of the HUD layer
+        return registry.customModels.isActive(environment(mc)) && registry.customModels.replaces(distance);
+    }
+    /** True for the overworld; Sky Mod and Time Changer leave the Nether, the End and custom dimensions alone. */
+    public static boolean isOverworld(net.minecraft.world.World world) {
+        return world != null && "overworld".equals(world.getRegistryKey().getValue().getPath());
+    }
+
+    public static PermitList permits() { return permits; }
+
+    /** Address of the multiplayer server we are on, or null in singleplayer / on the title screen. */
+    private static String currentServer(MinecraftClient mc) {
+        if (mc.world == null || mc.isInSingleplayer() || mc.getCurrentServerEntry() == null) return null;
+        return mc.getCurrentServerEntry().address;
+    }
+
+    private static String permitLabel() {
+        String id = currentServer(MinecraftClient.getInstance());
+        if (id == null) return null;
+        return permits.contains(id) ? "Remove permission for this server" : "Permit this server";
+    }
+
+    public static LoadingScreen loading() { return LOADING; }
+    public static void saveConfig() { if (config != null) config.save(); }
+
+    private record Env(boolean singleplayer, boolean permitted) implements PlayEnvironment {
+        @Override public boolean isSingleplayer() { return singleplayer; }
+        @Override public boolean isExplicitlyPermitted() { return permitted; }
+    }
+
+    private static boolean down(long window, int key) { return GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS; }
+
+    private void onTick(MinecraftClient mc) {
+        long window = mc.getWindow().getHandle();
+
+        boolean open = down(window, ClickGui.OPEN_KEY);
+        if (open && !openKeyWasDown && mc.currentScreen == null) {
+            gui.setOpen(true);
+            mc.setScreen(new VexxScreen(gui));
+        }
+        openKeyWasDown = open;
+
+        if (mc.currentScreen == null) {
+            for (Module m : registry.manager.all()) {
+                if (m.keybind() < 0) continue;
+                boolean now = down(window, m.keybind());
+                if (now && !moduleKeyWasDown.getOrDefault(m.id, false)) m.toggle();
+                moduleKeyWasDown.put(m.id, now);
+            }
+        }
+
+        if (mc.player != null && mc.world != null) {
+            GameSnapshot g = McGameView.snapshot(mc, 1f, false, false);
+            registry.ticks.run(g, new McActions(mc));
+        } else {
+            registry.ticks.run(GameSnapshot.outOfWorld(System.currentTimeMillis()), new McActions(mc));
+        }
+
+        ClientPlayerEntity player = mc.player;
+        if (player != null) {
+            switch (registry.fullbright.update(player.hasStatusEffect(StatusEffects.NIGHT_VISION))) {
+                case ADD -> player.addStatusEffect(new StatusEffectInstance(StatusEffects.NIGHT_VISION, 1_000_000, 0, false, false, false));
+                case REMOVE -> player.removeStatusEffect(StatusEffects.NIGHT_VISION);
+                case NONE -> { }
+            }
+        }
+    }
+
+    private void onHud(DrawContext context, RenderTickCounter tickCounter) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.options.hudHidden) return;
+        long now = System.nanoTime();
+        float dt = Math.min(0.1f, (now - lastHudNanos) / 1_000_000_000f);
+        lastHudNanos = now;
+
+        registry.updateHooks(HookStatus.GLOBAL, mc.world != null);
+        McRenderer r = new McRenderer(context);
+        int w = context.getScaledWindowWidth(), h = context.getScaledWindowHeight();
+        boolean freeMouse = mc.currentScreen == null;
+        long window = mc.getWindow().getHandle();
+        boolean left = freeMouse && GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean right = freeMouse && GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+
+        if (!(mc.currentScreen instanceof HudEditorScreen)) {
+            // Work out what world data is actually needed before scanning for it.
+            String server = currentServer(mc);
+            boolean permitted = server != null && permits != null && permits.contains(server);
+            PlayEnvironment env = new Env(mc.isInSingleplayer(), permitted);
+            GameSnapshot g = McGameView.snapshot(mc, tickCounter.getTickProgress(true), left, right, registry.needs(env));
+            registry.frame.render(r, g, w, h);
+        }
+        // Let the menu finish its closing animation after its screen has gone.
+        if (!(mc.currentScreen instanceof VexxScreen) && gui.isVisible()) gui.render(r, w, h, -10000, -10000, dt);
+    }
+}

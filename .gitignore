@@ -1,0 +1,12 @@
+# Gradle / Loom
+.gradle/
+build/
+run/
+out/
+# IDE
+.idea/
+*.iml
+.vscode/
+# local
+*.log
+__pycache__/
