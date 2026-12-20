@@ -86,7 +86,7 @@ jobs:
 
   # 3. The real game, headless: boots Minecraft 1.21.11, makes a world and checks the hooks from screenshots of the real render.
   ingame:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     continue-on-error: true
     permissions:
@@ -106,6 +106,8 @@ jobs:
           MESA_GLSL_VERSION_OVERRIDE: "450"
         run: |
           # A shared CI machine is sometimes too slow to create the test world in time; that is retried once.
+          echo "cores: $(nproc)" | tee -a ingame.log; free -m | tee -a ingame.log
+          ( while true; do sleep 25; echo "--- top"; top -b -n1 -o %CPU | head -12; done ) > cpu.log 2>&1 &
           for attempt in 1 2; do
             echo "=== attempt $attempt" | tee -a ingame.log
             xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGametest -PvexxGametest --no-daemon --stacktrace 2>&1 | tee -a ingame.log && exit 0
@@ -125,6 +127,8 @@ jobs:
           mkdir -p /tmp/shots
           find build/run run -path '*screenshots*' -name '*.png' -exec cp {} /tmp/shots/ \; 2>/dev/null || true
           cp build/run/*/logs/latest.log /tmp/shots/game.log 2>/dev/null || true
+          cp cpu.log /tmp/shots/cpu.log 2>/dev/null || true
+          grep -E "^(cores|Mem)" ingame.log > /tmp/shots/env.txt || true
           grep "VexxGameTest" ingame.log | sed 's/^.*\[STDOUT\]: //' > /tmp/shots/report.txt || true
           cd /tmp/shots
           git init -q -b ci-screenshots
