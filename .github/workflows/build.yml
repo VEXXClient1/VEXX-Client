@@ -46,15 +46,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-      - name: Look up the newest published Yarn build for 1.21.11
-        id: yarn
-        run: |
-          curl -fsSL https://maven.fabricmc.net/net/fabricmc/yarn/maven-metadata.xml -o yarn-meta.xml
-          grep -o "<version>1.21.11[^<]*" yarn-meta.xml | sed 's/<version>//' | tee yarn-versions.txt
-          echo "version=$(sort -t. -k4 -V yarn-versions.txt | tail -1)" >> $GITHUB_OUTPUT
-          echo "Yarn builds for 1.21.11: $(tr '\n' ' ' < yarn-versions.txt)" >> $GITHUB_STEP_SUMMARY
       - name: Build
-        run: ./gradlew build -Pyarn_mappings=${{ steps.yarn.outputs.version }} --no-daemon --stacktrace 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
+        run: ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
       - name: Summary (errors first, so they can be read on a phone)
         if: always()
         run: |
@@ -62,7 +55,7 @@ jobs:
             echo "### Gradle build"
             if grep -q "BUILD SUCCESSFUL" build.log; then echo "**BUILD SUCCESSFUL**"; else echo "**BUILD FAILED**"; fi
             echo '```'
-            grep -E "error:|warning: \[|FAILED|What went wrong|Could not|symbol:|location:" -A2 build.log | head -150
+            (grep -E "error:|warning: \[|FAILED|What went wrong|Could not|symbol:|location:" -A2 build.log || true) | head -150
             echo '```'
           } >> $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
