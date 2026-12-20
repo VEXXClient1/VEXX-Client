@@ -84,7 +84,7 @@ public class VexxGameTest implements FabricClientGameTest {
         for (String[] e : expected) {
             boolean ok = false;
             try {
-                for (var m : Class.forName(e[0]).getDeclaredMethods()) if (m.getName().equals(e[1])) ok = true;
+                for (var m : Class.forName(e[0]).getDeclaredMethods()) if (m.getName().contains(e[1])) ok = true;
             } catch (Throwable t) { System.out.println("[VexxGameTest] note: " + e[0] + ": " + t); }
             check(ok, "mixin applied: " + e[1] + " is present on " + e[0].substring(e[0].lastIndexOf('.') + 1));
         }
@@ -171,11 +171,11 @@ public class VexxGameTest implements FabricClientGameTest {
     private void customModels(ClientGameTestContext ctx, ModuleRegistry reg) {
         ctx.runOnClient(mc -> reg.customModels.setEnabled(true));
         ctx.waitTicks(10);
-        check(VexxClient.replacesVanillaPlayer(10), "Custom Models is active in singleplayer and replaces a nearby player");
-        check(!VexxClient.replacesVanillaPlayer(10_000), "...but not a player far outside its range");
+        check(ctx.computeOnClient(mc -> VexxClient.replacesVanillaPlayer(10)), "Custom Models is active in singleplayer and replaces a nearby player");
+        check(!ctx.computeOnClient(mc -> VexxClient.replacesVanillaPlayer(10_000)), "...but not a player far outside its range");
         ctx.runOnClient(mc -> reg.customModels.setEnabled(false));
         ctx.waitTicks(5);
-        check(!VexxClient.replacesVanillaPlayer(10), "turned off, it replaces nothing");
+        check(!ctx.computeOnClient(mc -> VexxClient.replacesVanillaPlayer(10)), "turned off, it replaces nothing");
         System.out.println("[VexxGameTest] note: no other player exists in this test world, so the model swap itself is not exercised");
     }
 

@@ -147,7 +147,9 @@ public final class ClickGui {
         openAnim.update(dt, Motion.OPEN);
         float a = openAnim.get();
 
-        float s = guiScale.getFloat();
+        // The menu is laid out for a screen about 1000 units wide. Minecraft's own GUI scale can shrink the screen to a third of
+        // that (scale 4 on a 1080p monitor is only 480 wide), so the menu scales itself to stay readable at any GUI scale.
+        float s = guiScale.getFloat() * Math.min(1f, screenW / 1000f);
         float k = 0.94f + 0.06f * (1f - (1f - a) * (1f - a));
         lastS = s;
         lastK = k;

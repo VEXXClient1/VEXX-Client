@@ -132,6 +132,8 @@ public final class VexxClient implements ClientModInitializer {
         boolean open = down(window, ClickGui.OPEN_KEY);
         if (open && !openKeyWasDown && mc.currentScreen == null) openMenu(mc);
         openKeyWasDown = open;
+        // If something else took the screen away (death screen, a disconnect, another mod), the menu must not stay open behind it.
+        if (gui.isOpen() && mc.currentScreen == null) gui.setOpen(false);
 
         if (mc.currentScreen == null) {
             for (Module m : registry.manager.all()) {
