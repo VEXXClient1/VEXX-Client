@@ -29,6 +29,12 @@ public class VexxGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        // A shared CI machine renders with software OpenGL, which starves the world generator. Keep the load low before the world exists.
+        ctx.runOnClient(mc -> {
+            mc.options.getMaxFps().setValue(20);
+            mc.options.getViewDistance().setValue(4);
+            mc.options.getSimulationDistance().setValue(5);
+        });
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             ModuleRegistry reg = VexxClient.registry();
