@@ -34,6 +34,11 @@ public class VexxGameTest implements FabricClientGameTest {
             mc.options.getMaxFps().setValue(20);
             mc.options.getViewDistance().setValue(4);
             mc.options.getSimulationDistance().setValue(5);
+            // The slow part on a CPU-only renderer is the blurred menu background drawn on every loading-screen frame.
+            mc.options.getMenuBackgroundBlurriness().setValue(0);
+            mc.options.getBiomeBlendRadius().setValue(0);
+            mc.options.getEntityShadows().setValue(false);
+            mc.options.getMipmapLevels().setValue(0);
         });
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
