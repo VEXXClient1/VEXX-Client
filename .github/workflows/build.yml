@@ -112,7 +112,7 @@ jobs:
             run/**/screenshots/**
           if-no-files-found: ignore
 
-  # 4. Only if the main build failed: the same project with the older, stable Loom, so a bad snapshot is not mistaken for a code error.
+  # 4. Only if the main build failed: the same project with a newer Loom and older Loader/Fabric API, so a bad snapshot is not mistaken for a code error.
   build-fallback:
     runs-on: ubuntu-latest
     needs: build
@@ -121,10 +121,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
-      - name: Switch to the stable Loom 1.14 / Loader 0.18.1 / Fabric API 0.139.5
+      - name: Try the newest Java 21 Loom (1.17.21) with the older Loader and Fabric API
         run: |
-          sed -i "s/id 'net.fabricmc.fabric-loom-remap'/id 'fabric-loom'/" build.gradle
-          sed -i "s/^loom_version=.*/loom_version=1.14/; s/^loader_version=.*/loader_version=0.18.1/; s/^fabric_version=.*/fabric_version=0.139.5+1.21.11/" gradle.properties
+          sed -i "s/^loom_version=.*/loom_version=1.17.21/; s/^loader_version=.*/loader_version=0.18.1/; s/^fabric_version=.*/fabric_version=0.139.5+1.21.11/" gradle.properties
       - name: Build
         run: ./gradlew build --no-daemon --stacktrace 2>&1 | tee build-fallback.log; exit ${PIPESTATUS[0]}
       - name: Summary
