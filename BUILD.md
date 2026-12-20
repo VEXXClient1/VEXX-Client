@@ -1,3 +1,5 @@
+**Current versions:** Loom 1.15.5 (the template's 1.20 snapshot needs Java 25), Yarn 1.21.11+build.6 (dynamic `+build.+` is rejected), Loader 0.20.1, Fabric API 0.141.7+1.21.11, Gradle 9.9.4. Get the JAR from the latest green run on the Actions tab, artifact `vexx-client-jar`. In-game results: the `ingame` job and the `ci-screenshots` branch.
+
 # Building VEXX Client
 
 The project has never been built yet. This file is the shortest route to a real build, with no command line.

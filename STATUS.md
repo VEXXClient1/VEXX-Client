@@ -1,3 +1,31 @@
+# VEXX Client: status (latest)
+
+## What has actually been verified
+- BUILT: GitHub Actions compiles the project against real Minecraft 1.21.11 + Fabric (Loom 1.15.5 on Java 21, Yarn 1.21.11+build.6, Loader 0.20.1, Fabric API 0.141.7+1.21.11) and `remapJar` produces the JAR (artifact `vexx-client-jar` on the Actions run).
+- RUN IN THE REAL GAME: a Fabric client gametest boots the real Minecraft 1.21.11 client under xvfb (software OpenGL), makes a world and runs 80 checks, all passing on the last run:
+  42 modules registered; all 4 hooks (sky, fov, time, crosshair) ran; all mixins applied; menu opens/closes with real Right Shift and Escape key events (and 20 rapid open/close cycles);
+  every one of the 4 Sky Mod presets visibly changes the real rendered sky and they differ from each other; Lightning flashes are visible; Time Changer changes the real sky (noon vs midnight, stars appear);
+  config save/load round trip; each of the 42 modules enabled and disabled without an exception; all modules on at once with the menu open for 120 frames without a crash.
+  Screenshots of these runs are published by CI on the `ci-screenshots` branch.
+- Unit tests of the engine-independent code: `tests/run.sh`, all passing.
+
+## NOT verified
+- Custom Models: only the on/off and range logic is checked. No other player exists in the test world, so the actual model swap has not been seen.
+- Fog/horizon and cloud colour hooks are applied but only the upper sky was measured.
+- Real-FPS: CI uses software OpenGL, so frame rates there are meaningless. Performance on a real GPU is untested.
+- Mouse input in the menu (clicks, drags, scrolling) is untested in the game; only keyboard and screen open/close are.
+- Multiplayer behaviour, DonutSMP-specific modules against a real server, and sound/narrator are untested.
+- Time Changer's sun/moon angle calibration reports "not calibrated" in the test; the sky colour part works, sun/moon position shifting is unproven.
+- This is a hacked client: nothing here bypasses anti-cheat, and through-wall visuals are limited to singleplayer / permitted servers.
+
+## Found by real testing and fixed
+- The menu did not scale with Minecraft's GUI scale (at scale 4 columns overlapped and names were clipped). It now auto-fits.
+- The menu stayed drawn if another screen replaced it. Now it closes.
+
+---
+
+# Older notes (written before the first successful build; versions below are superseded by the section above)
+
 # VEXX Client: build status
 
 Legend
