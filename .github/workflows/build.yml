@@ -103,7 +103,14 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
           MESA_GL_VERSION_OVERRIDE: "4.5"
           MESA_GLSL_VERSION_OVERRIDE: "450"
-        run: xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGametest -PvexxGametest --no-daemon --stacktrace 2>&1 | tee ingame.log; exit ${PIPESTATUS[0]}
+        run: |
+          # A shared CI machine is sometimes too slow to create the test world in time; that is retried once.
+          for attempt in 1 2; do
+            echo "=== attempt $attempt" | tee -a ingame.log
+            xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGametest -PvexxGametest --no-daemon --stacktrace 2>&1 | tee -a ingame.log && exit 0
+            grep -q "Timeout loading world" ingame.log || exit 1
+          done
+          exit 1
       - name: Summary
         if: always()
         run: |
