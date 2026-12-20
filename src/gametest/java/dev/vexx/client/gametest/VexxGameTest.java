@@ -1,102 +1,250 @@
 package dev.vexx.client.gametest;
 
 import dev.vexx.client.core.HookStatus;
+import dev.vexx.client.core.Module;
 import dev.vexx.client.mc.VexxClient;
 import dev.vexx.client.mc.VexxScreen;
 import dev.vexx.client.modules.ModuleRegistry;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * Runs the real game (headless in CI), makes a singleplayer world and checks, from screenshots of the actual render,
- * that the Vexx hooks work: the sky hook runs, every Sky Mod preset changes the sky, and Time Changer changes it too.
- * Any failed assertion fails the CI job. Screenshots are uploaded so they can be looked at afterwards.
+ * Runs the real game (headless in CI, software OpenGL) in a singleplayer world and checks Vexx from inside it.
+ * Every phase runs even if an earlier one fails; all results are printed as "[VexxGameTest] PASS/FAIL ..." and the
+ * test fails at the end if any check failed. Screenshots are kept so they can be looked at afterwards.
  */
 public class VexxGameTest implements FabricClientGameTest {
     private static final String[] PRESETS = {"Sunset", "Aurora", "Nebula", "Lightning"};
+    private final List<String> failures = new ArrayList<>();
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             ModuleRegistry reg = VexxClient.registry();
-            check(reg != null, "the Vexx client registry exists once the game is running");
+            if (!check(reg != null, "the Vexx registry exists once the game is running")) return;
+            phase("boot", () -> boot(ctx, reg));
+            phase("mixins", () -> mixins(ctx));
+            phase("gui", () -> gui(ctx));
+            phase("sky", () -> sky(ctx, reg));
+            phase("time", () -> time(ctx, reg));
+            phase("custom models", () -> customModels(ctx, reg));
+            phase("config", () -> config(ctx, reg));
+            phase("modules", () -> modules(ctx, reg));
+            phase("all modules at once", () -> allAtOnce(ctx, reg));
+        }
+        System.out.println("[VexxGameTest] SUMMARY " + (failures.isEmpty() ? "all checks passed" : failures.size() + " check(s) failed"));
+        for (String f : failures) System.out.println("[VexxGameTest] FAILED: " + f);
+        if (!failures.isEmpty()) throw new AssertionError(failures.size() + " VexxGameTest check(s) failed: " + failures);
+    }
 
-            // Look up at the sky so most of the frame is sky.
-            ctx.runOnClient(mc -> { mc.player.setPitch(-40f); mc.player.setYaw(0f); });
-            ctx.waitTicks(20);
-            check(HookStatus.GLOBAL.state(HookStatus.SKY) == HookStatus.State.OK,
-                    "the sky hook ran (SkyRenderingMixin was applied and called by the game)");
+    // ---------------------------------------------------------------- phases
 
-            // Baseline: no Vexx sky change at all.
-            ctx.runOnClient(mc -> { reg.skies.setEnabled(false); reg.timeChanger.setEnabled(false); });
-            ctx.waitTicks(10);
-            int[] base = skyMean(ctx.takeScreenshot("sky_vanilla"));
+    private void boot(ClientGameTestContext ctx, ModuleRegistry reg) {
+        check(reg.manager.all().size() == 42, "all 42 modules are registered (found " + reg.manager.all().size() + ")");
+        ctx.runOnClient(mc -> { mc.player.setPitch(-40f); mc.player.setYaw(0f); });
+        ctx.waitTicks(20);
+        for (String hook : new String[]{HookStatus.SKY, HookStatus.FOV, HookStatus.TIME, HookStatus.CROSSHAIR})
+            check(HookStatus.GLOBAL.state(hook) == HookStatus.State.OK, "hook '" + hook + "' has been run by the game (state " + HookStatus.GLOBAL.state(hook) + ")");
+    }
 
-            Map<String, int[]> seen = new LinkedHashMap<>();
-            for (String preset : PRESETS) {
-                ctx.runOnClient(mc -> {
-                    reg.skies.preset.set(preset);
-                    reg.skies.transition.set(10.0);
-                    reg.skies.intensity.set(100.0);
-                    reg.skies.flashes.set(false);
-                    reg.skies.setEnabled(true);
-                });
-                ctx.waitTicks(200); // the colours fade in over a few seconds
-                int[] m = skyMean(ctx.takeScreenshot("sky_" + preset.toLowerCase()));
-                seen.put(preset, m);
-                check(distance(m, base) > 25, "sky preset " + preset + " visibly changes the in-game sky (distance " + distance(m, base) + ")");
-            }
-            String[] names = seen.keySet().toArray(new String[0]);
-            for (int i = 0; i < names.length; i++) {
-                for (int j = i + 1; j < names.length; j++) {
-                    int d = distance(seen.get(names[i]), seen.get(names[j]));
-                    check(d > 20, names[i] + " and " + names[j] + " look different in-game (distance " + d + ")");
-                }
-            }
-            ctx.runOnClient(mc -> reg.skies.setEnabled(false));
+    /** A merged mixin method shows up on the target class itself, so its presence proves the mixin was applied. */
+    private void mixins(ClientGameTestContext ctx) {
+        String[][] expected = {
+                {"net.minecraft.client.render.SkyRendering", "vexx$sky"},
+                {"net.minecraft.client.render.fog.FogRenderer", "vexx$begin"},
+                {"net.minecraft.client.render.fog.FogRenderer", "vexx$clearColour"},
+                {"net.minecraft.client.render.fog.FogRenderer", "vexx$bufferColour"},
+                {"net.minecraft.client.render.WorldRenderer", "vexx$cloudColour"},
+                {"net.minecraft.client.render.entity.EntityRenderManager", "vexx$replacePlayers"},
+                {"net.minecraft.client.render.GameRenderer", "vexx$fov"},
+                {"net.minecraft.client.gui.hud.InGameHud", "vexx$crosshair"},
+        };
+        for (String[] e : expected) {
+            boolean ok = false;
+            try {
+                for (var m : Class.forName(e[0]).getDeclaredMethods()) if (m.getName().equals(e[1])) ok = true;
+            } catch (Throwable t) { System.out.println("[VexxGameTest] note: " + e[0] + ": " + t); }
+            check(ok, "mixin applied: " + e[1] + " is present on " + e[0].substring(e[0].lastIndexOf('.') + 1));
+        }
+        boolean accessor = false;
+        try { accessor = dev.vexx.client.mixin.SkyRenderStateAccessor.class.isAssignableFrom(Class.forName("net.minecraft.client.render.state.SkyRenderState")); }
+        catch (Throwable t) { System.out.println("[VexxGameTest] note: " + t); }
+        check(accessor, "mixin applied: SkyRenderState implements SkyRenderStateAccessor");
+    }
 
-            // Time Changer: noon must be much brighter than midnight in the rendered sky.
-            ctx.runOnClient(mc -> { reg.timeChanger.time.set(6000.0); reg.timeChanger.setEnabled(true); });
-            ctx.waitTicks(20);
-            int[] noon = skyMean(ctx.takeScreenshot("time_noon"));
-            ctx.runOnClient(mc -> reg.timeChanger.time.set(18000.0));
-            ctx.waitTicks(20);
-            int[] midnight = skyMean(ctx.takeScreenshot("time_midnight"));
-            check(sum(noon) > sum(midnight) + 60, "Time Changer: the sky at 6000 is brighter than at 18000 (" + sum(noon) + " vs " + sum(midnight) + ")");
-            ctx.runOnClient(mc -> reg.timeChanger.setEnabled(false));
-
-            // The menu, in the real game.
-            ctx.runOnClient(mc -> { VexxClient.gui().setOpen(true); mc.setScreen(new VexxScreen(VexxClient.gui())); });
-            ctx.waitTicks(40);
-            ctx.takeScreenshot("vexx_menu");
+    private void gui(ClientGameTestContext ctx) {
+        ctx.runOnClient(mc -> VexxClient.openMenu(mc));
+        ctx.waitTicks(40);
+        check(ctx.computeOnClient(mc -> mc.currentScreen instanceof VexxScreen), "the menu opens as a VexxScreen");
+        ctx.takeScreenshot("gui_open");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_RIGHT_SHIFT); // the real key event, handled by the screen
+        ctx.waitTicks(10);
+        check(ctx.computeOnClient(mc -> mc.currentScreen == null), "Right Shift closes the menu");
+        check(!VexxClient.gui().isOpen(), "the menu reports itself closed");
+        ctx.runOnClient(mc -> VexxClient.openMenu(mc));
+        ctx.waitTicks(10);
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(10);
+        check(ctx.computeOnClient(mc -> mc.currentScreen == null), "Escape closes the menu");
+        // Open and close many times quickly: no leaks or crashes.
+        for (int i = 0; i < 20; i++) {
+            ctx.runOnClient(mc -> VexxClient.openMenu(mc));
+            ctx.waitTick();
             ctx.runOnClient(mc -> mc.setScreen(null));
+            ctx.waitTick();
+        }
+        check(ctx.computeOnClient(mc -> mc.currentScreen == null), "20 quick open/close cycles end closed with no crash");
+    }
+
+    private void sky(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { reg.skies.setEnabled(false); reg.timeChanger.setEnabled(false); mc.player.setPitch(-40f); });
+        ctx.waitTicks(10);
+        int[] base = skyMean(ctx.takeScreenshot("sky_vanilla"));
+        Map<String, int[]> seen = new LinkedHashMap<>();
+        for (String preset : PRESETS) {
+            ctx.runOnClient(mc -> {
+                reg.skies.preset.set(preset);
+                reg.skies.transition.set(10.0);
+                reg.skies.intensity.set(100.0);
+                reg.skies.flashes.set(false);
+                reg.skies.setEnabled(true);
+            });
+            ctx.waitTicks(200);
+            int[] m = skyMean(ctx.takeScreenshot("sky_" + preset.toLowerCase()));
+            seen.put(preset, m);
+            check(distance(m, base) > 25, "sky preset " + preset + " changes the in-game sky vs vanilla (distance " + distance(m, base) + ")");
+        }
+        String[] n = seen.keySet().toArray(new String[0]);
+        for (int i = 0; i < n.length; i++)
+            for (int j = i + 1; j < n.length; j++) {
+                int d = distance(seen.get(n[i]), seen.get(n[j]));
+                check(d > 20, n[i] + " and " + n[j] + " look different in-game (distance " + d + ")");
+            }
+        // Lightning with flashes on: the sky should flash at some point in a few seconds.
+        ctx.runOnClient(mc -> { reg.skies.preset.set("Lightning"); reg.skies.flashes.set(true); reg.skies.flashStrength.set(100.0); });
+        int lo = Integer.MAX_VALUE, hi = 0;
+        for (int i = 0; i < 20; i++) {
+            ctx.waitTicks(20);
+            int s = sum(skyMean(ctx.takeScreenshot("lightning_probe")));
+            lo = Math.min(lo, s); hi = Math.max(hi, s);
+        }
+        System.out.println("[VexxGameTest] info: lightning sky brightness over 20 s ranged " + lo + ".." + hi);
+        check(hi - lo > 40, "Lightning flashes are visible in the real sky (range " + (hi - lo) + ")");
+        ctx.runOnClient(mc -> reg.skies.setEnabled(false));
+    }
+
+    private void time(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { reg.timeChanger.time.set(6000.0); reg.timeChanger.setEnabled(true); });
+        ctx.waitTicks(30);
+        int[] noon = skyMean(ctx.takeScreenshot("time_noon"));
+        ctx.runOnClient(mc -> reg.timeChanger.time.set(18000.0));
+        ctx.waitTicks(30);
+        int[] midnight = skyMean(ctx.takeScreenshot("time_midnight"));
+        check(sum(noon) > sum(midnight) + 60, "Time Changer: sky at 6000 is brighter than at 18000 (" + sum(noon) + " vs " + sum(midnight) + ")");
+        var sky = VexxClient.sky();
+        System.out.println("[VexxGameTest] info: sun/moon angle calibrated = " + (sky != null && sky.anglesCalibrated()));
+        ctx.runOnClient(mc -> reg.timeChanger.setEnabled(false));
+    }
+
+    private void customModels(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> reg.customModels.setEnabled(true));
+        ctx.waitTicks(10);
+        check(VexxClient.replacesVanillaPlayer(10), "Custom Models is active in singleplayer and replaces a nearby player");
+        check(!VexxClient.replacesVanillaPlayer(10_000), "...but not a player far outside its range");
+        ctx.runOnClient(mc -> reg.customModels.setEnabled(false));
+        ctx.waitTicks(5);
+        check(!VexxClient.replacesVanillaPlayer(10), "turned off, it replaces nothing");
+        System.out.println("[VexxGameTest] note: no other player exists in this test world, so the model swap itself is not exercised");
+    }
+
+    private void config(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { reg.skies.intensity.set(37.0); reg.skies.preset.set("Aurora"); reg.timeChanger.setEnabled(true); });
+        VexxClient.saveConfig();
+        ctx.runOnClient(mc -> { reg.skies.intensity.set(90.0); reg.skies.preset.set("Sunset"); reg.timeChanger.setEnabled(false); });
+        boolean loaded = VexxClient.config().load();
+        check(loaded, "the config file was written and read back");
+        check(reg.skies.intensity.get() == 37.0 && "Aurora".equals(reg.skies.preset.get()) && reg.timeChanger.isEnabled(),
+                "settings and enabled state survive a save and load (intensity " + reg.skies.intensity.get() + ", preset " + reg.skies.preset.get() + ")");
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); });
+    }
+
+    /** Each module on its own for a few frames in the real game: any exception in its tick or draw code shows up here. */
+    private void modules(ClientGameTestContext ctx, ModuleRegistry reg) {
+        for (Module m : new ArrayList<>(reg.manager.all())) {
+            boolean was = m.isEnabled();
+            String result = "ok";
+            try {
+                ctx.runOnClient(mc -> m.setEnabled(true));
+                ctx.waitTicks(4);
+                boolean on = ctx.computeOnClient(mc -> m.isEnabled());
+                if (!on) result = "did not stay enabled";
+                ctx.runOnClient(mc -> m.setEnabled(false));
+                ctx.waitTick();
+            } catch (Throwable t) {
+                result = "threw " + t;
+            }
+            ctx.runOnClient(mc -> m.setEnabled(was));
+            check(result.equals("ok"), "module '" + m.id + "' enables, runs 4 frames and disables (" + result + ")");
         }
     }
 
-    private static void check(boolean ok, String what) {
-        System.out.println("[VexxGameTest] " + (ok ? "PASS " : "FAIL ") + what);
-        if (!ok) throw new AssertionError(what);
+    private void allAtOnce(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { for (Module m : reg.manager.all()) m.setEnabled(true); });
+        ctx.waitTicks(120);
+        int fpsOn = ctx.computeOnClient(mc -> mc.getCurrentFps());
+        ctx.takeScreenshot("all_modules_on");
+        ctx.runOnClient(mc -> VexxClient.openMenu(mc));
+        ctx.waitTicks(60);
+        ctx.takeScreenshot("all_modules_menu_open");
+        int fpsMenu = ctx.computeOnClient(mc -> mc.getCurrentFps());
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        ctx.runOnClient(mc -> { for (Module m : reg.manager.all()) m.setEnabled(false); });
+        ctx.waitTicks(60);
+        int fpsOff = ctx.computeOnClient(mc -> mc.getCurrentFps());
+        System.out.println("[VexxGameTest] info: fps (software OpenGL, so only relative): all modules off " + fpsOff + ", all on " + fpsOn + ", menu open " + fpsMenu);
+        check(true, "all modules enabled together for 120 frames, with the menu open, without a crash");
     }
+
+    // ---------------------------------------------------------------- helpers
+
+    private void phase(String name, Runnable body) {
+        System.out.println("[VexxGameTest] --- " + name);
+        try { body.run(); }
+        catch (Throwable t) {
+            t.printStackTrace();
+            record("phase '" + name + "' threw " + t);
+        }
+    }
+
+    private boolean check(boolean ok, String what) {
+        System.out.println("[VexxGameTest] " + (ok ? "PASS " : "FAIL ") + what);
+        if (!ok) record(what);
+        return ok;
+    }
+
+    private void record(String what) { failures.add(what); }
 
     /** Mean colour of the top 40% of the frame, where the sky is. */
     private static int[] skyMean(Path png) {
         try {
             BufferedImage img = ImageIO.read(png.toFile());
             long r = 0, g = 0, b = 0, n = 0;
-            for (int y = 0; y < img.getHeight() * 2 / 5; y += 3) {
+            for (int y = 0; y < img.getHeight() * 2 / 5; y += 3)
                 for (int x = 0; x < img.getWidth(); x += 3) {
                     int c = img.getRGB(x, y);
                     r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255; n++;
                 }
-            }
             return new int[]{(int) (r / n), (int) (g / n), (int) (b / n)};
         } catch (IOException e) {
             throw new IllegalStateException("could not read " + png, e);

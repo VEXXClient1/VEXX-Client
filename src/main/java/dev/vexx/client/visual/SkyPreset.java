@@ -41,11 +41,11 @@ public record SkyPreset(String name, int dayZenith, int dayHorizon, int nightZen
             Style.SUNSET, 1f, "Permanent golden hour: indigo overhead, burning orange and rose at the horizon.");
 
     public static final SkyPreset AURORA = new SkyPreset("Aurora",
-            0xFF07101F, 0xFF0E2A33, 0xFF07101F, 0xFF0E2A33, 0xFF3FA98A, 0.8f, 0xFF1F3A44, 0xFF1F3A44,
+            0xFF06262B, 0xFF14503F, 0xFF06262B, 0xFF14503F, 0xFF3FA98A, 0.8f, 0xFF1F3A44, 0xFF1F3A44,
             Style.AURORA, 1f, "A clear polar night with jade and violet light drifting slowly across the sky.");
 
     public static final SkyPreset NEBULA = new SkyPreset("Nebula",
-            0xFF0A0620, 0xFF2A1252, 0xFF0A0620, 0xFF2A1252, 0xFF8A3E96, 0.7f, 0xFF3A2766, 0xFF3A2766,
+            0xFF1B0B45, 0xFF3A1A6E, 0xFF1B0B45, 0xFF3A1A6E, 0xFF8A3E96, 0.7f, 0xFF3A2766, 0xFF3A2766,
             Style.NEBULA, 1f, "Deep space: indigo darkness with slow magenta and blue clouds of colour.");
 
     public static final SkyPreset LIGHTNING = new SkyPreset("Lightning",

@@ -108,6 +108,15 @@ public final class VexxClient implements ClientModInitializer {
     }
 
     public static LoadingScreen loading() { return LOADING; }
+    /** Opens the Vexx menu. The Right Shift poll and the in-game tests both go through here. */
+    public static void openMenu(MinecraftClient mc) {
+        if (gui == null) return;
+        gui.setOpen(true);
+        mc.setScreen(new VexxScreen(gui));
+    }
+
+    public static ConfigManager config() { return config; }
+
     public static void saveConfig() { if (config != null) config.save(); }
 
     private record Env(boolean singleplayer, boolean permitted) implements PlayEnvironment {
@@ -121,10 +130,7 @@ public final class VexxClient implements ClientModInitializer {
         long window = mc.getWindow().getHandle();
 
         boolean open = down(window, ClickGui.OPEN_KEY);
-        if (open && !openKeyWasDown && mc.currentScreen == null) {
-            gui.setOpen(true);
-            mc.setScreen(new VexxScreen(gui));
-        }
+        if (open && !openKeyWasDown && mc.currentScreen == null) openMenu(mc);
         openKeyWasDown = open;
 
         if (mc.currentScreen == null) {
