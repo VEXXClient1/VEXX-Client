@@ -433,7 +433,7 @@ public final class ClickGui {
     }
 
     private void drawColumns(Renderer r, float lw, float lh) {
-        r.fillRoundRect(0, 0, lw, lh, 0, ColorUtil.mulAlpha(theme.background(), 0.88f));
+        r.fillRoundRect(0, 0, lw, lh, 0, ColorUtil.mulAlpha(theme.background(), 0.66f));
 
         // top bar
         r.drawImage("mark", 24, 12, 28, 28, 1f);
@@ -448,6 +448,7 @@ public final class ClickGui {
             float cx = sx + 14 + (search.length() == 0 ? 0 : r.textWidth(search.toString(), 0.85f)) + 1;
             r.fillRoundRect(cx, sy + 6, 1, sh - 12, 0, theme.text());
         }
+        searchPos[0] = toScreenX(sx + sw / 2f); searchPos[1] = toScreenY(sy + sh / 2f);
         addHit(sx, sy, sw, sh, (mx, my) -> searchFocus = true, null);
         float rx = lw - 24;
         String lt = "Layout: Columns";
