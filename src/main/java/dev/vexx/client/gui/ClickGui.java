@@ -132,6 +132,10 @@ public final class ClickGui {
                 : Theme.byName(themeSetting.get());
     }
 
+    /** Where each module's switch was drawn last frame, in GUI pixels. Used by the in-game test to click it. */
+    public final java.util.Map<Module, float[]> switchPos = new java.util.HashMap<>();
+    public final float[] searchPos = new float[2];
+
     public String searchText() { return search.toString(); }
     public Module selectedModule() { return selected; }
     public Category selectedCategory() { return category; }
@@ -219,6 +223,7 @@ public final class ClickGui {
             float cx = sx + 9 + (search.length() == 0 ? 0 : r.textWidth(search.toString(), 0.9f)) + 1;
             r.fillRoundRect(cx, sy + 6, 1, sh - 12, 0, theme.text());
         }
+        searchPos[0] = toScreenX(sx + sw / 2f); searchPos[1] = toScreenY(sy + sh / 2f);
         addHit(sx, sy, sw, sh, (mx, my) -> searchFocus = true, null);
 
         float bx = sx - 66, bw = 58;
@@ -503,6 +508,8 @@ public final class ClickGui {
                 r.drawText(fit(r, m.name, colW - 44, 0.8f), x + 4, y + (19 - r.lineHeight(0.8f)) / 2f, nameCol, 0.8f);
                 float swx = x + colW - 30;
                 drawSwitch(r, swx, y + 2.5f, t);
+                float[] sp = switchPos.computeIfAbsent(m, k -> new float[2]);
+                sp[0] = toScreenX(swx + 12); sp[1] = toScreenY(y + 9.5f);
                 addHit(swx - 4, y, colW - (swx - 4 - x), 19, (mx, my) -> m.toggle(), null);
                 addHit(x, y, swx - 4 - x, 19, (mx, my) -> toggleOpen(m), () -> { if (m instanceof Previewable) openGallery(m); else toggleOpen(m); });
                 if (hv) tooltip = m.description + (m.restriction == Module.Restriction.NONE ? ""
@@ -967,7 +974,7 @@ public final class ClickGui {
 
     // ---------------------------------------------------------------- selection
 
-    private void selectCategory(Category c) {
+    public void selectCategory(Category c) {
         category = c;
         search.setLength(0);
         restart(listAnim);

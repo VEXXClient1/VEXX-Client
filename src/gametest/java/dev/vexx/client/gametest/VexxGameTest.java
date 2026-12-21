@@ -50,6 +50,10 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("sky", () -> sky(ctx, reg));
             phase("time", () -> time(ctx, reg));
             phase("custom models", () -> customModels(ctx, reg));
+            phase("menu mouse and search", () -> menuMouse(ctx, reg));
+            phase("categories and layouts", () -> categories(ctx, reg));
+            phase("resolutions", () -> resolutions(ctx));
+            phase("hud editor", () -> hudEditor(ctx, reg));
             phase("config", () -> config(ctx, reg));
             phase("modules", () -> modules(ctx, reg));
             phase("all modules at once", () -> allAtOnce(ctx, reg));
@@ -116,6 +120,104 @@ public class VexxGameTest implements FabricClientGameTest {
             ctx.waitTick();
         }
         check(ctx.computeOnClient(mc -> mc.currentScreen == null), "20 quick open/close cycles end closed with no crash");
+    }
+
+
+    private float[] realPos(ClientGameTestContext ctx, float[] guiPos) {
+        double f = ctx.computeOnClient(mc -> mc.getWindow().getScaleFactor());
+        return new float[] {(float) (guiPos[0] * f), (float) (guiPos[1] * f)};
+    }
+
+    private void menuMouse(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); VexxClient.openMenu(mc); });
+        ctx.waitTicks(40);
+        Module m = reg.manager.all().get(0);
+        boolean was = m.isEnabled();
+        float[] g = ctx.computeOnClient(mc -> VexxClient.gui().switchPos.get(m));
+        if (!check(g != null, "the menu reports where '" + m.id + "' is drawn")) return;
+        float[] p = realPos(ctx, g);
+        ctx.getInput().setCursorPos(p[0], p[1]);
+        ctx.waitTicks(5);
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(5);
+        check(ctx.computeOnClient(mc -> m.isEnabled()) != was, "a real mouse click on the switch toggles '" + m.id + "'");
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(5);
+        check(ctx.computeOnClient(mc -> m.isEnabled()) == was, "a second click toggles it back");
+        ctx.takeScreenshot("menu_after_clicks");
+        // scrolling over a column must not throw
+        ctx.getInput().scroll(0, -3);
+        ctx.waitTicks(10);
+        ctx.getInput().scroll(0, 3);
+        ctx.waitTicks(10);
+        check(true, "scrolling the menu with the mouse wheel does not throw");
+        // search
+        float[] sp = realPos(ctx, ctx.computeOnClient(mc -> VexxClient.gui().searchPos.clone()));
+        ctx.getInput().setCursorPos(sp[0], sp[1]);
+        ctx.waitTicks(3);
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(3);
+        ctx.getInput().typeChars("fly");
+        ctx.waitTicks(10);
+        String q = ctx.computeOnClient(mc -> VexxClient.gui().searchText());
+        check("fly".equals(q), "typing in the search box reaches it (text is '" + q + "')");
+        int hits = ctx.computeOnClient(mc -> reg.manager.search("fly").size());
+        check(hits > 0, "searching 'fly' finds " + hits + " module(s)");
+        ctx.takeScreenshot("menu_search_fly");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        ctx.waitTicks(5);
+    }
+
+    private void categories(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.PANELS); VexxClient.openMenu(mc); });
+        ctx.waitTicks(40);
+        ctx.takeScreenshot("panels_default");
+        for (dev.vexx.client.core.Category c : dev.vexx.client.core.Category.values()) {
+            ctx.runOnClient(mc -> VexxClient.gui().selectCategory(c));
+            ctx.waitTicks(25);
+            ctx.takeScreenshot("panels_" + c.name().toLowerCase());
+            check(ctx.computeOnClient(mc -> VexxClient.gui().selectedCategory()) == c, "category " + c.displayName + " opens in the panel menu");
+        }
+        ctx.runOnClient(mc -> { VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); });
+        ctx.waitTicks(20);
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        ctx.waitTicks(5);
+    }
+
+    private void resolutions(ClientGameTestContext ctx) {
+        int[][] sizes = {{854, 480}, {1280, 720}, {1920, 1080}, {2560, 1440}};
+        for (int[] sz : sizes) {
+            ctx.setScreenSize(sz[0], sz[1]);
+            ctx.waitTicks(10);
+            ctx.runOnClient(mc -> VexxClient.openMenu(mc));
+            ctx.waitTicks(40);
+            ctx.takeScreenshot("res_" + sz[0] + "x" + sz[1] + "_columns");
+            ctx.runOnClient(mc -> { VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.PANELS); });
+            ctx.waitTicks(20);
+            ctx.takeScreenshot("res_" + sz[0] + "x" + sz[1] + "_panels");
+            ctx.runOnClient(mc -> { VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); mc.setScreen(null); });
+            ctx.waitTicks(5);
+            check(true, "menu renders at " + sz[0] + "x" + sz[1] + " in both layouts without an exception");
+        }
+        ctx.setScreenSize(854, 480);
+        ctx.waitTicks(10);
+    }
+
+    private void hudEditor(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> {
+            for (Module m : reg.manager.all()) if (m.categories().contains(dev.vexx.client.core.Category.HUD)) m.setEnabled(true);
+            mc.setScreen(new dev.vexx.client.mc.HudEditorScreen(reg));
+        });
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("hud_editor");
+        check(ctx.computeOnClient(mc -> mc.currentScreen instanceof dev.vexx.client.mc.HudEditorScreen), "the HUD editor opens");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(10);
+        check(ctx.computeOnClient(mc -> mc.currentScreen == null), "Escape closes the HUD editor");
+        ctx.takeScreenshot("hud_on");
+        ctx.runOnClient(mc -> { for (Module m : reg.manager.all()) if (m.categories().contains(dev.vexx.client.core.Category.HUD)) m.setEnabled(false); });
     }
 
     private void sky(ClientGameTestContext ctx, ModuleRegistry reg) {
