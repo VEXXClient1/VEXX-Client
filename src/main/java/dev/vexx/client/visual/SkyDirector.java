@@ -61,7 +61,11 @@ public final class SkyDirector {
     }
 
     /** The observe calls must see the game's own values, so call this before the angles are overwritten. */
+    public volatile float rawSun, rawMoon, rawStar;
+    public volatile long rawTick;
+
     public void observeAngles(long real, float sunAngle, float moonAngle, float starAngle) {
+        rawSun = sunAngle; rawMoon = moonAngle; rawStar = starAngle; rawTick = real;
         sun.observe(real, sunAngle);
         moon.observe(real, moonAngle);
         star.observe(real, starAngle);

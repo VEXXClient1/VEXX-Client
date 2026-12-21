@@ -48,6 +48,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("mixins", () -> mixins(ctx));
             phase("gui", () -> gui(ctx));
             phase("sky", () -> sky(ctx, reg));
+            phase("angle probe", () -> angleProbe(ctx, sp));
             phase("time", () -> time(ctx, reg));
             phase("custom models", () -> customModels(ctx, reg));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
@@ -265,6 +266,17 @@ public class VexxGameTest implements FabricClientGameTest {
         System.out.println("[VexxGameTest] info: lightning sky brightness over 20 s ranged " + lo + ".." + hi);
         check(hi - lo > 40, "Lightning flashes are visible in the real sky (range " + (hi - lo) + ")");
         ctx.runOnClient(mc -> reg.skies.setEnabled(false));
+    }
+
+    /** Reads the game's own sun/moon/star angles at known times, with Time Changer off, so the real unit is on record. */
+    private void angleProbe(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        ctx.runOnClient(mc -> { VexxClient.registry().timeChanger.setEnabled(false); VexxClient.registry().skies.setEnabled(false); });
+        for (int t : new int[]{0, 1000, 3000, 6000, 9000, 12000, 13000, 14000, 18000, 22000, 23000}) {
+            sp.getServer().runCommand("time set " + t);
+            ctx.waitTicks(6);
+            float[] a = ctx.computeOnClient(mc -> { var d = VexxClient.sky(); return new float[] {d.rawTick, d.rawSun, d.rawMoon, d.rawStar}; });
+            System.out.println("[VexxGameTest] info: ANGLES time=" + t + " world=" + (long) a[0] + " sun=" + a[1] + " moon=" + a[2] + " star=" + a[3]);
+        }
     }
 
     private void time(ClientGameTestContext ctx, ModuleRegistry reg) {
