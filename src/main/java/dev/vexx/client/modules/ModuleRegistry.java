@@ -62,6 +62,7 @@ public final class ModuleRegistry {
     public final FovController fov;
     public final TimeChanger timeChanger = new TimeChanger();
     public final CustomModels customModels = new CustomModels();
+    public final Radar radar = new Radar();
     public final CustomCrosshair crosshair = new CustomCrosshair();
 
     /**
@@ -106,7 +107,7 @@ public final class ModuleRegistry {
         manager.register(new Flight());
         manager.register(new StorageEsp());
         manager.register(new ChestEsp());
-        manager.register(new Radar());
+        manager.register(radar);
         manager.register(new LogoutSpots());
         manager.register(new HoleEsp());
         manager.register(crosshair);

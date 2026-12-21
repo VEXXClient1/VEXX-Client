@@ -1,6 +1,6 @@
 package dev.vexx.client.visual;
 
-import dev.vexx.client.game.CelestialCalibrator;
+import dev.vexx.client.game.CelestialMath;
 import dev.vexx.client.modules.visuals.CustomSkies;
 import dev.vexx.client.modules.visuals.TimeChanger;
 import dev.vexx.client.util.ColorUtil;
@@ -13,7 +13,6 @@ import dev.vexx.client.util.ColorUtil;
 public final class SkyDirector {
     private final CustomSkies skies;
     private final TimeChanger time;
-    private final CelestialCalibrator sun = new CelestialCalibrator(), moon = new CelestialCalibrator(), star = new CelestialCalibrator();
 
     public SkyDirector(CustomSkies skies, TimeChanger time) {
         this.skies = skies;
@@ -63,18 +62,14 @@ public final class SkyDirector {
     /** The observe calls must see the game's own values, so call this before the angles are overwritten. */
     public volatile float rawSun, rawMoon, rawStar;
     public volatile long rawTick;
+    /** What was actually written into the game's sky state last frame (for the in-game test). */
+    public volatile float outSun, outMoon, outStar;
 
     public void observeAngles(long real, float sunAngle, float moonAngle, float starAngle) {
         rawSun = sunAngle; rawMoon = moonAngle; rawStar = starAngle; rawTick = real;
-        sun.observe(real, sunAngle);
-        moon.observe(real, moonAngle);
-        star.observe(real, starAngle);
     }
 
-    public float sunAngle(float vanilla, long real) { return time.isEnabled() ? sun.shifted(vanilla, real, time.apply(real)) : vanilla; }
-    public float moonAngle(float vanilla, long real) { return time.isEnabled() ? moon.shifted(vanilla, real, time.apply(real)) : vanilla; }
-    public float starAngle(float vanilla, long real) { return time.isEnabled() ? star.shifted(vanilla, real, time.apply(real)) : vanilla; }
-
-    /** True once the angle unit has been learned, so the sun and moon really move with Time Changer. */
-    public boolean anglesCalibrated() { return sun.isCalibrated(); }
+    public float sunAngle(float vanilla, long real) { return time.isEnabled() ? CelestialMath.sun(time.apply(real)) : vanilla; }
+    public float moonAngle(float vanilla, long real) { return time.isEnabled() ? CelestialMath.moon(time.apply(real)) : vanilla; }
+    public float starAngle(float vanilla, long real) { return time.isEnabled() ? CelestialMath.star(time.apply(real)) : vanilla; }
 }

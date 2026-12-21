@@ -16,7 +16,7 @@ public final class NearbyPlayers extends HudModule {
     private final Setting.Num range = add(new Setting.Num("Range", "Furthest player to list, in blocks.", 128, 16, 256, 8));
 
     public NearbyPlayers() {
-        super("nearby_players", "Nearby Player Display", "Lists nearby players and their distance.", 99, 78, Category.DONUT_SMP);
+        super("nearby_players", "Nearby Player Display", "Lists nearby players and their distance.", 99, 88, Category.DONUT_SMP);
     }
 
     @Override protected List<Line> previewLines() { return List.of(new Line("Steve", "12m"), new Line("Alex", "30m")); }

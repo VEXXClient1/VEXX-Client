@@ -48,8 +48,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("mixins", () -> mixins(ctx));
             phase("gui", () -> gui(ctx));
             phase("sky", () -> sky(ctx, reg));
-            phase("angle probe", () -> angleProbe(ctx, sp));
-            phase("time", () -> time(ctx, reg));
+            phase("time", () -> time(ctx, reg, sp));
             phase("custom models", () -> customModels(ctx, reg));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
             phase("categories and layouts", () -> categories(ctx, reg));
@@ -216,19 +215,91 @@ public class VexxGameTest implements FabricClientGameTest {
         System.out.println("[VexxGameTest] info: window set to " + w + "x" + h + ", framebuffer is " + now[0] + "x" + now[1]);
     }
 
+    private List<String> hudOverlaps(ClientGameTestContext ctx, ModuleRegistry reg) {
+        return ctx.computeOnClient(mc -> {
+            List<String> bad = new ArrayList<>();
+            var all = reg.hud.elements();
+            for (int i = 0; i < all.size(); i++) {
+                float[] a = all.get(i).bounds();
+                if (a[2] <= 0) continue;
+                for (int j = i + 1; j < all.size(); j++) {
+                    float[] b = all.get(j).bounds();
+                    if (b[2] <= 0) continue;
+                    float ox = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]);
+                    float oy = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
+                    if (ox > 1 && oy > 1) bad.add(all.get(i).name + " / " + all.get(j).name);
+                }
+            }
+            return bad;
+        });
+    }
+
     private void hudEditor(ClientGameTestContext ctx, ModuleRegistry reg) {
         ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
             for (Module m : reg.manager.all()) if (m.categories().contains(dev.vexx.client.core.Category.HUD)) m.setEnabled(true);
             mc.setScreen(new dev.vexx.client.mc.HudEditorScreen(reg));
         });
         ctx.waitTicks(30);
         ctx.takeScreenshot("hud_editor");
         check(ctx.computeOnClient(mc -> mc.currentScreen instanceof dev.vexx.client.mc.HudEditorScreen), "the HUD editor opens");
+        int shown = ctx.computeOnClient(mc -> (int) reg.hud.elements().stream().filter(h -> h.bounds()[2] > 0).count());
+        check(shown == reg.hud.elements().size(), "every one of the " + reg.hud.elements().size() + " HUD elements is drawn in the editor (" + shown + ")");
+        for (int[] sz : new int[][] {{854, 480}, {1280, 720}, {1920, 1080}}) {
+            setSize(ctx, sz[0], sz[1]);
+            ctx.waitTicks(10);
+            List<String> bad = hudOverlaps(ctx, reg);
+            check(bad.isEmpty(), "default HUD layout has no overlapping elements at " + sz[0] + "x" + sz[1] + (bad.isEmpty() ? "" : ": " + bad));
+            ctx.takeScreenshot("hud_defaults_" + sz[0]);
+        }
+        setSize(ctx, 854, 480);
+        ctx.waitTicks(10);
+
+        // Select Radar with a real click, nudge with real arrow keys, reset with R.
+        var radar = reg.radar;
+        float[] c = ctx.computeOnClient(mc -> { float[] bb = radar.bounds(); return new float[] {bb[0] + bb[2] / 2f, bb[1] + bb[3] / 2f}; });
+        float[] p = realPos(ctx, c);
+        ctx.getInput().setCursorPos(p[0], p[1]);
+        ctx.waitTicks(3);
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> reg.hud.selected() == radar), "clicking an element in the HUD editor selects it");
+        double x0 = ctx.computeOnClient(mc -> radar.posX.get());
+        for (int i = 0; i < 4; i++) { ctx.getInput().pressKey(GLFW.GLFW_KEY_LEFT); ctx.waitTicks(2); }
+        double x1 = ctx.computeOnClient(mc -> radar.posX.get());
+        check(Math.abs((x0 - x1) - 2.0) < 0.01, "four real Left-arrow presses move the selected element 2% (" + x0 + " -> " + x1 + ")");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_R);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> radar.posX.get() == 99.0 && radar.posY.get() == 43.0), "R puts the selected element back at its default position");
+
+        // Drag it somewhere else with the real mouse.
+        c = ctx.computeOnClient(mc -> { float[] bb = radar.bounds(); return new float[] {bb[0] + bb[2] / 2f, bb[1] + bb[3] / 2f}; });
+        p = realPos(ctx, c);
+        ctx.getInput().setCursorPos(p[0], p[1]);
+        ctx.waitTicks(2);
+        ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(2);
+        ctx.getInput().setCursorPos(p[0] - 300, p[1] - 100);
+        ctx.waitTicks(3);
+        ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(3);
+        double dx = ctx.computeOnClient(mc -> radar.posX.get());
+        check(dx < 90.0, "dragging with the real mouse moves the element (X is now " + dx + "%)");
+        ctx.takeScreenshot("hud_dragged");
+
+        // Save, change, load.
+        var fps = reg.hud.elements().stream().filter(h -> h.id.equals("fps_counter")).findFirst().get();
+        ctx.runOnClient(mc -> { radar.posX.set(12.5); radar.posY.set(33.0); fps.posX.set(60.0); });
+        VexxClient.saveConfig();
+        ctx.runOnClient(mc -> { radar.posX.set(80.0); radar.posY.set(80.0); fps.posX.set(5.0); });
+        check(VexxClient.config().load(), "HUD config file is read back");
+        check(ctx.computeOnClient(mc -> radar.posX.get() == 12.5 && radar.posY.get() == 33.0 && fps.posX.get() == 60.0), "HUD positions survive a save and load");
+
         ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         ctx.waitTicks(10);
         check(ctx.computeOnClient(mc -> mc.currentScreen == null), "Escape closes the HUD editor");
         ctx.takeScreenshot("hud_on");
-        ctx.runOnClient(mc -> { for (Module m : reg.manager.all()) if (m.categories().contains(dev.vexx.client.core.Category.HUD)) m.setEnabled(false); });
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); });
     }
 
     private void sky(ClientGameTestContext ctx, ModuleRegistry reg) {
@@ -268,18 +339,42 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> reg.skies.setEnabled(false));
     }
 
-    /** Reads the game's own sun/moon/star angles at known times, with Time Changer off, so the real unit is on record. */
-    private void angleProbe(ClientGameTestContext ctx, TestSingleplayerContext sp) {
-        ctx.runOnClient(mc -> { VexxClient.registry().timeChanger.setEnabled(false); VexxClient.registry().skies.setEnabled(false); });
-        for (int t : new int[]{0, 1000, 3000, 6000, 9000, 12000, 13000, 14000, 18000, 22000, 23000}) {
-            sp.getServer().runCommand("time set " + t);
-            ctx.waitTicks(6);
-            float[] a = ctx.computeOnClient(mc -> { var d = VexxClient.sky(); return new float[] {d.rawTick, d.rawSun, d.rawMoon, d.rawStar}; });
-            System.out.println("[VexxGameTest] info: ANGLES time=" + t + " world=" + (long) a[0] + " sun=" + a[1] + " moon=" + a[2] + " star=" + a[3]);
-        }
+    private float[] rawAngles(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(mc -> { var d = VexxClient.sky(); return new float[] {d.rawSun, d.rawMoon, d.rawStar, d.outSun, d.outMoon, d.outStar}; });
     }
 
-    private void time(ClientGameTestContext ctx, ModuleRegistry reg) {
+    /** Time Changer must put the sun, moon and stars where the game itself puts them at that time of day. */
+    private void timeAngles(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        String[] names = {"sunrise", "noon", "sunset", "midnight"};
+        int[] times = {23000, 6000, 12000, 18000};
+        float[][] truth = new float[4][];
+        ctx.runOnClient(mc -> { reg.timeChanger.setEnabled(false); reg.skies.setEnabled(false); mc.player.setPitch(-25f); });
+        for (int i = 0; i < 4; i++) {
+            sp.getServer().runCommand("time set " + times[i]);
+            ctx.waitTicks(6);
+            truth[i] = rawAngles(ctx);
+        }
+        sp.getServer().runCommand("time set 3000");
+        ctx.waitTicks(4);
+        for (int i = 0; i < 4; i++) {
+            int t = times[i];
+            ctx.runOnClient(mc -> { reg.timeChanger.time.set((double) t); reg.timeChanger.setEnabled(true); });
+            ctx.waitTicks(6);
+            float[] out = rawAngles(ctx);
+            boolean ok = Math.abs(out[3] - truth[i][0]) < 0.02 && Math.abs(out[4] - truth[i][1]) < 0.02 && Math.abs(out[5] - truth[i][2]) < 0.02;
+            check(ok, "Time Changer " + names[i] + " (" + t + "): sun/moon/star " + String.format("%.3f/%.3f/%.3f", out[3], out[4], out[5])
+                    + " equal the game's own " + String.format("%.3f/%.3f/%.3f", truth[i][0], truth[i][1], truth[i][2]));
+            ctx.runOnClient(mc -> mc.player.setYaw(i % 2 == 0 ? 90f : 270f));
+            ctx.waitTicks(4);
+            ctx.takeScreenshot("angles_" + names[i]);
+        }
+        ctx.runOnClient(mc -> { reg.timeChanger.setEnabled(false); mc.player.setYaw(0f); mc.player.setPitch(-40f); });
+        sp.getServer().runCommand("time set 1000");
+        ctx.waitTicks(4);
+    }
+
+    private void time(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        timeAngles(ctx, reg, sp);
         ctx.runOnClient(mc -> { reg.timeChanger.time.set(6000.0); reg.timeChanger.setEnabled(true); });
         ctx.waitTicks(30);
         int[] noon = skyMean(ctx.takeScreenshot("time_noon"));
@@ -287,8 +382,6 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.waitTicks(30);
         int[] midnight = skyMean(ctx.takeScreenshot("time_midnight"));
         check(sum(noon) > sum(midnight) + 60, "Time Changer: sky at 6000 is brighter than at 18000 (" + sum(noon) + " vs " + sum(midnight) + ")");
-        var sky = VexxClient.sky();
-        System.out.println("[VexxGameTest] info: sun/moon angle calibrated = " + (sky != null && sky.anglesCalibrated()));
         ctx.runOnClient(mc -> reg.timeChanger.setEnabled(false));
     }
 

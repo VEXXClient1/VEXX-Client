@@ -314,7 +314,7 @@ public class FeatureTest {
             var name = pv.find("Radar");
             gui.mouseClicked(name.x() + 5, name.y() + 5, 0); gui.mouseReleased();
             for (int i = 0; i < 10; i++) { pv = new Preview2D(1280, 720, logo); pv.backdrop(); gui.render(pv, 1280, 720, 5, 5, 0.05f); }
-            check("columns: clicking the name opens its settings inline", hasText(pv, "Keybind") && hasText(pv, "Corner"));
+            check("columns: clicking the name opens its settings inline", hasText(pv, "Keybind"));
             gui.mouseClicked(pv.find("Layout: Columns").x() + 5, pv.find("Layout: Columns").y() + 5, 0); gui.mouseReleased();
             for (int i = 0; i < 10; i++) { pv = new Preview2D(1280, 720, logo); pv.backdrop(); gui.render(pv, 1280, 720, 5, 5, 0.05f); }
             check("swap: the Layout button switches to the panel menu", gui.layout.get().equals(ClickGui.PANELS) && hasText(pv, "VEXX CLIENT"));
@@ -362,7 +362,10 @@ public class FeatureTest {
             ModuleRegistry rr = new ModuleRegistry(); enable(rr, "radar");
             Target ahead = tgt(41, Target.Kind.HOSTILE, 0, 10, "Ahead");
             Target left = tgt(42, Target.Kind.HOSTILE, -10, 0, "Left");
-            BufferedImage img = frame(rr, snap(true, ahead, left));
+            var rad = (dev.vexx.client.hud.HudModule) mod(rr, "radar");
+            rad.posX.set((SW - 100 - 10) / (double) (SW - 100) * 100.0); rad.posY.set(10.0 / (SH - 100) * 100.0); // the old top-right corner
+            Preview2D rp = fresh(); rr.hud.render(rp, snap(true, ahead, left), SW, SH, false);
+            BufferedImage img = rp.img;
             check("radar: a mob straight ahead is drawn above the centre", redish(img.getRGB(940, 50)));
             check("radar: a mob on the -X side (right when facing +Z) is drawn right of the centre", redish(img.getRGB(949, 60)));
             check("radar: the centre of the radar is empty of mob dots", !redish(img.getRGB(940, 60)));
@@ -371,9 +374,8 @@ public class FeatureTest {
             double[] back = Radar.relative(snap(true), tgt(2, Target.Kind.PLAYER, 0, -10, "x"));
             check("radar: a target behind appears below the centre", back[1] > 9.99);
             ModuleRegistry rf = new ModuleRegistry(); enable(rf, "radar");
-            ((Setting.Mode) mod(rf, "radar").settings().stream().filter(s -> s.name.equals("Corner")).findFirst().get()).set("Bottom left");
-            float[] o = ((Radar) mod(rf, "radar")).origin(SW, SH);
-            check("radar: corner setting moves it", o[0] == 10 && o[1] > SH / 2f);
+            check("radar: is a movable HUD element with position settings", mod(rf, "radar") instanceof dev.vexx.client.hud.HudModule h
+                    && h.settings().stream().anyMatch(s -> s.name.equals("Position X")) && h.settings().stream().anyMatch(s -> s.name.equals("Position Y")));
         }
 
         // ================= Logout spots =================

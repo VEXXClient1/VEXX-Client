@@ -39,5 +39,6 @@ public abstract class SkyRenderingMixin {
         s.vexx$setSunAngle(sky.sunAngle(s.vexx$getSunAngle(), real));
         s.vexx$setMoonAngle(sky.moonAngle(s.vexx$getMoonAngle(), real));
         s.vexx$setStarAngle(sky.starAngle(s.vexx$getStarAngle(), real));
+        sky.outSun = s.vexx$getSunAngle(); sky.outMoon = s.vexx$getMoonAngle(); sky.outStar = s.vexx$getStarAngle();
     }
 }

@@ -27,7 +27,11 @@ public abstract class HudModule extends Module {
     private float bx, by, bw, bh;
 
     protected HudModule(String id, String name, String description, double defaultX, double defaultY, Category... alsoListedIn) {
-        super(id, name, description, Restriction.NONE, Category.HUD, alsoListedIn);
+        this(id, name, description, Restriction.NONE, defaultX, defaultY, alsoListedIn);
+    }
+
+    protected HudModule(String id, String name, String description, Restriction restriction, double defaultX, double defaultY, Category... alsoListedIn) {
+        super(id, name, description, restriction, Category.HUD, alsoListedIn);
         posX = add(new Setting.Num("Position X", "Horizontal position, in percent of the screen.", defaultX, 0, 100, 0.5));
         posY = add(new Setting.Num("Position Y", "Vertical position, in percent of the screen.", defaultY, 0, 100, 0.5));
     }

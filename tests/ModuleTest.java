@@ -313,7 +313,7 @@ public class ModuleTest {
                 if (!names.add(m.name)) ok = false;
             }
             check("registry: " + reg.manager.all().size() + " modules, unique names, all described, no duplicate setting names", ok && desc && uniq);
-            check("registry: every HUD module is in the HUD category", reg.hud.elements().size() == 17 && reg.hud.elements().stream().allMatch(h -> h.categories().contains(Category.HUD)));
+            check("registry: every HUD module is in the HUD category", reg.hud.elements().size() == 18 && reg.hud.elements().stream().allMatch(h -> h.categories().contains(Category.HUD)));
             ClickGui gui = new ClickGui(reg.manager); gui.layout.set(ClickGui.PANELS);
             gui.setOpen(true);
             Preview2D pv = fresh(); for (int i = 0; i < 40; i++) { pv = fresh(); gui.render(pv, SW, SH, 10, 10, 0.05f); }

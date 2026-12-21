@@ -10,7 +10,7 @@ import java.util.List;
 /** Draws every enabled HUD element and handles dragging them in the HUD editor. */
 public final class HudManager {
     private final ModuleManager modules;
-    private HudModule dragging;
+    private HudModule dragging, selected;
     private float grabX, grabY;
 
     public HudManager(ModuleManager modules) { this.modules = modules; }
@@ -27,7 +27,7 @@ public final class HudManager {
             h.render(r, game, screenW, screenH, editing);
             if (editing && h.bounds()[2] > 0) {
                 float[] b = h.bounds();
-                int col = h == dragging ? 0xFFFFFFFF : 0x99FFFFFF;
+                int col = h == dragging || h == selected ? 0xFFFFFFFF : 0x66FFFFFF;
                 r.strokeRoundRect(b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 4, 6, 1f, col);
             }
         }
@@ -40,6 +40,7 @@ public final class HudManager {
             HudModule h = all.get(i);
             if (h.isEnabled() && h.contains(x, y)) {
                 dragging = h;
+                selected = h;
                 float[] b = h.bounds();
                 grabX = x - b[0];
                 grabY = y - b[1];
@@ -58,6 +59,28 @@ public final class HudManager {
     }
 
     public void mouseReleased() { dragging = null; }
+
+    public HudModule selected() { return selected; }
+
+    /** Moves the selected element by a number of percent. Arrow keys in the HUD editor use this for fine positioning. */
+    public boolean nudge(double dxPercent, double dyPercent) {
+        if (selected == null) return false;
+        selected.posX.set(selected.posX.get() + dxPercent);
+        selected.posY.set(selected.posY.get() + dyPercent);
+        return true;
+    }
+
+    /** Puts the selected element back at its default position. */
+    public boolean resetSelected() {
+        if (selected == null) return false;
+        selected.posX.reset();
+        selected.posY.reset();
+        return true;
+    }
+
+    public void resetAll() {
+        for (HudModule h : elements()) { h.posX.reset(); h.posY.reset(); }
+    }
 
     public boolean isDragging() { return dragging != null; }
 }

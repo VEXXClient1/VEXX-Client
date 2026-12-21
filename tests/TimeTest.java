@@ -1,5 +1,5 @@
 import dev.vexx.client.core.PlayEnvironment;
-import dev.vexx.client.game.CelestialCalibrator;
+import dev.vexx.client.game.CelestialMath;
 import dev.vexx.client.modules.ModuleRegistry;
 import dev.vexx.client.modules.visuals.CustomSkies;
 import dev.vexx.client.modules.visuals.TimeChanger;
@@ -65,40 +65,25 @@ public class TimeTest {
         time.setEnabled(false);
         skies.setEnabled(false);
 
-        // ---- calibrator ----
-        for (double unit : new double[]{360.0, 2 * Math.PI, 1.0}) {
-            CelestialCalibrator c = new CelestialCalibrator();
-            double perTick = unit / 24000.0;
-            for (long t = 5000; t <= 5400; t += 20) c.observe(t, (float) (perTick * t));
-            long r = 5400;
-            float truth = (float) (perTick * 9000);
-            float got = c.shifted((float) (perTick * r), r, 9000);
-            check("calibrator learns a full turn of " + (unit == 1.0 ? "1" : unit > 7 ? "360" : "2pi") + " and shifts to the right angle",
-                    c.isCalibrated() && Math.abs(got - truth) < unit * 0.002);
+        // ---- celestial angles: values measured from the real 1.21.11 game ----
+        double[][] measured = {{0, 4.9283056}, {1000, 5.1931524}, {3000, 5.679277}, {6000, 0.0}, {9000, 0.60390866}, {12000, 1.3548797},
+                {13000, 1.6322974}, {14000, 1.9205633}, {18000, 3.1415927}, {22000, 4.3626223}, {23000, 4.650888}};
+        double worst = 0;
+        for (double[] m : measured) {
+            double got = CelestialMath.sun(m[0]);
+            double err = Math.abs(got - m[1]);
+            if (m[0] == 6000) err = Math.min(err, Math.abs(got - 2 * Math.PI));
+            worst = Math.max(worst, err);
         }
-        CelestialCalibrator u = new CelestialCalibrator();
-        check("not calibrated: the angle is left alone", u.shifted(5f, 100, 6000) == 5f && !u.isCalibrated());
-        u.observe(1000, 1f); u.observe(1000, 1f); u.observe(1005, 1f);
-        check("a frozen clock never calibrates", !u.isCalibrated());
-        CelestialCalibrator w = new CelestialCalibrator();
-        w.observe(1000, 10f); w.observe(1100, 3f); // angle went backwards: wrap or jump
-        check("an angle that jumps backwards is ignored", !w.isCalibrated());
-        CelestialCalibrator s = new CelestialCalibrator();
-        for (long t = 100; t <= 500; t += 20) s.observe(t, (float) (0.015 * t));
-        float fwd = s.shifted(0.015f * 500, 500, 500 + 11000), back = s.shifted(0.015f * 500, 500, 500 - 11000);
-        check("it shifts the short way round the clock", Math.abs(fwd - (0.015f * 500 + 0.015f * 11000)) < 0.05f && Math.abs(back - (0.015f * 500 - 0.015f * 11000)) < 0.05f);
-        long wrapReal = 23000, wrapFake = 1000;
-        check("past midnight wraps correctly (+2000 ticks, not -22000)", Math.abs(s.shifted(10f, wrapReal, wrapFake) - (10f + 0.015f * 2000)) < 0.05f);
-
-        // ---- director angles end to end ----
+        check("sun angle formula matches all 11 values read from the real game (worst error " + String.format("%.4f", worst) + " rad)", worst < 0.01);
+        check("moon is the sun plus pi, and stars follow the sun", Math.abs(CelestialMath.moon(3000) - CelestialMath.sun(3000) - Math.PI) < 1e-4 && CelestialMath.star(7000) == CelestialMath.sun(7000));
         SkyDirector d2 = new SkyDirector(skies, time);
-        for (long t = 5000; t <= 5400; t += 20) d2.observeAngles(t, 0.02f * t, 0.02f * t + 1f, 0.02f * t + 2f);
         check("angles are not touched while Time Changer is off", d2.sunAngle(7f, 5400) == 7f);
         time.setEnabled(true);
-        time.time.set(8000.0);
-        check("sun angle moves to the fixed time once calibrated", d2.anglesCalibrated() && Math.abs(d2.sunAngle(0.02f * 5400, 5400) - 0.02f * 8000) < 0.05f);
-        check("moon and star angles shift the same amount", Math.abs(d2.moonAngle(0.02f * 5400 + 1f, 5400) - (0.02f * 8000 + 1f)) < 0.05f
-                && Math.abs(d2.starAngle(0.02f * 5400 + 2f, 5400) - (0.02f * 8000 + 2f)) < 0.05f);
+        time.time.set(18000.0);
+        check("Time Changer midnight puts the sun straight down and the moon straight up", Math.abs(d2.sunAngle(0f, 5400) - Math.PI) < 0.01 && Math.abs(Math.cos(d2.moonAngle(0f, 5400)) - 1.0) < 0.01);
+        time.time.set(6000.0);
+        check("Time Changer noon puts the sun straight up", Math.cos(d2.sunAngle(1f, 5400)) > 0.999);
         time.setEnabled(false);
 
         // ---- Custom Models replaces vanilla players only when it should ----

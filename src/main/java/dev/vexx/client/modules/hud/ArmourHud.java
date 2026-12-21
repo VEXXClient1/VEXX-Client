@@ -14,7 +14,7 @@ public final class ArmourHud extends HudModule {
     private final Setting.Mode format = add(new Setting.Mode("Show", "How durability is shown.", "Percent", "Percent", "Points"));
 
     public ArmourHud() {
-        super("armour_hud", "Armour HUD", "Shows the durability of the armour you are wearing.", 99, 33, Category.DONUT_SMP);
+        super("armour_hud", "Armour HUD", "Shows the durability of the armour you are wearing.", 99, 28, Category.DONUT_SMP);
     }
 
     @Override protected List<Line> lines(GameSnapshot g) {
