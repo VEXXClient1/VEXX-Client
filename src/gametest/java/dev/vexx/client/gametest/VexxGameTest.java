@@ -273,8 +273,8 @@ public class VexxGameTest implements FabricClientGameTest {
         check(ctx.computeOnClient(mc -> radar.posX.get() == 99.0 && radar.posY.get() == 43.0), "R puts the selected element back at its default position");
 
         // Drag it somewhere else with the real mouse.
-        c = ctx.computeOnClient(mc -> { float[] bb = radar.bounds(); return new float[] {bb[0] + bb[2] / 2f, bb[1] + bb[3] / 2f}; });
-        p = realPos(ctx, c);
+        float[] c2 = ctx.computeOnClient(mc -> { float[] bb = radar.bounds(); return new float[] {bb[0] + bb[2] / 2f, bb[1] + bb[3] / 2f}; });
+        p = realPos(ctx, c2);
         ctx.getInput().setCursorPos(p[0], p[1]);
         ctx.waitTicks(2);
         ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
@@ -364,7 +364,8 @@ public class VexxGameTest implements FabricClientGameTest {
             boolean ok = Math.abs(out[3] - truth[i][0]) < 0.02 && Math.abs(out[4] - truth[i][1]) < 0.02 && Math.abs(out[5] - truth[i][2]) < 0.02;
             check(ok, "Time Changer " + names[i] + " (" + t + "): sun/moon/star " + String.format("%.3f/%.3f/%.3f", out[3], out[4], out[5])
                     + " equal the game's own " + String.format("%.3f/%.3f/%.3f", truth[i][0], truth[i][1], truth[i][2]));
-            ctx.runOnClient(mc -> mc.player.setYaw(i % 2 == 0 ? 90f : 270f));
+            final float yaw = i % 2 == 0 ? 90f : 270f;
+            ctx.runOnClient(mc -> mc.player.setYaw(yaw));
             ctx.waitTicks(4);
             ctx.takeScreenshot("angles_" + names[i]);
         }
