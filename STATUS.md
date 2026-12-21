@@ -1,28 +1,26 @@
 # VEXX Client: status (latest)
 
-## What has actually been verified
-- BUILT: GitHub Actions compiles the project against real Minecraft 1.21.11 + Fabric (Loom 1.15.5 on Java 21, Yarn 1.21.11+build.6, Loader 0.20.1, Fabric API 0.141.7+1.21.11) and `remapJar` produces the JAR (artifact `vexx-client-jar` on the Actions run).
-- RUN IN THE REAL GAME: a Fabric client gametest boots the real Minecraft 1.21.11 client under xvfb (software OpenGL), makes a world and runs 80 checks, all passing on the last run:
-  42 modules registered; all 4 hooks (sky, fov, time, crosshair) ran; all mixins applied; menu opens/closes with real Right Shift and Escape key events (and 20 rapid open/close cycles);
-  every one of the 4 Sky Mod presets visibly changes the real rendered sky and they differ from each other; Lightning flashes are visible; Time Changer changes the real sky (noon vs midnight, stars appear);
-  config save/load round trip; each of the 42 modules enabled and disabled without an exception; all modules on at once with the menu open for 120 frames without a crash.
-  Screenshots of these runs are published by CI on the `ci-screenshots` branch.
-- Unit tests of the engine-independent code: `tests/run.sh`, all passing.
+## Verified on GitHub Actions (run 50754260144, last green)
+- BUILT: Loom 1.15.5 / Java 21 / Yarn 1.21.11+build.6 / Loader 0.20.1 / Fabric API 0.141.7+1.21.11. JAR = artifact `vexx-client-jar`.
+- REAL GAME (Fabric client gametest, real Minecraft 1.21.11 under xvfb with CPU OpenGL): all checks pass, including
+  - 42 modules registered; all 8 mixin handlers present; sky/fov/time/crosshair hooks ran
+  - menu: opens/closes with real Right Shift / Escape, 20 rapid cycles, real mouse click toggles a module (and back), mouse wheel, typing in search finds Flight
+  - every category in the panel layout; both layouts at 854x480, 1280x720, 1920x1080, 2560x1440 (screenshots reviewed)
+  - 4 sky presets differ from vanilla and from each other; Lightning flashes; Time Changer (noon vs midnight)
+  - Custom Models: a second player added to the world is replaced by the VEXX model (screenshot reviewed)
+  - HUD editor opens/closes; all HUD elements on
+  - config save/load round trip; each of 42 modules on/off with no exception; all modules on with menu open, no crash
+- The game log has no VEXX or mixin warnings or errors. Remaining log errors are the CI machine (no sound card, narrator, anisotropic option set by the test).
+- Unit tests (engine-independent code): tests/run.sh passes.
 
 ## NOT verified
-- Custom Models: only the on/off and range logic is checked. No other player exists in the test world, so the actual model swap has not been seen.
-- Fog/horizon and cloud colour hooks are applied but only the upper sky was measured.
-- Real-FPS: CI uses software OpenGL, so frame rates there are meaningless. Performance on a real GPU is untested.
-- Mouse input in the menu (clicks, drags, scrolling) is untested in the game; only keyboard and screen open/close are.
-- Multiplayer behaviour, DonutSMP-specific modules against a real server, and sound/narrator are untested.
-- Time Changer's sun/moon angle calibration reports "not calibrated" in the test; the sky colour part works, sun/moon position shifting is unproven.
-- This is a hacked client: nothing here bypasses anti-cheat, and through-wall visuals are limited to singleplayer / permitted servers.
-
-## Found by real testing and fixed
-- The menu did not scale with Minecraft's GUI scale (at scale 4 columns overlapped and names were clipped). It now auto-fits.
-- The menu stayed drawn if another screen replaced it. Now it closes.
-
----
+- Real GPU frame rates (CI is software rendering; fps there is capped and meaningless). No before/after in-game performance numbers exist.
+- Whether each module's gameplay effect works (Combat helpers etc. were only enabled/disabled with no exception, not exercised against mobs or players).
+- Multiplayer / DonutSMP behaviour, sound.
+- Time Changer sun/moon position (angle calibration reports false); sky colour part works.
+- Fog/horizon and cloud hooks apply but were not measured.
+- Radar's default position can overlap the top-right counters when everything is enabled together.
+- Menu slide/animation smoothness is judged by code and still frames only.
 
 # Older notes (written before the first successful build; versions below are superseded by the section above)
 
