@@ -24,7 +24,7 @@ public final class Keystrokes extends HudModule {
     }
 
     @Override public void render(Renderer r, GameSnapshot g, int sw, int sh, boolean editing) {
-        float s = scale.getFloat(), k = 22 * s, gap = 3 * s;
+        float s = effectiveScale(sw), k = 22 * s, gap = 3 * s;
         float w = 3 * k + 2 * gap, h = 3.8f * k + 3 * gap;
         float x = posX.getFloat() / 100f * Math.max(0, sw - w), y = posY.getFloat() / 100f * Math.max(0, sh - h);
         setBounds(x, y, w, h);

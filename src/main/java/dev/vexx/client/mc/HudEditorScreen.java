@@ -30,7 +30,11 @@ public final class HudEditorScreen extends Screen {
         context.fill(0, 0, width, height, 0x66000000);
         registry.hud.render(r, g, width, height, true);
         String hint = "Drag elements to move them. Press Esc when you are done.";
-        r.drawText(hint, (width - r.textWidth(hint, 1f)) / 2f, height / 2f, 0xFFEDEBF5, 1f);
+        float hs = Math.min(1f, width / 700f), hw = r.textWidth(hint, hs) + 20f * hs, hh = r.lineHeight(hs) + 10f * hs;
+        float hx = (width - hw) / 2f, hy = height * 0.78f;
+        r.fillRoundRect(hx, hy, hw, hh, 6f * hs, 0xE00D0D11);
+        r.strokeRoundRect(hx, hy, hw, hh, 6f * hs, 1f, 0xAAB8B8C0);
+        r.drawText(hint, hx + 10f * hs, hy + 5f * hs, 0xFFEDEBF5, hs);
     }
 
     // The click event's own x and y have no stable Yarn names, so the pointer comes from the mouse, in GUI units.

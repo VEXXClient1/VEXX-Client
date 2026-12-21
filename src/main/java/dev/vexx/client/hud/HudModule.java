@@ -57,7 +57,7 @@ public abstract class HudModule extends Module {
             }
             lines = previewLines();
         }
-        float s = scale.getFloat();
+        float s = effectiveScale(screenW);
         float lh = r.lineHeight(0.9f * s), pad = 6f * s;
         float logo = showLogo ? 16f * s + 4f * s : 0f;
         float textW = 0;
@@ -87,6 +87,12 @@ public abstract class HudModule extends Module {
             y += lh + 2f * s;
         }
     }
+
+    /**
+     * The element's own scale, shrunk on small GUI sizes. Minecraft's GUI scale can leave a 1080p screen only 480 units wide, where
+     * full-size elements at percentage positions would pile on top of each other.
+     */
+    protected final float effectiveScale(int screenW) { return scale.getFloat() * Math.min(1f, screenW / 700f); }
 
     /** Bounds from the last render: {x, y, w, h}. */
     public float[] bounds() { return new float[]{bx, by, bw, bh}; }
