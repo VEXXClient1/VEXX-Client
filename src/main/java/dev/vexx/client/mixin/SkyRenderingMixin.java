@@ -22,6 +22,11 @@ public abstract class SkyRenderingMixin {
     @Inject(method = "updateRenderState(Lnet/minecraft/client/world/ClientWorld;FLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/state/SkyRenderState;)V",
             at = @At("TAIL"), require = 0)
     private void vexx$sky(ClientWorld world, float tickProgress, Camera camera, SkyRenderState state, CallbackInfo ci) {
+        long pt = dev.vexx.client.util.Profiler.begin();
+        try { vexx$skyInner(world, state); } finally { dev.vexx.client.util.Profiler.end("hook: sky colours and angles", pt); }
+    }
+
+    private void vexx$skyInner(ClientWorld world, SkyRenderState state) {
         HookStatus.GLOBAL.hit(HookStatus.SKY);
         HookStatus.GLOBAL.hit(HookStatus.TIME);
         SkyDirector sky = VexxClient.sky();
@@ -39,6 +44,7 @@ public abstract class SkyRenderingMixin {
         s.vexx$setSunAngle(sky.sunAngle(s.vexx$getSunAngle(), real));
         s.vexx$setMoonAngle(sky.moonAngle(s.vexx$getMoonAngle(), real));
         s.vexx$setStarAngle(sky.starAngle(s.vexx$getStarAngle(), real));
+        sky.outZenith = s.vexx$getSkyColor();
         sky.outSun = s.vexx$getSunAngle(); sky.outMoon = s.vexx$getMoonAngle(); sky.outStar = s.vexx$getStarAngle();
     }
 }

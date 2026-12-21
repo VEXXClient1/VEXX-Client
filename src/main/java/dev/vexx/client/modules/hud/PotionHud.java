@@ -9,7 +9,7 @@ import java.util.List;
 /** Lists your active potion effects and how long they last. */
 public final class PotionHud extends HudModule {
     public PotionHud() {
-        super("potion_hud", "Potion HUD", "Shows your active potion effects and their time left.", 99, 72);
+        super("potion_hud", "Potion HUD", "Shows your active potion effects and their time left.", 99, 76);
     }
 
     static String roman(int n) {

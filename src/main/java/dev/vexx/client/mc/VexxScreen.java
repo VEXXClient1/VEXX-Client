@@ -28,7 +28,9 @@ public final class VexxScreen extends Screen {
         long now = System.nanoTime();
         float dt = Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
+        long pt = dev.vexx.client.util.Profiler.begin(), pa = pt != 0L ? dev.vexx.client.util.Profiler.beginAlloc() : 0L;
         gui.render(new McRenderer(context), width, height, mouseX, mouseY, dt);
+        dev.vexx.client.util.Profiler.end("menu frame (open)", pt, pa);
     }
 
     // The click event's own x and y have no stable Yarn names, so the pointer comes from the mouse, in GUI units.

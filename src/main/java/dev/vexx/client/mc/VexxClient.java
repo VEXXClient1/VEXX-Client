@@ -3,6 +3,7 @@ package dev.vexx.client.mc;
 // NOT COMPILED here. Names and descriptors were checked against the Yarn 1.21.11 mappings (tools/yarn_check.py, tools/mixin_check.py).
 
 import dev.vexx.client.core.ConfigManager;
+import dev.vexx.client.util.Profiler;
 import dev.vexx.client.core.HookStatus;
 import dev.vexx.client.core.Module;
 import dev.vexx.client.core.PermitList;
@@ -127,6 +128,11 @@ public final class VexxClient implements ClientModInitializer {
     private static boolean down(long window, int key) { return GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS; }
 
     private void onTick(MinecraftClient mc) {
+        long tp = Profiler.begin(), ta = tp != 0L ? Profiler.beginAlloc() : 0L;
+        try { onTickInner(mc); } finally { Profiler.end("client tick (all of Vexx)", tp, ta); }
+    }
+
+    private void onTickInner(MinecraftClient mc) {
         long window = mc.getWindow().getHandle();
 
         boolean open = down(window, ClickGui.OPEN_KEY);
@@ -181,10 +187,18 @@ public final class VexxClient implements ClientModInitializer {
             String server = currentServer(mc);
             boolean permitted = server != null && permits != null && permits.contains(server);
             PlayEnvironment env = new Env(mc.isInSingleplayer(), permitted);
+            long sp = Profiler.begin(), sa = sp != 0L ? Profiler.beginAlloc() : 0L;
             GameSnapshot g = McGameView.snapshot(mc, tickCounter.getTickProgress(true), left, right, registry.needs(env));
+            Profiler.end("hud frame: world snapshot", sp, sa);
+            long fp = Profiler.begin(), fa = fp != 0L ? Profiler.beginAlloc() : 0L;
             registry.frame.render(r, g, w, h);
+            Profiler.end("hud frame: overlays + HUD", fp, fa);
         }
         // Let the menu finish its closing animation after its screen has gone.
-        if (!(mc.currentScreen instanceof VexxScreen) && gui.isVisible()) gui.render(r, w, h, -10000, -10000, dt);
+        if (!(mc.currentScreen instanceof VexxScreen) && gui.isVisible()) {
+            long gp = Profiler.begin(), ga = gp != 0L ? Profiler.beginAlloc() : 0L;
+            gui.render(r, w, h, -10000, -10000, dt);
+            Profiler.end("menu frame (closing animation)", gp, ga);
+        }
     }
 }

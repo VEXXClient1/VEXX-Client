@@ -19,7 +19,7 @@ public final class Radar extends HudModule {
 
     public Radar() {
         super("radar", "Radar", "Shows nearby players and mobs on a small top-down map. Singleplayer and permitted servers only. Drag it in the HUD editor.",
-                Restriction.PERMITTED_ONLY, 99, 43, Category.VISUALS);
+                Restriction.PERMITTED_ONLY, 99, 48, Category.VISUALS);
     }
 
     static int dotColor(Target.Kind k) {

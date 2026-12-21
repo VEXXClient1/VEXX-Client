@@ -15,10 +15,19 @@ public final class HudManager {
 
     public HudManager(ModuleManager modules) { this.modules = modules; }
 
+    private List<HudModule> cached;
+    private int cachedFor = -1;
+
+    /** The HUD elements in registration order. Cached, because this is asked for every frame. */
     public List<HudModule> elements() {
-        List<HudModule> out = new ArrayList<>();
-        for (Module m : modules.all()) if (m instanceof HudModule h) out.add(h);
-        return out;
+        int n = modules.all().size();
+        if (cached == null || cachedFor != n) {
+            List<HudModule> out = new ArrayList<>();
+            for (Module m : modules.all()) if (m instanceof HudModule h) out.add(h);
+            cached = java.util.Collections.unmodifiableList(out);
+            cachedFor = n;
+        }
+        return cached;
     }
 
     public void render(Renderer r, GameSnapshot game, int screenW, int screenH, boolean editing) {

@@ -1,6 +1,7 @@
 package dev.vexx.client.modules;
 
 import dev.vexx.client.core.Module;
+import dev.vexx.client.util.Profiler;
 import dev.vexx.client.core.ModuleManager;
 import dev.vexx.client.game.GameSnapshot;
 import dev.vexx.client.gui.Renderer;
@@ -24,14 +25,18 @@ public final class FrameRenderer {
         Projector p = new Projector(game.camX(), game.camY(), game.camZ(), game.yaw(), game.pitch(), game.fov(), screenW, screenH);
         for (Module m : modules.all()) {
             if (!(m instanceof Overlay o) || !m.isActive(game)) continue;
+            long p0 = Profiler.begin(), a0 = p0 != 0L ? Profiler.beginAlloc() : 0L;
             try {
                 o.renderOverlay(r, game, p, screenW, screenH);
+                if (p0 != 0L) Profiler.end("overlay:" + m.id, p0, a0);
             } catch (RuntimeException ex) {
                 // One broken module must never take the game down: log it and switch just that module off.
                 LOG.log(System.Logger.Level.ERROR, "Module " + m.id + " failed while drawing and was disabled", ex);
                 m.setEnabled(false);
             }
         }
+        long h0 = Profiler.begin(), ha = h0 != 0L ? Profiler.beginAlloc() : 0L;
         hud.render(r, game, screenW, screenH, false);
+        Profiler.end("hud:all elements", h0, ha);
     }
 }

@@ -49,7 +49,10 @@ public abstract class FogRendererMixin {
         SkyDirector sky = VexxClient.sky();
         int argb = 0xFF000000
                 | (Math.round(clamp(vanilla.x) * 255f) << 16) | (Math.round(clamp(vanilla.y) * 255f) << 8) | Math.round(clamp(vanilla.z) * 255f);
+        long pt = dev.vexx.client.util.Profiler.begin();
         int out = sky.horizon(argb, world.getTimeOfDay(), System.nanoTime());
+        dev.vexx.client.util.Profiler.end("hook: fog colour", pt);
+        sky.fogIn = argb; sky.fogOut = out; sky.fogCalls++;
         return new Vector4f(((out >> 16) & 255) / 255f, ((out >> 8) & 255) / 255f, (out & 255) / 255f, vanilla.w);
     }
 

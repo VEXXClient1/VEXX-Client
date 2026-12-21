@@ -1,6 +1,7 @@
 package dev.vexx.client.modules;
 
 import dev.vexx.client.core.Module;
+import dev.vexx.client.util.Profiler;
 import dev.vexx.client.core.ModuleManager;
 import dev.vexx.client.game.GameSnapshot;
 import dev.vexx.client.game.PlayerActions;
@@ -27,6 +28,8 @@ public final class TickRunner {
             if (!(m instanceof Tickable t)) continue;
             boolean active = m.isActive(game);
             boolean before = wasActive.getOrDefault(m.id, false);
+            long p0 = active && Profiler.ON ? Profiler.begin() : 0L;
+            long a0 = p0 != 0L ? Profiler.beginAlloc() : 0L;
             try {
                 if (active) t.tick(game, actions);
                 else if (before) t.deactivated(game, actions);
@@ -40,6 +43,7 @@ public final class TickRunner {
                     // already disabled; nothing more to do
                 }
             }
+            if (p0 != 0L) Profiler.end("tick:" + m.id, p0, a0);
             wasActive.put(m.id, active);
         }
     }

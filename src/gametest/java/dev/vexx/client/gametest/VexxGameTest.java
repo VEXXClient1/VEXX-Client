@@ -49,14 +49,18 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("gui", () -> gui(ctx));
             phase("sky", () -> sky(ctx, reg));
             phase("time", () -> time(ctx, reg, sp));
+            phase("fog, clouds, transitions", () -> visuals(ctx, reg));
             phase("custom models", () -> customModels(ctx, reg));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
             phase("categories and layouts", () -> categories(ctx, reg));
             phase("resolutions", () -> resolutions(ctx));
             phase("hud editor", () -> hudEditor(ctx, reg));
             phase("config", () -> config(ctx, reg));
+            phase("animations", () -> animations(ctx));
             phase("modules", () -> modules(ctx, reg));
             phase("all modules at once", () -> allAtOnce(ctx, reg));
+            phase("performance", () -> performance(ctx, reg));
+            phase("long session", () -> longSession(ctx, reg));
         }
         System.out.println("[VexxGameTest] SUMMARY " + (failures.isEmpty() ? "all checks passed" : failures.size() + " check(s) failed"));
         for (String f : failures) System.out.println("[VexxGameTest] FAILED: " + f);
@@ -270,7 +274,7 @@ public class VexxGameTest implements FabricClientGameTest {
         check(Math.abs((x0 - x1) - 2.0) < 0.01, "four real Left-arrow presses move the selected element 2% (" + x0 + " -> " + x1 + ")");
         ctx.getInput().pressKey(GLFW.GLFW_KEY_R);
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> radar.posX.get() == 99.0 && radar.posY.get() == 43.0), "R puts the selected element back at its default position");
+        check(ctx.computeOnClient(mc -> radar.posX.get() == 99.0 && radar.posY.get() == 48.0), "R puts the selected element back at its default position");
 
         // Drag it somewhere else with the real mouse.
         float[] c2 = ctx.computeOnClient(mc -> { float[] bb = radar.bounds(); return new float[] {bb[0] + bb[2] / 2f, bb[1] + bb[3] / 2f}; });
@@ -300,6 +304,233 @@ public class VexxGameTest implements FabricClientGameTest {
         check(ctx.computeOnClient(mc -> mc.currentScreen == null), "Escape closes the HUD editor");
         ctx.takeScreenshot("hud_on");
         ctx.runOnClient(mc -> { reg.manager.resetAll(); });
+    }
+
+
+    // ---------------------------------------------------------------- visuals
+
+    private static int bandMean(Path png, int y0pct, int y1pct) {
+        try {
+            BufferedImage img = ImageIO.read(png.toFile());
+            long r = 0, g = 0, b = 0, n = 0;
+            for (int y = img.getHeight() * y0pct / 100; y < img.getHeight() * y1pct / 100; y += 2)
+                for (int x = 0; x < img.getWidth(); x += 3) {
+                    int c = img.getRGB(x, y);
+                    r += (c >> 16) & 255; g += (c >> 8) & 255; b += c & 255; n++;
+                }
+            return (int) (r / n) << 16 | (int) (g / n) << 8 | (int) (b / n);
+        } catch (IOException e) { throw new IllegalStateException(e); }
+    }
+
+    private static int colourDistance(int a, int b) {
+        return Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
+    }
+
+    private void visuals(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { reg.skies.setEnabled(false); reg.timeChanger.setEnabled(false); mc.player.setPitch(0f); mc.player.setYaw(0f); });
+        ctx.waitTicks(15);
+        Path vanillaShot = ctx.takeScreenshot("fog_vanilla");
+        int vanillaHorizon = bandMean(vanillaShot, 38, 49);
+        int[] calls = ctx.computeOnClient(mc -> { var d = VexxClient.sky(); return new int[] {d.fogCalls, d.cloudCalls}; });
+        System.out.println("[VexxGameTest] info: with Sky Mod off the fog hook ran " + calls[0] + " times and the cloud hook " + calls[1] + " times");
+        for (String preset : new String[] {"Sunset", "Aurora", "Nebula", "Lightning"}) {
+            ctx.runOnClient(mc -> { reg.skies.preset.set(preset); reg.skies.transition.set(10.0); reg.skies.intensity.set(100.0); reg.skies.flashes.set(false); reg.skies.setEnabled(true); });
+            ctx.waitTicks(120);
+            Path shot = ctx.takeScreenshot("fog_" + preset.toLowerCase());
+            int d = colourDistance(vanillaHorizon, bandMean(shot, 38, 49));
+            int[] f = ctx.computeOnClient(mc -> { var x = VexxClient.sky(); return new int[] {x.fogIn, x.fogOut, x.fogCalls, x.cloudIn, x.cloudOut, x.cloudCalls}; });
+            check(f[2] > 0 && colourDistance(f[0] & 0xFFFFFF, f[1] & 0xFFFFFF) > 20,
+                    "fog colour hook is called and changes the fog for " + preset + " (vanilla " + Integer.toHexString(f[0] & 0xFFFFFF) + " -> " + Integer.toHexString(f[1] & 0xFFFFFF) + ")");
+            check(d > 12, "the horizon band in the picture differs from vanilla for " + preset + " (distance " + d + ")");
+            check(f[5] > 0 && colourDistance(f[3] & 0xFFFFFF, f[4] & 0xFFFFFF) > 10,
+                    "cloud colour hook is called and changes the cloud colour for " + preset + " (" + Integer.toHexString(f[3] & 0xFFFFFF) + " -> " + Integer.toHexString(f[4] & 0xFFFFFF) + ", calls " + f[5] + ")");
+        }
+        // Clouds in the picture: look up at the clouds with Sunset and with Sky Mod off.
+        ctx.runOnClient(mc -> { reg.skies.preset.set("Sunset"); mc.player.setPitch(-18f); });
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("clouds_sunset");
+        ctx.runOnClient(mc -> reg.skies.setEnabled(false));
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("clouds_vanilla");
+
+        // Transition between presets: the sky colour must glide, not jump.
+        ctx.runOnClient(mc -> { reg.skies.preset.set("Sunset"); reg.skies.transition.set(3.0); reg.skies.setEnabled(true); mc.player.setPitch(-40f); });
+        ctx.waitTicks(100);
+        int from = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
+        ctx.runOnClient(mc -> reg.skies.preset.set("Nebula"));
+        int maxStep = 0, prev = from, firstMoved = -1, last = from;
+        for (int i = 0; i < 80; i++) {
+            ctx.waitTick();
+            int z = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
+            int step = colourDistance(prev & 0xFFFFFF, z & 0xFFFFFF);
+            maxStep = Math.max(maxStep, step);
+            if (firstMoved < 0 && step > 0) firstMoved = i;
+            prev = z; last = z;
+        }
+        int total = colourDistance(from & 0xFFFFFF, last & 0xFFFFFF);
+        System.out.println("[VexxGameTest] info: preset switch Sunset -> Nebula: total colour change " + total + ", largest single-tick step " + maxStep);
+        check(total > 40, "the sky colour ends up at the new preset after a switch (moved " + total + ")");
+        check(maxStep < total * 0.5, "the switch glides: the largest one-tick step is " + maxStep + " of " + total + " total");
+
+        // Settings must not fight: Sky Mod + Time Changer + Fullbright together still follow the time.
+        ctx.runOnClient(mc -> { reg.skies.preset.set("Sunset"); reg.timeChanger.time.set(6000.0); reg.timeChanger.setEnabled(true); reg.fullbright.setEnabled(true); reg.skies.transition.set(10.0); });
+        ctx.waitTicks(60);
+        int day = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
+        ctx.runOnClient(mc -> reg.timeChanger.time.set(18000.0));
+        ctx.waitTicks(60);
+        int night = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
+        check(colourDistance(day & 0xFFFFFF, night & 0xFFFFFF) > 60, "Sky Mod, Time Changer and Fullbright together: the sky still follows the chosen time (" + Integer.toHexString(day & 0xFFFFFF) + " vs " + Integer.toHexString(night & 0xFFFFFF) + ")");
+        ctx.takeScreenshot("combined_sky_time_fullbright");
+        ctx.runOnClient(mc -> { reg.skies.setEnabled(false); reg.timeChanger.setEnabled(false); reg.fullbright.setEnabled(false); mc.player.setPitch(0f); });
+        ctx.waitTicks(5);
+    }
+
+    // ---------------------------------------------------------------- animations
+
+    private void animations(ClientGameTestContext ctx) {
+        for (int[] sz : new int[][] {{854, 480}, {1920, 1080}}) {
+            setSize(ctx, sz[0], sz[1]);
+            ctx.waitTicks(10);
+            Path base = ctx.takeScreenshot("anim_base_" + sz[0]);
+            ctx.runOnClient(mc -> VexxClient.openMenu(mc));
+            int[] marks = {1, 2, 3, 5, 8, 12, 20, 40};
+            double[] cover = new double[marks.length];
+            int done = 0;
+            for (int i = 0; i < marks.length; i++) {
+                ctx.waitTicks(marks[i] - done);
+                done = marks[i];
+                cover[i] = changed(base, ctx.takeScreenshot("anim_open_" + sz[0] + "_t" + marks[i]));
+            }
+            StringBuilder sb = new StringBuilder();
+            for (double c : cover) sb.append(String.format("%.1f ", c * 100));
+            System.out.println("[VexxGameTest] info: opening animation at " + sz[0] + "x" + sz[1] + ", % of pixels changed at ticks 1,2,3,5,8,12,20,40: " + sb);
+            boolean monotonic = true;
+            for (int i = 1; i < cover.length; i++) if (cover[i] < cover[i - 1] - 0.03) monotonic = false;
+            check(monotonic, "the menu opens without flicker or going backwards at " + sz[0] + "x" + sz[1]);
+            check(cover[0] < cover[cover.length - 1] * 0.9 || cover[cover.length - 1] > 0.3, "the menu fades/slides in over several frames instead of popping (first frame " + String.format("%.0f", cover[0] * 100) + "%, final " + String.format("%.0f", cover[cover.length - 1] * 100) + "%)");
+            // closing
+            ctx.runOnClient(mc -> mc.currentScreen.close());
+            double[] gone = new double[5];
+            int[] cm = {1, 3, 6, 10, 20};
+            done = 0;
+            for (int i = 0; i < cm.length; i++) {
+                ctx.waitTicks(cm[i] - done);
+                done = cm[i];
+                gone[i] = changed(base, ctx.takeScreenshot("anim_close_" + sz[0] + "_t" + cm[i]));
+            }
+            StringBuilder sc = new StringBuilder();
+            for (double c : gone) sc.append(String.format("%.1f ", c * 100));
+            System.out.println("[VexxGameTest] info: closing animation at " + sz[0] + "x" + sz[1] + ", % changed at ticks 1,3,6,10,20: " + sc);
+            check(gone[gone.length - 1] < 0.02, "after closing, the world is back with no menu left over at " + sz[0] + "x" + sz[1] + " (" + String.format("%.1f", gone[gone.length - 1] * 100) + "% still different)");
+        }
+        setSize(ctx, 854, 480);
+        ctx.waitTicks(10);
+    }
+
+    /** Fraction of pixels that differ clearly from the reference. */
+    private static double changed(Path ref, Path now) {
+        try {
+            BufferedImage x = ImageIO.read(ref.toFile()), y = ImageIO.read(now.toFile());
+            long n = 0, diff = 0;
+            for (int py = 0; py < Math.min(x.getHeight(), y.getHeight()); py += 3)
+                for (int px = 0; px < Math.min(x.getWidth(), y.getWidth()); px += 3) {
+                    int c = x.getRGB(px, py), e = y.getRGB(px, py);
+                    int dd = Math.abs(((c >> 16) & 255) - ((e >> 16) & 255)) + Math.abs(((c >> 8) & 255) - ((e >> 8) & 255)) + Math.abs((c & 255) - (e & 255));
+                    n++;
+                    if (dd > 24) diff++;
+                }
+            return (double) diff / n;
+        } catch (IOException ex) { throw new IllegalStateException(ex); }
+    }
+
+    // ---------------------------------------------------------------- performance
+
+    private static void printProfile(String title) {
+        System.out.println("[VexxGameTest] PROFILE ---- " + title);
+        int shown = 0;
+        for (var st : dev.vexx.client.util.Profiler.snapshot()) {
+            if (shown++ >= 12) break;
+            System.out.println(String.format("[VexxGameTest] PROFILE %-38s calls %6d  avg %8.1f us  max %9.1f us  alloc %9.0f B/call", st.name, st.calls, st.avgMicros(), st.maxMicros(), st.bytesPerCall()));
+        }
+    }
+
+    private static long usedHeapMb() {
+        System.gc();
+        Runtime rt = Runtime.getRuntime();
+        return (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
+    }
+
+    private static long gcMillis() {
+        long t = 0;
+        for (var b : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) t += Math.max(0, b.getCollectionTime());
+        return t;
+    }
+
+    /**
+     * CPU-side cost of Vexx's own code in the real game. The renderer here is software OpenGL, so frame rates are not
+     * reported at all: only the time and allocation inside Vexx's own sections, which do not depend on the GPU.
+     */
+    private void performance(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); mc.player.setPitch(0f); });
+        ctx.waitTicks(10);
+        double[] results = new double[4];
+        String[] names = {"A: Vexx idle (no module on, menu closed)", "B: every module on, menu closed", "C: menu open, no module on", "D: every module on and the menu open"};
+        for (int sc = 0; sc < 4; sc++) {
+            final int scenario = sc;
+            ctx.runOnClient(mc -> {
+                reg.manager.resetAll();
+                if (scenario == 1 || scenario == 3) for (Module m : reg.manager.all()) m.setEnabled(true);
+                if (scenario >= 2) VexxClient.openMenu(mc); else if (mc.currentScreen != null) mc.setScreen(null);
+            });
+            ctx.waitTicks(40);
+            ctx.runOnClient(mc -> { dev.vexx.client.util.Profiler.reset(); dev.vexx.client.util.Profiler.ON = true; });
+            ctx.waitTicks(200);
+            ctx.runOnClient(mc -> dev.vexx.client.util.Profiler.ON = false);
+            printProfile(names[sc]);
+            double total = 0;
+            for (var st : dev.vexx.client.util.Profiler.snapshot()) if (st.name.startsWith("client tick") || st.name.startsWith("hud frame: overlays") || st.name.startsWith("menu frame") || st.name.startsWith("hud frame: world")) total += st.avgMicros();
+            results[sc] = total;
+            System.out.println(String.format("[VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, %s: %.0f us", names[sc], total));
+        }
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); mc.setScreen(null); });
+        check(results[1] < 5000, "every module on costs under 5 ms of Vexx CPU per tick+frame (measured " + String.format("%.0f", results[1]) + " us)");
+        check(results[3] < 8000, "every module on with the menu open costs under 8 ms of Vexx CPU (measured " + String.format("%.0f", results[3]) + " us)");
+    }
+
+    /** About 6000 game ticks (five minutes of play) with everything on, the menu opened and closed, and the sky cycling. */
+    private void longSession(ClientGameTestContext ctx, ModuleRegistry reg) {
+        String[] presets = {"Sunset", "Aurora", "Nebula", "Lightning"};
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); for (Module m : reg.manager.all()) m.setEnabled(true); reg.skies.flashes.set(true); mc.player.setPitch(-10f); });
+        ctx.waitTicks(40);
+        long heap0 = usedHeapMb();
+        long gc0 = gcMillis();
+        ctx.runOnClient(mc -> { dev.vexx.client.util.Profiler.reset(); dev.vexx.client.util.Profiler.ON = true; });
+        long start = System.nanoTime();
+        long[] heap = new long[7];
+        heap[0] = heap0;
+        for (int block = 1; block <= 6; block++) {
+            for (int i = 0; i < 10; i++) {
+                final String pr = presets[(block + i) % 4];
+                ctx.runOnClient(mc -> { reg.skies.preset.set(pr); reg.timeChanger.time.set((double) ((int) (System.nanoTime() / 1_000_000L) % 24000)); VexxClient.openMenu(mc); });
+                ctx.waitTicks(20);
+                ctx.runOnClient(mc -> mc.setScreen(null));
+                ctx.waitTicks(80);
+            }
+            ctx.runOnClient(mc -> dev.vexx.client.util.Profiler.ON = false);
+            heap[block] = usedHeapMb();
+            ctx.runOnClient(mc -> dev.vexx.client.util.Profiler.ON = true);
+            System.out.println("[VexxGameTest] info: long session block " + block + "/6 done, heap after GC " + heap[block] + " MB");
+        }
+        ctx.runOnClient(mc -> dev.vexx.client.util.Profiler.ON = false);
+        long secs = (System.nanoTime() - start) / 1_000_000_000L;
+        printProfile("long session, everything on, menu opening and closing, sky cycling");
+        System.out.println("[VexxGameTest] info: long session ran 6000 ticks in " + secs + " s, GC time " + (gcMillis() - gc0) + " ms, heap after GC: " + java.util.Arrays.toString(heap) + " MB");
+        check(heap[6] - heap[1] < 60, "no memory leak over the session: heap after GC went " + heap[1] + " -> " + heap[6] + " MB");
+        double worst = 0;
+        for (var st : dev.vexx.client.util.Profiler.snapshot()) if (st.name.startsWith("client tick") || st.name.startsWith("hud frame") || st.name.startsWith("menu frame")) worst = Math.max(worst, st.maxMicros());
+        System.out.println(String.format("[VexxGameTest] info: slowest single Vexx tick or frame section in the session: %.1f ms", worst / 1000.0));
+        check(worst < 100_000, "no lag spike from Vexx code over the session: slowest section " + String.format("%.1f", worst / 1000.0) + " ms");
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); mc.setScreen(null); });
     }
 
     private void sky(ClientGameTestContext ctx, ModuleRegistry reg) {

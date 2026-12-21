@@ -64,6 +64,8 @@ public final class SkyDirector {
     public volatile long rawTick;
     /** What was actually written into the game's sky state last frame (for the in-game test). */
     public volatile float outSun, outMoon, outStar;
+    public volatile int outZenith, fogIn, fogOut, cloudIn, cloudOut;
+    public volatile int fogCalls, cloudCalls;
 
     public void observeAngles(long real, float sunAngle, float moonAngle, float starAngle) {
         rawSun = sunAngle; rawMoon = moonAngle; rawStar = starAngle; rawTick = real;
