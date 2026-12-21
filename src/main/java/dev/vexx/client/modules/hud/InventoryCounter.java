@@ -7,7 +7,7 @@ import java.util.List;
 /** Shows how full your inventory is. */
 public final class InventoryCounter extends CounterHud {
     public InventoryCounter() {
-        super("inventory_counter", "Inventory Counter", "Shows how many inventory slots are used.", "inventory_used", "Inventory", 40, 1, Category.DONUT_SMP);
+        super("inventory_counter", "Inventory Counter", "Shows how many inventory slots are used.", "inventory_used", "Inventory", 99, 25, Category.DONUT_SMP);
     }
 
     @Override protected List<Line> lines(GameSnapshot g) {

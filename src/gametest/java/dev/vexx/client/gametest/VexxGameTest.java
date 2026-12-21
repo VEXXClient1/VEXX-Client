@@ -288,7 +288,44 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> reg.customModels.setEnabled(false));
         ctx.waitTicks(5);
         check(!ctx.computeOnClient(mc -> VexxClient.replacesVanillaPlayer(10)), "turned off, it replaces nothing");
-        System.out.println("[VexxGameTest] note: no other player exists in this test world, so the model swap itself is not exercised");
+
+        // A second player, added to the client world 4 blocks in front of you (real OtherClientPlayerEntity, client side only).
+        ctx.runOnClient(mc -> {
+            mc.player.setYaw(0f);
+            mc.player.setPitch(5f);
+            var dummy = new net.minecraft.client.network.OtherClientPlayerEntity(mc.world,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "VexxDummy"));
+            dummy.refreshPositionAndAngles(mc.player.getX(), mc.player.getY(), mc.player.getZ() + 4.0, 180f, 0f);
+            mc.world.addEntity(dummy);
+        });
+        ctx.waitTicks(20);
+        Path vanilla = ctx.takeScreenshot("custom_models_off");
+        ctx.runOnClient(mc -> reg.customModels.setEnabled(true));
+        ctx.waitTicks(20);
+        Path custom = ctx.takeScreenshot("custom_models_on");
+        double d = centreDiff(vanilla, custom);
+        check(d > 0.01, "Custom Models changes how another player looks in the real world (" + String.format("%.1f", d * 100) + "% of the centre pixels differ)");
+        ctx.runOnClient(mc -> {
+            reg.customModels.setEnabled(false);
+            for (var pl : new ArrayList<>(mc.world.getPlayers())) if (pl != mc.player) mc.world.removeEntity(pl.getId(), net.minecraft.entity.Entity.RemovalReason.DISCARDED);
+            mc.player.setPitch(0f);
+        });
+        ctx.waitTicks(10);
+    }
+
+    private static double centreDiff(Path a, Path b) {
+        try {
+            BufferedImage x = ImageIO.read(a.toFile()), y = ImageIO.read(b.toFile());
+            long n = 0, diff = 0;
+            for (int py = x.getHeight() / 5; py < x.getHeight() * 4 / 5; py += 2)
+                for (int px = x.getWidth() / 4; px < x.getWidth() * 3 / 4; px += 2) {
+                    int c = x.getRGB(px, py), e = y.getRGB(px, py);
+                    int dd = Math.abs(((c >> 16) & 255) - ((e >> 16) & 255)) + Math.abs(((c >> 8) & 255) - ((e >> 8) & 255)) + Math.abs((c & 255) - (e & 255));
+                    n++;
+                    if (dd > 60) diff++;
+                }
+            return (double) diff / n;
+        } catch (IOException ex) { throw new IllegalStateException(ex); }
     }
 
     private void config(ClientGameTestContext ctx, ModuleRegistry reg) {
