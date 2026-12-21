@@ -189,7 +189,7 @@ public class VexxGameTest implements FabricClientGameTest {
     private void resolutions(ClientGameTestContext ctx) {
         int[][] sizes = {{854, 480}, {1280, 720}, {1920, 1080}, {2560, 1440}};
         for (int[] sz : sizes) {
-            ctx.setScreenSize(sz[0], sz[1]);
+            setSize(ctx, sz[0], sz[1]);
             ctx.waitTicks(10);
             ctx.runOnClient(mc -> VexxClient.openMenu(mc));
             ctx.waitTicks(40);
@@ -201,8 +201,18 @@ public class VexxGameTest implements FabricClientGameTest {
             ctx.waitTicks(5);
             check(true, "menu renders at " + sz[0] + "x" + sz[1] + " in both layouts without an exception");
         }
-        ctx.setScreenSize(854, 480);
+        setSize(ctx, 854, 480);
         ctx.waitTicks(10);
+    }
+
+    private void setSize(ClientGameTestContext ctx, int w, int h) {
+        ctx.runOnClient(mc -> {
+            GLFW.glfwSetWindowSize(mc.getWindow().getHandle(), w, h);
+            mc.getWindow().setWindowedSize(w, h);
+        });
+        ctx.waitTicks(15);
+        int[] now = ctx.computeOnClient(mc -> new int[] {mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight()});
+        System.out.println("[VexxGameTest] info: window set to " + w + "x" + h + ", framebuffer is " + now[0] + "x" + now[1]);
     }
 
     private void hudEditor(ClientGameTestContext ctx, ModuleRegistry reg) {
