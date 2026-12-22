@@ -106,6 +106,9 @@ public final class ClickGui {
     public boolean isTyping() { return searchFocus || listening != null; }
 
     public boolean isOpen() { return open; }
+    /** How far open the menu is, 0 to 1. The in-game test samples this every tick to check the animation. */
+    public float openProgress() { return openAnim.get(); }
+
     public boolean isVisible() { return open || openAnim.get() > 0.001f; }
     public void toggle() { setOpen(!open); }
 
@@ -895,15 +898,43 @@ public final class ClickGui {
         }
     }
 
+    /** Remembers the last answer for one string, so text that is drawn every frame is measured once, not every frame. */
+    private static final class Memo { float w, s; String fitted; List<String> lines; }
+    private final java.util.HashMap<String, Memo> fitCache = new java.util.HashMap<>(), wrapCache = new java.util.HashMap<>();
+
     /** Shortens text with ".." so it never runs into neighbouring elements. */
-    private static String fit(Renderer r, String text, float maxW, float scale) {
-        if (r.textWidth(text, scale) <= maxW) return text;
-        String t = text;
-        while (t.length() > 1 && r.textWidth(t + "..", scale) > maxW) t = t.substring(0, t.length() - 1);
-        return t + "..";
+    private String fit(Renderer r, String text, float maxW, float scale) {
+        Memo m = fitCache.get(text);
+        if (m != null && m.w == maxW && m.s == scale) return m.fitted;
+        String result = text;
+        if (r.textWidth(text, scale) > maxW) {
+            String t = text;
+            while (t.length() > 1 && r.textWidth(t + "..", scale) > maxW) t = t.substring(0, t.length() - 1);
+            result = t + "..";
+        }
+        if (m == null) {
+            if (fitCache.size() > 512) fitCache.clear();
+            m = new Memo();
+            fitCache.put(text, m);
+        }
+        m.w = maxW; m.s = scale; m.fitted = result;
+        return result;
     }
 
     private List<String> wrap(Renderer r, String text, float maxW, float scale) {
+        Memo m = wrapCache.get(text);
+        if (m != null && m.w == maxW && m.s == scale) return m.lines;
+        List<String> out = wrapUncached(r, text, maxW, scale);
+        if (m == null) {
+            if (wrapCache.size() > 512) wrapCache.clear();
+            m = new Memo();
+            wrapCache.put(text, m);
+        }
+        m.w = maxW; m.s = scale; m.lines = out;
+        return out;
+    }
+
+    private List<String> wrapUncached(Renderer r, String text, float maxW, float scale) {
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (String word : text.split(" ")) {

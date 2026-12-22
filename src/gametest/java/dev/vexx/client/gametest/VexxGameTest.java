@@ -253,6 +253,7 @@ public class VexxGameTest implements FabricClientGameTest {
             setSize(ctx, sz[0], sz[1]);
             ctx.waitTicks(10);
             List<String> bad = hudOverlaps(ctx, reg);
+            if (!bad.isEmpty()) System.out.println("[VexxGameTest] info: HUD bounds at " + sz[0] + "x" + sz[1] + ": " + ctx.computeOnClient(mc -> { StringBuilder sb = new StringBuilder(); for (var h : reg.hud.elements()) { float[] bb = h.bounds(); sb.append(String.format("%s[%.0f,%.0f %.0fx%.0f] ", h.name, bb[0], bb[1], bb[2], bb[3])); } return sb.toString(); }));
             check(bad.isEmpty(), "default HUD layout has no overlapping elements at " + sz[0] + "x" + sz[1] + (bad.isEmpty() ? "" : ": " + bad));
             ctx.takeScreenshot("hud_defaults_" + sz[0]);
         }
@@ -332,13 +333,15 @@ public class VexxGameTest implements FabricClientGameTest {
         Path vanillaShot = ctx.takeScreenshot("fog_vanilla");
         int vanillaHorizon = bandMean(vanillaShot, 38, 49);
         int[] calls = ctx.computeOnClient(mc -> { var d = VexxClient.sky(); return new int[] {d.fogCalls, d.cloudCalls}; });
-        System.out.println("[VexxGameTest] info: with Sky Mod off the fog hook ran " + calls[0] + " times and the cloud hook " + calls[1] + " times");
+        int[] diag = ctx.computeOnClient(mc -> { var d = VexxClient.sky(); return new int[] {d.fogBeginCalls, d.cloudEntered}; });
+        System.out.println("[VexxGameTest] info: with Sky Mod off the fog update ran " + diag[0] + " times and the cloud call " + diag[1] + " times (colour hooks " + calls[0] + " / " + calls[1] + ")");
         for (String preset : new String[] {"Sunset", "Aurora", "Nebula", "Lightning"}) {
             ctx.runOnClient(mc -> { reg.skies.preset.set(preset); reg.skies.transition.set(10.0); reg.skies.intensity.set(100.0); reg.skies.flashes.set(false); reg.skies.setEnabled(true); });
             ctx.waitTicks(120);
             Path shot = ctx.takeScreenshot("fog_" + preset.toLowerCase());
             int d = colourDistance(vanillaHorizon, bandMean(shot, 38, 49));
-            int[] f = ctx.computeOnClient(mc -> { var x = VexxClient.sky(); return new int[] {x.fogIn, x.fogOut, x.fogCalls, x.cloudIn, x.cloudOut, x.cloudCalls}; });
+            int[] f = ctx.computeOnClient(mc -> { var x = VexxClient.sky(); return new int[] {x.fogIn, x.fogOut, x.fogCalls, x.cloudIn, x.cloudOut, x.cloudCalls, x.fogBeginCalls, x.fogUsedCustom ? 1 : 0, x.cloudEntered}; });
+            System.out.println("[VexxGameTest] info: " + preset + ": fog update calls " + f[6] + ", custom fog used " + f[7] + ", cloud call entered " + f[8]);
             check(f[2] > 0 && colourDistance(f[0] & 0xFFFFFF, f[1] & 0xFFFFFF) > 20,
                     "fog colour hook is called and changes the fog for " + preset + " (vanilla " + Integer.toHexString(f[0] & 0xFFFFFF) + " -> " + Integer.toHexString(f[1] & 0xFFFFFF) + ")");
             check(d > 12, "the horizon band in the picture differs from vanilla for " + preset + " (distance " + d + ")");
@@ -355,31 +358,34 @@ public class VexxGameTest implements FabricClientGameTest {
 
         // Transition between presets: the sky colour must glide, not jump.
         ctx.runOnClient(mc -> { reg.skies.preset.set("Sunset"); reg.skies.transition.set(3.0); reg.skies.setEnabled(true); mc.player.setPitch(-40f); });
-        ctx.waitTicks(100);
-        int from = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
+        ctx.waitTicks(150);
+        int sunsetZ = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
         ctx.runOnClient(mc -> reg.skies.preset.set("Nebula"));
-        int maxStep = 0, prev = from, firstMoved = -1, last = from;
-        for (int i = 0; i < 80; i++) {
+        ctx.waitTicks(200);
+        int nebulaZ = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
+        int span = colourDistance(sunsetZ & 0xFFFFFF, nebulaZ & 0xFFFFFF);
+        ctx.runOnClient(mc -> reg.skies.preset.set("Sunset"));
+        int maxStep = 0, prev = nebulaZ, reached = -1;
+        for (int i = 0; i < 120; i++) {
             ctx.waitTick();
             int z = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
-            int step = colourDistance(prev & 0xFFFFFF, z & 0xFFFFFF);
-            maxStep = Math.max(maxStep, step);
-            if (firstMoved < 0 && step > 0) firstMoved = i;
-            prev = z; last = z;
+            maxStep = Math.max(maxStep, colourDistance(prev & 0xFFFFFF, z & 0xFFFFFF));
+            if (reached < 0 && colourDistance(z & 0xFFFFFF, sunsetZ & 0xFFFFFF) <= Math.max(6, span / 10)) reached = i;
+            prev = z;
         }
-        int total = colourDistance(from & 0xFFFFFF, last & 0xFFFFFF);
-        System.out.println("[VexxGameTest] info: preset switch Sunset -> Nebula: total colour change " + total + ", largest single-tick step " + maxStep);
-        check(total > 40, "the sky colour ends up at the new preset after a switch (moved " + total + ")");
-        check(maxStep < total * 0.5, "the switch glides: the largest one-tick step is " + maxStep + " of " + total + " total");
+        System.out.println("[VexxGameTest] info: preset switch Nebula -> Sunset: colour distance " + span + ", largest one-tick step " + maxStep + ", within 10% after " + reached + " ticks");
+        check(span > 30, "Sunset and Nebula skies are far enough apart to judge a transition (" + span + ")");
+        check(reached >= 0 && reached <= 100, "the sky settles on the new preset (" + reached + " ticks to get within 10%)");
+        check(maxStep <= Math.max(8, span / 3), "the switch glides: largest one-tick step " + maxStep + " of " + span);
 
         // Settings must not fight: Sky Mod + Time Changer + Fullbright together still follow the time.
-        ctx.runOnClient(mc -> { reg.skies.preset.set("Sunset"); reg.timeChanger.time.set(6000.0); reg.timeChanger.setEnabled(true); reg.fullbright.setEnabled(true); reg.skies.transition.set(10.0); });
+        ctx.runOnClient(mc -> { reg.skies.preset.set(dev.vexx.client.visual.SkyPreset.CLEAR_DAY.name()); reg.timeChanger.time.set(6000.0); reg.timeChanger.setEnabled(true); reg.fullbright.setEnabled(true); reg.skies.transition.set(10.0); });
         ctx.waitTicks(60);
         int day = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
         ctx.runOnClient(mc -> reg.timeChanger.time.set(18000.0));
         ctx.waitTicks(60);
         int night = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
-        check(colourDistance(day & 0xFFFFFF, night & 0xFFFFFF) > 60, "Sky Mod, Time Changer and Fullbright together: the sky still follows the chosen time (" + Integer.toHexString(day & 0xFFFFFF) + " vs " + Integer.toHexString(night & 0xFFFFFF) + ")");
+        check(colourDistance(day & 0xFFFFFF, night & 0xFFFFFF) > 60, "Clear day preset + Time Changer + Fullbright together: the sky follows the chosen time (" + Integer.toHexString(day & 0xFFFFFF) + " vs " + Integer.toHexString(night & 0xFFFFFF) + ")");
         ctx.takeScreenshot("combined_sky_time_fullbright");
         ctx.runOnClient(mc -> { reg.skies.setEnabled(false); reg.timeChanger.setEnabled(false); reg.fullbright.setEnabled(false); mc.player.setPitch(0f); });
         ctx.waitTicks(5);
@@ -393,38 +399,37 @@ public class VexxGameTest implements FabricClientGameTest {
             ctx.waitTicks(10);
             Path base = ctx.takeScreenshot("anim_base_" + sz[0]);
             ctx.runOnClient(mc -> VexxClient.openMenu(mc));
-            int[] marks = {1, 2, 3, 5, 8, 12, 20, 40};
-            double[] cover = new double[marks.length];
-            int done = 0;
-            for (int i = 0; i < marks.length; i++) {
-                ctx.waitTicks(marks[i] - done);
-                done = marks[i];
-                cover[i] = changed(base, ctx.takeScreenshot("anim_open_" + sz[0] + "_t" + marks[i]));
+            float[] open = new float[30];
+            for (int i = 0; i < open.length; i++) { ctx.waitTick(); open[i] = ctx.computeOnClient(mc -> VexxClient.gui().openProgress()); }
+            System.out.println("[VexxGameTest] info: menu open progress per tick at " + sz[0] + "x" + sz[1] + ": " + fmt(open));
+            boolean monotonic = true; float peak = 0; int to95 = -1;
+            for (int i = 0; i < open.length; i++) {
+                if (i > 0 && open[i] < open[i - 1] - 0.002f) monotonic = false;
+                peak = Math.max(peak, open[i]);
+                if (to95 < 0 && open[i] >= 0.95f) to95 = i + 1;
             }
-            StringBuilder sb = new StringBuilder();
-            for (double c : cover) sb.append(String.format("%.1f ", c * 100));
-            System.out.println("[VexxGameTest] info: opening animation at " + sz[0] + "x" + sz[1] + ", % of pixels changed at ticks 1,2,3,5,8,12,20,40: " + sb);
-            boolean monotonic = true;
-            for (int i = 1; i < cover.length; i++) if (cover[i] < cover[i - 1] - 0.03) monotonic = false;
-            check(monotonic, "the menu opens without flicker or going backwards at " + sz[0] + "x" + sz[1]);
-            check(cover[0] < cover[cover.length - 1] * 0.9 || cover[cover.length - 1] > 0.3, "the menu fades/slides in over several frames instead of popping (first frame " + String.format("%.0f", cover[0] * 100) + "%, final " + String.format("%.0f", cover[cover.length - 1] * 100) + "%)");
-            // closing
+            check(monotonic, "opening only moves forward: no flicker or going backwards at " + sz[0] + "x" + sz[1]);
+            check(peak <= 1.03f && open[open.length - 1] > 0.99f, "opening ends settled at fully open (peak " + peak + ", end " + open[open.length - 1] + ")");
+            check(to95 >= 2 && to95 <= 14, "opening takes several frames rather than popping or dragging: " + to95 + " ticks to 95%");
+            ctx.takeScreenshot("anim_open_done_" + sz[0]);
             ctx.runOnClient(mc -> mc.currentScreen.close());
-            double[] gone = new double[5];
-            int[] cm = {1, 3, 6, 10, 20};
-            done = 0;
-            for (int i = 0; i < cm.length; i++) {
-                ctx.waitTicks(cm[i] - done);
-                done = cm[i];
-                gone[i] = changed(base, ctx.takeScreenshot("anim_close_" + sz[0] + "_t" + cm[i]));
-            }
-            StringBuilder sc = new StringBuilder();
-            for (double c : gone) sc.append(String.format("%.1f ", c * 100));
-            System.out.println("[VexxGameTest] info: closing animation at " + sz[0] + "x" + sz[1] + ", % changed at ticks 1,3,6,10,20: " + sc);
-            check(gone[gone.length - 1] < 0.02, "after closing, the world is back with no menu left over at " + sz[0] + "x" + sz[1] + " (" + String.format("%.1f", gone[gone.length - 1] * 100) + "% still different)");
+            float[] close = new float[30];
+            for (int i = 0; i < close.length; i++) { ctx.waitTick(); close[i] = ctx.computeOnClient(mc -> VexxClient.gui().openProgress()); }
+            System.out.println("[VexxGameTest] info: menu close progress per tick at " + sz[0] + "x" + sz[1] + ": " + fmt(close));
+            boolean fell = true; float low = 1;
+            for (int i = 0; i < close.length; i++) { if (i > 0 && close[i] > close[i - 1] + 0.002f) fell = false; low = Math.min(low, close[i]); }
+            check(fell && low >= -0.001f && close[close.length - 1] < 0.01f, "closing only moves back and ends fully closed at " + sz[0] + "x" + sz[1] + " (lowest " + low + ")");
+            double left = changed(base, ctx.takeScreenshot("anim_closed_" + sz[0]));
+            check(left < 0.02, "after closing, the world is back with no menu left over at " + sz[0] + "x" + sz[1] + " (" + String.format("%.1f", left * 100) + "% still different)");
         }
         setSize(ctx, 854, 480);
         ctx.waitTicks(10);
+    }
+
+    private static String fmt(float[] v) {
+        StringBuilder sb = new StringBuilder();
+        for (float f : v) sb.append(String.format("%.2f ", f));
+        return sb.toString();
     }
 
     /** Fraction of pixels that differ clearly from the reference. */

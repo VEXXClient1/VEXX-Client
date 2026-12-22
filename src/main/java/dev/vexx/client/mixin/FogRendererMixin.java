@@ -29,6 +29,7 @@ public abstract class FogRendererMixin {
         SkyDirector sky = VexxClient.sky();
         vexx$useCustom = sky != null && sky.active() && VexxClient.isOverworld(world)
                 && "ATMOSPHERIC".equals(camera.getSubmersionType().name());
+        if (sky != null) { sky.fogBeginCalls++; sky.fogUsedCustom = vexx$useCustom; }
     }
 
     @Inject(method = "applyFog(Lnet/minecraft/client/render/Camera;ILnet/minecraft/client/render/RenderTickCounter;FLnet/minecraft/client/world/ClientWorld;)Lorg/joml/Vector4f;",

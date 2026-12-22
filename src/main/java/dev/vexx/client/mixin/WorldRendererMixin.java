@@ -16,6 +16,7 @@ public abstract class WorldRendererMixin {
     private int vexx$cloudColour(int cloudColor) {
         SkyDirector sky = VexxClient.sky();
         MinecraftClient mc = MinecraftClient.getInstance();
+        if (sky != null) sky.cloudEntered++;
         if (sky == null || !sky.active() || mc.world == null || !VexxClient.isOverworld(mc.world)) return cloudColor;
         int out = sky.cloud(cloudColor, mc.world.getTimeOfDay(), System.nanoTime());
         sky.cloudIn = cloudColor; sky.cloudOut = out; sky.cloudCalls++;
