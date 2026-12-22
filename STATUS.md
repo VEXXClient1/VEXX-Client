@@ -23,14 +23,23 @@ Per frame/tick pair, averaged over 200 frames after warm-up in the real game:
 - Memory churn: HUD all on about 126 KB per frame, menu about 342 KB per frame. This is mostly Minecraft's own draw objects (rounded corners are many small fills). At 60 fps that is 8 MB/s and 20 MB/s, and total GC time over the 5 minute session was 1.0 s.
 - Before/after: the only change that could be compared is the menu text-fit cache, 359 KB/frame down to 342 KB/frame (5%); time difference is inside the noise. The Profiler did not exist before this round, so there is no earlier baseline for anything else. No FPS numbers are given because CI uses software OpenGL.
 
+## Added this round (each backed by in-game checks in the CI report)
+- Combat, against a real husk (hostile mob, NoAI) in the running game: with every combat module off the husk takes no damage (control). Kill Aura turns to face it (yaw -90.0) and damages it (20.0 -> 16.7). Trigger Bot hits what is under the crosshair (20.0 -> 15.9) and leaves a husk alone when it is not under the crosshair. Aim Assist turns the view 30 degrees toward a target and ignores one behind you. Auto Clicker damages a target while attack is held (20.0 -> 18.1; plain vanilla holding gave 19.1 in the same time, so the module's effect is real but modest).
+- DonutSMP modules, with real items and a real second player: Totem Counter (0, 3, then 1 after removing two), Inventory Counter (0/36 -> 4/36), Armour HUD (nothing, then Helmet/Chest 100%, then Helmet 24% for a damaged helmet), Nearby Player Display (lists the player at 6 m, empty afterwards), Logout Spots (records the spot where the player vanished).
+- Sky Mod scenes now follow the time of day: Aurora and Nebula are strongest at night and pale at noon, Sunset peaks at dawn and dusk, Lightning darkens at night. Unit test: smooth (largest step per 100 ticks 19 of 441). In game, every preset looks clearly different at noon and at midnight (colour distance 131-211), screenshots reviewed. They also follow Time Changer, because the time they read is the fake time.
+- Menu controls with the real mouse: a click in the middle of the GUI scale slider sets the middle value, dragging past either end gives the maximum (1.60) and minimum (0.70); the colour picker opens by clicking its row, dragging the square gives saturated/bright and black, a click on the hue bar gives green, and the menu theme takes the chosen accent.
+- All 208 settings of all modules set to minimum and maximum with every module on, both layouts, no exception; every number at its maximum survives save and load.
+
 ## Partly implemented / not verified
 - Real GPU frame rates, and whether the menu stays smooth at 60+ fps on your PC: untested.
-- Gameplay effect of Combat/DonutSMP modules against real mobs or players, and anything on a multiplayer server: untested (modules were only toggled).
-- Sky Mod presets are fixed "scenes": their colours do not follow the clock. With Time Changer on, the sun, moon and stars follow the chosen time but the preset colours stay. The "Clear day" preset follows the clock.
-- Fog and cloud checks measured the colour the hooks produce and the picture; the horizon-band picture check passed, but fog distance/density is not changed by Vexx.
+- Multiplayer: untested in a real server. The rule that Combat/ESP modules only run in singleplayer or on a server you marked as permitted is covered by unit tests only.
+- Combat against other real players, and damage numbers with enchanted weapons: untested (the target was a mob).
+- Sliders and colour pickers inside module setting panels were not dragged with the real mouse (the GUI scale slider and the Accent colour picker were; module panels use the same code).
+- Mode (dropdown) rows were changed through the settings, not clicked.
+- Fog and cloud checks measured the colour the hooks produce and the picture; Vexx does not change fog distance or density.
+- Not in the project at all: cosmetic wings, afterimages, auras, trails and capes, rain/snow/weather effects, colour grading, ambient particles, a custom main menu (the loading screen exists). These were requested in the latest visual brief; they were not started, and no module claims them.
 - Sound, narrator, Realms: not exercised.
-- Mouse dragging of sliders and colour pickers in the menu: not exercised in game.
-- The repository is public.
+- The repository is public (Settings > General > Danger Zone > Change visibility).
 
 # Older notes (written before the first successful build; versions below are superseded by the section above)
 
