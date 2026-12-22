@@ -29,7 +29,7 @@ public final class HudEditorScreen extends Screen {
         GameSnapshot g = McGameView.snapshot(MinecraftClient.getInstance(), delta, false, false);
         context.fill(0, 0, width, height, 0x66000000);
         registry.hud.render(r, g, width, height, true);
-        String hint = "Drag to move  |  Arrow keys nudge (Shift = bigger)  |  R resets the selected element, Shift+R resets all  |  Esc closes";
+        String hint = "Drag to move | Arrows nudge | R resets | Shift+R resets all | Esc closes";
         float hs = Math.min(1f, width / 700f), hw = r.textWidth(hint, hs) + 20f * hs, hh = r.lineHeight(hs) + 10f * hs;
         float hx = (width - hw) / 2f, hy = height * 0.78f;
         r.fillRoundRect(hx, hy, hw, hh, 6f * hs, 0xE00D0D11);

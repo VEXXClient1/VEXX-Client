@@ -1,26 +1,36 @@
 # VEXX Client: status (latest)
 
-## Verified on GitHub Actions (run 50754260144, last green)
-- BUILT: Loom 1.15.5 / Java 21 / Yarn 1.21.11+build.6 / Loader 0.20.1 / Fabric API 0.141.7+1.21.11. JAR = artifact `vexx-client-jar`.
-- REAL GAME (Fabric client gametest, real Minecraft 1.21.11 under xvfb with CPU OpenGL): all checks pass, including
-  - 42 modules registered; all 8 mixin handlers present; sky/fov/time/crosshair hooks ran
-  - menu: opens/closes with real Right Shift / Escape, 20 rapid cycles, real mouse click toggles a module (and back), mouse wheel, typing in search finds Flight
-  - every category in the panel layout; both layouts at 854x480, 1280x720, 1920x1080, 2560x1440 (screenshots reviewed)
-  - 4 sky presets differ from vanilla and from each other; Lightning flashes; Time Changer (noon vs midnight)
-  - Custom Models: a second player added to the world is replaced by the VEXX model (screenshot reviewed)
-  - HUD editor opens/closes; all HUD elements on
-  - config save/load round trip; each of 42 modules on/off with no exception; all modules on with menu open, no crash
-- The game log has no VEXX or mixin warnings or errors. Remaining log errors are the CI machine (no sound card, narrator, anisotropic option set by the test).
-- Unit tests (engine-independent code): tests/run.sh passes.
+Everything below was measured on GitHub Actions in the real Minecraft 1.21.11 client (Fabric client gametest, software OpenGL under xvfb). Screenshots: branch `ci-screenshots`.
 
-## NOT verified
-- Real GPU frame rates (CI is software rendering; fps there is capped and meaningless). No before/after in-game performance numbers exist.
-- Whether each module's gameplay effect works (Combat helpers etc. were only enabled/disabled with no exception, not exercised against mobs or players).
-- Multiplayer / DonutSMP behaviour, sound.
-- Time Changer sun/moon position (angle calibration reports false); sky colour part works.
-- Fog/horizon and cloud hooks apply but were not measured.
-- Radar's default position can overlap the top-right counters when everything is enabled together.
-- Menu slide/animation smoothness is judged by code and still frames only.
+## Fully working (evidence: 144 passing in-game checks, screenshots reviewed)
+- Build: Loom 1.15.5, Java 21, Yarn 1.21.11+build.6, Loader 0.20.1, Fabric API 0.141.7+1.21.11. JAR = artifact `vexx-client-jar`.
+- 42 modules register; each turns on and off with no exception; all on at once with the menu open for 120 frames; 6000-tick session with everything on.
+- Menu: real Right Shift / Escape, 20 rapid cycles, real mouse click toggles, wheel scroll, search, every category, both layouts at 854x480 / 1280x720 / 1920x1080 / 2560x1440.
+- Menu animation measured per tick: opens to 95% in 4-5 ticks with no overshoot or going backwards; closes to 0 in under 8 ticks; no menu left on screen afterwards (854x480 and 1920x1080).
+- Sky Mod: 4 presets change the real sky; transitions glide (largest one-tick colour step 13 of a 58 colour distance); Lightning flashes.
+- Time Changer: the game's own sun/moon/star angles were read at 11 times of day and the formula reproduces them (worst error 0.001 rad). In game, sunrise (23000), noon (6000), sunset (12000) and midnight (18000) give the same angles as the game itself, and the pictures show the sun at the horizon at sunset, the moon and stars at night.
+- Fog: the fog colour hook changes the real fog colour for all 4 presets (found and fixed: open air reports submersion type NONE in 1.21.11, the old check never matched).
+- Clouds: the cloud colour hook runs in the real game and recolours clouds for all 4 presets (clouds had to be switched on in the test world; the picture shows sunset-coloured clouds).
+- Custom Models: another player is replaced by the VEXX robot model (screenshot).
+- HUD: all 18 elements (Radar is now one of them) draw in the editor; no element overlaps another at 854x480, 1280x720, 1920x1080; real mouse click selects, real arrow keys nudge, R resets, real mouse drag moves; positions save and load; elements shrink on small GUI scales.
+- Config save/load round trip (modules, settings, HUD positions).
+- Stability: 6000 ticks (5 minutes of game time), heap after GC flat at 305 MB in all six blocks, no exception, slowest single Vexx section 1.3 ms.
+
+## Performance (CPU time inside Vexx code only; not FPS)
+Per frame/tick pair, averaged over 200 frames after warm-up in the real game:
+- Vexx idle, no module on: 66 us.  Every module on, menu closed: 617 us.  Menu open, nothing on: 930 us.  Everything on plus menu open: 1366 us.
+- Biggest costs: HUD elements (about 0.3-0.4 ms for 18 elements), the menu frame (about 0.7-0.9 ms), then single overlays at 5-20 us each.
+- Memory churn: HUD all on about 126 KB per frame, menu about 342 KB per frame. This is mostly Minecraft's own draw objects (rounded corners are many small fills). At 60 fps that is 8 MB/s and 20 MB/s, and total GC time over the 5 minute session was 1.0 s.
+- Before/after: the only change that could be compared is the menu text-fit cache, 359 KB/frame down to 342 KB/frame (5%); time difference is inside the noise. The Profiler did not exist before this round, so there is no earlier baseline for anything else. No FPS numbers are given because CI uses software OpenGL.
+
+## Partly implemented / not verified
+- Real GPU frame rates, and whether the menu stays smooth at 60+ fps on your PC: untested.
+- Gameplay effect of Combat/DonutSMP modules against real mobs or players, and anything on a multiplayer server: untested (modules were only toggled).
+- Sky Mod presets are fixed "scenes": their colours do not follow the clock. With Time Changer on, the sun, moon and stars follow the chosen time but the preset colours stay. The "Clear day" preset follows the clock.
+- Fog and cloud checks measured the colour the hooks produce and the picture; the horizon-band picture check passed, but fog distance/density is not changed by Vexx.
+- Sound, narrator, Realms: not exercised.
+- Mouse dragging of sliders and colour pickers in the menu: not exercised in game.
+- The repository is public.
 
 # Older notes (written before the first successful build; versions below are superseded by the section above)
 
