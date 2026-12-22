@@ -67,6 +67,7 @@ public final class SkyDirector {
     public volatile int outZenith, fogIn, fogOut, cloudIn, cloudOut;
     public volatile int fogCalls, cloudCalls, fogBeginCalls, cloudEntered;
     public volatile boolean fogUsedCustom;
+    public volatile String fogDiag = "";
 
     public void observeAngles(long real, float sunAngle, float moonAngle, float starAngle) {
         rawSun = sunAngle; rawMoon = moonAngle; rawStar = starAngle; rawTick = real;

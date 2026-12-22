@@ -29,7 +29,12 @@ public abstract class FogRendererMixin {
         SkyDirector sky = VexxClient.sky();
         vexx$useCustom = sky != null && sky.active() && VexxClient.isOverworld(world)
                 && vexx$isAir(camera);
-        if (sky != null) { sky.fogBeginCalls++; sky.fogUsedCustom = vexx$useCustom; }
+        if (sky != null) {
+            sky.fogBeginCalls++;
+            sky.fogUsedCustom = vexx$useCustom;
+            Enum<?> st = camera.getSubmersionType();
+            sky.fogDiag = "active=" + sky.active() + " overworld=" + VexxClient.isOverworld(world) + " submersion=" + st.name() + "/" + st.ordinal();
+        }
     }
 
     @Inject(method = "applyFog(Lnet/minecraft/client/render/Camera;ILnet/minecraft/client/render/RenderTickCounter;FLnet/minecraft/client/world/ClientWorld;)Lorg/joml/Vector4f;",
