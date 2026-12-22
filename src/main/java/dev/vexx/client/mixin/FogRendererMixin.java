@@ -28,7 +28,7 @@ public abstract class FogRendererMixin {
     private void vexx$begin(Camera camera, int viewDistance, RenderTickCounter counter, float skyDarkness, ClientWorld world, CallbackInfoReturnable<Vector4f> cir) {
         SkyDirector sky = VexxClient.sky();
         vexx$useCustom = sky != null && sky.active() && VexxClient.isOverworld(world)
-                && "ATMOSPHERIC".equals(camera.getSubmersionType().name());
+                && vexx$isAir(camera);
         if (sky != null) { sky.fogBeginCalls++; sky.fogUsedCustom = vexx$useCustom; }
     }
 
@@ -44,6 +44,12 @@ public abstract class FogRendererMixin {
         if (!vexx$useCustom || fogColor == null) return fogColor;
         ClientWorld world = net.minecraft.client.MinecraftClient.getInstance().world;
         return world == null ? fogColor : vexx$tint(fogColor, world);
+    }
+
+    /** Ordinary air. The enum's first constant is the open-air case; its name is also accepted, whichever form this build shows. */
+    private static boolean vexx$isAir(Camera camera) {
+        Enum<?> t = camera.getSubmersionType();
+        return t.ordinal() == 0 || "ATMOSPHERIC".equals(t.name());
     }
 
     private static Vector4f vexx$tint(Vector4f vanilla, ClientWorld world) {

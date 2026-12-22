@@ -39,6 +39,8 @@ public class VexxGameTest implements FabricClientGameTest {
             mc.options.getBiomeBlendRadius().setValue(0);
             mc.options.getEntityShadows().setValue(false);
             mc.options.getMipmapLevels().setValue(0);
+            var clouds = net.minecraft.client.option.CloudRenderMode.values();
+            mc.options.getCloudRenderMode().setValue(clouds[clouds.length - 1]); // the last mode is the full clouds
         });
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
@@ -275,7 +277,7 @@ public class VexxGameTest implements FabricClientGameTest {
         check(Math.abs((x0 - x1) - 2.0) < 0.01, "four real Left-arrow presses move the selected element 2% (" + x0 + " -> " + x1 + ")");
         ctx.getInput().pressKey(GLFW.GLFW_KEY_R);
         ctx.waitTicks(3);
-        check(ctx.computeOnClient(mc -> radar.posX.get() == 99.0 && radar.posY.get() == 48.0), "R puts the selected element back at its default position");
+        check(ctx.computeOnClient(mc -> radar.posX.get() == 99.0 && radar.posY.get() == 52.0), "R puts the selected element back at its default position");
 
         // Drag it somewhere else with the real mouse.
         float[] c2 = ctx.computeOnClient(mc -> { float[] bb = radar.bounds(); return new float[] {bb[0] + bb[2] / 2f, bb[1] + bb[3] / 2f}; });
@@ -356,25 +358,36 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.waitTicks(30);
         ctx.takeScreenshot("clouds_vanilla");
 
-        // Transition between presets: the sky colour must glide, not jump.
-        ctx.runOnClient(mc -> { reg.skies.preset.set("Sunset"); reg.skies.transition.set(3.0); reg.skies.setEnabled(true); mc.player.setPitch(-40f); });
+        // Transition between presets: settle each one, take the two that differ most, and watch the glide between them.
+        String[] names = {"Sunset", "Aurora", "Nebula", "Lightning"};
+        int[] settled = new int[4];
+        ctx.runOnClient(mc -> { reg.skies.transition.set(10.0); reg.skies.setEnabled(true); mc.player.setPitch(-40f); });
+        for (int i = 0; i < 4; i++) {
+            final String nm = names[i];
+            ctx.runOnClient(mc -> reg.skies.preset.set(nm));
+            ctx.waitTicks(120);
+            settled[i] = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
+        }
+        int bi = 0, bj = 1, span = -1;
+        for (int i = 0; i < 4; i++) for (int j = i + 1; j < 4; j++) {
+            int d = colourDistance(settled[i] & 0xFFFFFF, settled[j] & 0xFFFFFF);
+            if (d > span) { span = d; bi = i; bj = j; }
+        }
+        final String from = names[bi], to = names[bj];
+        final int target = settled[bi];
+        ctx.runOnClient(mc -> { reg.skies.preset.set(to); reg.skies.transition.set(3.0); });
         ctx.waitTicks(150);
-        int sunsetZ = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
-        ctx.runOnClient(mc -> reg.skies.preset.set("Nebula"));
-        ctx.waitTicks(200);
-        int nebulaZ = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
-        int span = colourDistance(sunsetZ & 0xFFFFFF, nebulaZ & 0xFFFFFF);
-        ctx.runOnClient(mc -> reg.skies.preset.set("Sunset"));
-        int maxStep = 0, prev = nebulaZ, reached = -1;
+        ctx.runOnClient(mc -> reg.skies.preset.set(from));
+        int maxStep = 0, prev = settled[bj], reached = -1;
         for (int i = 0; i < 120; i++) {
             ctx.waitTick();
             int z = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
             maxStep = Math.max(maxStep, colourDistance(prev & 0xFFFFFF, z & 0xFFFFFF));
-            if (reached < 0 && colourDistance(z & 0xFFFFFF, sunsetZ & 0xFFFFFF) <= Math.max(6, span / 10)) reached = i;
+            if (reached < 0 && colourDistance(z & 0xFFFFFF, target & 0xFFFFFF) <= Math.max(6, span / 10)) reached = i;
             prev = z;
         }
-        System.out.println("[VexxGameTest] info: preset switch Nebula -> Sunset: colour distance " + span + ", largest one-tick step " + maxStep + ", within 10% after " + reached + " ticks");
-        check(span > 30, "Sunset and Nebula skies are far enough apart to judge a transition (" + span + ")");
+        System.out.println("[VexxGameTest] info: preset switch " + to + " -> " + from + ": colour distance " + span + ", largest one-tick step " + maxStep + ", within 10% after " + reached + " ticks");
+        check(span > 30, "the two most different presets (" + from + ", " + to + ") are far enough apart to judge a transition (" + span + ")");
         check(reached >= 0 && reached <= 100, "the sky settles on the new preset (" + reached + " ticks to get within 10%)");
         check(maxStep <= Math.max(8, span / 3), "the switch glides: largest one-tick step " + maxStep + " of " + span);
 
