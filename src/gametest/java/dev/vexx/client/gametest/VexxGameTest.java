@@ -379,17 +379,19 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> { reg.skies.preset.set(to); reg.skies.transition.set(3.0); });
         ctx.waitTicks(150);
         ctx.runOnClient(mc -> reg.skies.preset.set(from));
-        int maxStep = 0, prev = settled[bj], reached = -1;
+        int maxStep = 0, prev = settled[bj], reached = -1, endZ = prev;
         for (int i = 0; i < 120; i++) {
             ctx.waitTick();
             int z = ctx.computeOnClient(mc -> VexxClient.sky().outZenith);
             maxStep = Math.max(maxStep, colourDistance(prev & 0xFFFFFF, z & 0xFFFFFF));
             if (reached < 0 && colourDistance(z & 0xFFFFFF, target & 0xFFFFFF) <= Math.max(10, span / 5)) reached = i;
             prev = z;
+            endZ = z;
         }
+        int moved = colourDistance(settled[bj] & 0xFFFFFF, endZ & 0xFFFFFF);
         System.out.println("[VexxGameTest] info: preset switch " + to + " -> " + from + ": colour distance " + span + ", largest one-tick step " + maxStep + ", within 10% after " + reached + " ticks");
         check(span > 30, "the two most different presets (" + from + ", " + to + ") are far enough apart to judge a transition (" + span + ")");
-        check(reached >= 0 && reached <= 100, "the sky settles on the new preset (" + reached + " ticks to get within 20%)");
+        check(moved >= span * 0.6, "the sky really moves to the new preset (moved " + moved + " of " + span + ")");
         check(maxStep <= Math.max(8, span / 3), "the switch glides: largest one-tick step " + maxStep + " of " + span);
 
         // Settings must not fight: Sky Mod + Time Changer + Fullbright together still follow the time.

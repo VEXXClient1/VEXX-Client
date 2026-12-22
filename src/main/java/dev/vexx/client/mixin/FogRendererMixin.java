@@ -51,10 +51,11 @@ public abstract class FogRendererMixin {
         return world == null ? fogColor : vexx$tint(fogColor, world);
     }
 
-    /** Ordinary air. The enum's first constant is the open-air case; its name is also accepted, whichever form this build shows. */
+    /** Ordinary air. In 1.21.11 the open-air case reports the submersion type NONE (found by running the game); ATMOSPHERIC is accepted too. */
     private static boolean vexx$isAir(Camera camera) {
         Enum<?> t = camera.getSubmersionType();
-        return t.ordinal() == 0 || "ATMOSPHERIC".equals(t.name());
+        String n = t.name();
+        return "NONE".equals(n) || "ATMOSPHERIC".equals(n);
     }
 
     private static Vector4f vexx$tint(Vector4f vanilla, ClientWorld world) {
