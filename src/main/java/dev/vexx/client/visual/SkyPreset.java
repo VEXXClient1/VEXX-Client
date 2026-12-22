@@ -9,8 +9,8 @@ import java.util.List;
  * renderer and blends between presets with {@link dev.vexx.client.util.Smooth.Colour}.
  *
  * Two kinds of preset exist. The classic ones follow the time of day, including a sunrise/sunset glow. The four
- * scene presets (Sunset, Aurora, Nebula, Lightning) hold one look and animate slowly instead, so they read as
- * clearly different from each other at any time of day. Every colour is muted on purpose: no neon.
+ * scene presets (Sunset, Aurora, Nebula, Lightning) animate slowly and keep their own mood, but also follow the
+ * time of day: Aurora and Nebula are strongest at night, Sunset at dawn and dusk, Lightning by day. Every colour is muted on purpose: no neon.
  */
 public record SkyPreset(String name, int dayZenith, int dayHorizon, int nightZenith, int nightHorizon,
                         int glow, float glowStrength, int dayCloud, int nightCloud,
@@ -38,19 +38,19 @@ public record SkyPreset(String name, int dayZenith, int dayHorizon, int nightZen
 
     public static final SkyPreset SUNSET = new SkyPreset("Sunset",
             0xFF2E2A5E, 0xFFE07B3F, 0xFF2E2A5E, 0xFFE07B3F, 0xFFC4577A, 1.0f, 0xFFF2B27A, 0xFFF2B27A,
-            Style.SUNSET, 1f, "Permanent golden hour: indigo overhead, burning orange and rose at the horizon.");
+            Style.SUNSET, 1f, "Golden hour: indigo overhead, burning orange and rose, strongest at dawn and dusk, hazy blue at noon.");
 
     public static final SkyPreset AURORA = new SkyPreset("Aurora",
             0xFF06262B, 0xFF14503F, 0xFF06262B, 0xFF14503F, 0xFF3FA98A, 0.8f, 0xFF1F3A44, 0xFF1F3A44,
-            Style.AURORA, 1f, "A clear polar night with jade and violet light drifting slowly across the sky.");
+            Style.AURORA, 1f, "Jade and violet polar light drifting across the sky, brightest at night and pale at noon.");
 
     public static final SkyPreset NEBULA = new SkyPreset("Nebula",
             0xFF1B0B45, 0xFF3A1A6E, 0xFF1B0B45, 0xFF3A1A6E, 0xFF8A3E96, 0.7f, 0xFF3A2766, 0xFF3A2766,
-            Style.NEBULA, 1f, "Deep space: indigo darkness with slow magenta and blue clouds of colour.");
+            Style.NEBULA, 1f, "Deep space: indigo with slow magenta and blue clouds of colour, strongest at night.");
 
     public static final SkyPreset LIGHTNING = new SkyPreset("Lightning",
             0xFF3A4556, 0xFF7A879A, 0xFF3A4556, 0xFF7A879A, 0xFF8FA2C4, 0.5f, 0xFF98A3B5, 0xFF98A3B5,
-            Style.LIGHTNING, 1f, "A heavy storm. Distant strikes light the whole sky for a moment (can be turned off).");
+            Style.LIGHTNING, 1f, "A heavy storm that darkens toward night. Distant strikes light the whole sky for a moment (can be turned off).");
 
     // ---- classic presets (follow the time of day) ----
 
@@ -93,7 +93,7 @@ public record SkyPreset(String name, int dayZenith, int dayHorizon, int nightZen
      * @param seconds  a running clock that drives the slow animation of scene presets; ignored by classics
      */
     public Sample sample(long dayTicks, float seconds) {
-        if (style != Style.NONE) return scene(seconds);
+        if (style != Style.NONE) return scene(dayTicks, seconds);
 
         double t = ((dayTicks % 24000L) + 24000L) % 24000L;
         double sunHeight = Math.sin(t / 24000.0 * 2.0 * Math.PI);
@@ -121,7 +121,7 @@ public record SkyPreset(String name, int dayZenith, int dayHorizon, int nightZen
         return 0.5f + 0.5f * (float) Math.sin(seconds * (2.0 * Math.PI / period) + phase);
     }
 
-    private Sample scene(float seconds) {
+    private Sample scene(long dayTicks, float seconds) {
         int zenith = dayZenith, horizon = dayHorizon, cloud = dayCloud;
         float glowAmount = glowStrength, flash = 0f;
         switch (style) {
@@ -153,8 +153,37 @@ public record SkyPreset(String name, int dayZenith, int dayHorizon, int nightZen
             }
             default -> { }
         }
-        return new Sample(zenith, horizon, cloud, lockedDaylight, glowAmount, flash, FLASH_COLOUR);
+        // Time of day: the scene look is blended with a daytime and a night-time version of the same mood.
+        double t = ((dayTicks % 24000L) + 24000L) % 24000L;
+        double sunHeight = Math.sin(t / 24000.0 * 2.0 * Math.PI);
+        float day = smoothstep(-0.15f, 0.25f, (float) sunHeight);
+        float twilight = (float) Math.exp(-Math.pow(sunHeight / 0.2, 2));
+        float w; // how much of the scene look is kept
+        int[] dl, nl; // daytime and night-time versions (zenith, horizon, cloud)
+        switch (style) {
+            case SUNSET -> { dl = SUNSET_DAY; nl = SUNSET_NIGHT; w = 0.45f + 0.55f * twilight; }
+            case AURORA -> { dl = AURORA_DAY; nl = null; w = 0.35f + 0.65f * (1f - day); }
+            case NEBULA -> { dl = NEBULA_DAY; nl = null; w = 0.35f + 0.65f * (1f - day); }
+            default -> { dl = null; nl = STORM_NIGHT; w = 0.4f + 0.6f * day; } // Lightning: the storm look by day, a darker one at night
+        }
+        int[] sc = {zenith, horizon, cloud};
+        int[] out = new int[3];
+        for (int i = 0; i < 3; i++) {
+            int base;
+            if (dl == null) base = nl[i];                               // Lightning: night is the base, day is the scene itself
+            else if (nl == null) base = dl[i];                          // Aurora/Nebula: day base, night is the scene itself
+            else base = ColorUtil.lerp(nl[i], dl[i], day);              // Sunset: three-way
+            out[i] = ColorUtil.lerp(base, sc[i], w);
+        }
+        return new Sample(out[0], out[1], out[2], day, glowAmount, flash, FLASH_COLOUR);
     }
+
+    // daytime / night-time versions of each scene (zenith, horizon, cloud), all muted
+    private static final int[] SUNSET_DAY = {0xFF4F78B8, 0xFFE8B880, 0xFFF4DDBA};
+    private static final int[] SUNSET_NIGHT = {0xFF0E0C24, 0xFF4A2650, 0xFF4A3A60};
+    private static final int[] AURORA_DAY = {0xFF3D7A86, 0xFF9CCFC0, 0xFFD8EEE8};
+    private static final int[] NEBULA_DAY = {0xFF4A56A8, 0xFFB48CC8, 0xFFE0D0F0};
+    private static final int[] STORM_NIGHT = {0xFF0C1018, 0xFF2A3140, 0xFF3A4252};
 
     // ---- lightning schedule ----
 

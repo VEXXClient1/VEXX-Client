@@ -51,6 +51,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("gui", () -> gui(ctx));
             phase("sky", () -> sky(ctx, reg));
             phase("time", () -> time(ctx, reg, sp));
+            phase("sky follows time of day", () -> skyTime(ctx, reg, sp));
             phase("fog, clouds, transitions", () -> visuals(ctx, reg));
             phase("custom models", () -> customModels(ctx, reg));
             phase("combat modules", () -> combat(ctx, reg, sp));
@@ -58,6 +59,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("categories and layouts", () -> categories(ctx, reg));
             phase("resolutions", () -> resolutions(ctx));
             phase("hud editor", () -> hudEditor(ctx, reg));
+            phase("sliders, colour picker, every setting", () -> controls(ctx, reg));
             phase("config", () -> config(ctx, reg));
             phase("animations", () -> animations(ctx));
             phase("modules", () -> modules(ctx, reg));
@@ -735,6 +737,162 @@ public class VexxGameTest implements FabricClientGameTest {
         check(true, "all modules enabled together for 120 frames, with the menu open, without a crash");
     }
 
+
+
+    private void skyTime(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        ctx.runOnClient(mc -> { mc.player.setPitch(-35f); reg.skies.setEnabled(true); reg.skies.flashes.set(false); });
+        for (String preset : PRESETS) {
+            ctx.runOnClient(mc -> reg.skies.preset.set(preset));
+            sp.getServer().runCommand("time set 6000");
+            ctx.waitTicks(80);
+            int[] noon = skyMean(ctx.takeScreenshot("skytime_" + preset + "_noon"));
+            sp.getServer().runCommand("time set 18000");
+            ctx.waitTicks(80);
+            int[] night = skyMean(ctx.takeScreenshot("skytime_" + preset + "_midnight"));
+            check(distance(noon, night) > 25, preset + " looks different at noon and at midnight (colour distance " + distance(noon, night) + ")");
+        }
+        ctx.runOnClient(mc -> { reg.skies.setEnabled(false); mc.player.setPitch(0f); });
+        sp.getServer().runCommand("time set 1000");
+        ctx.waitTicks(10);
+    }
+
+
+    // ---------------------------------------------------------------- controls
+
+    private float[] widget(ClientGameTestContext ctx, Object key) {
+        float[] g = ctx.computeOnClient(mc -> { float[] w = VexxClient.gui().widgetPos.get(key); return w == null ? null : w.clone(); });
+        if (g == null) return null;
+        double f = ctx.computeOnClient(mc -> mc.getWindow().getScaleFactor());
+        return new float[] {(float) (g[0] * f), (float) (g[1] * f), (float) (g[2] * f), (float) (g[3] * f)};
+    }
+
+    private void mouseDragTo(ClientGameTestContext ctx, float x0, float y0, float x1, float y1) {
+        ctx.getInput().setCursorPos(x0, y0);
+        ctx.waitTicks(2);
+        ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(2);
+        ctx.getInput().setCursorPos(x1, y1);
+        ctx.waitTicks(3);
+        ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(3);
+    }
+
+    private void controls(ClientGameTestContext ctx, ModuleRegistry reg) {
+        var gui = VexxClient.gui();
+        ctx.runOnClient(mc -> { gui.layout.set(dev.vexx.client.gui.ClickGui.PANELS); VexxClient.openMenu(mc); });
+        ctx.waitTicks(40);
+
+        // ---- the GUI scale slider, with the real mouse ----
+        var scale = gui.guiScale;
+        float[] w = widget(ctx, scale);
+        if (check(w != null, "the menu reports where the GUI scale slider is drawn")) {
+            ctx.getInput().setCursorPos(w[0] + w[2] * 0.5f, w[1]);
+            ctx.waitTicks(3);
+            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.waitTicks(5);
+            double mid = (scale.min + scale.max) / 2.0, v = ctx.computeOnClient(mc -> scale.get());
+            check(Math.abs(v - mid) < 0.12, "a real click in the middle of the slider sets the middle value (" + String.format("%.2f", v) + ", middle is " + String.format("%.2f", mid) + ")");
+            ctx.waitTicks(15);
+            w = widget(ctx, scale);
+            mouseDragTo(ctx, w[0] + w[2] * 0.5f, w[1], w[0] + w[2] + 80, w[1]);
+            v = ctx.computeOnClient(mc -> scale.get());
+            check(v >= scale.max - 0.01, "dragging the slider past its right end sets the maximum (" + String.format("%.2f", v) + ")");
+            ctx.waitTicks(20);
+            ctx.takeScreenshot("gui_scale_max");
+            w = widget(ctx, scale);
+            mouseDragTo(ctx, w[0] + w[2] * 0.5f, w[1], w[0] - 80, w[1]);
+            v = ctx.computeOnClient(mc -> scale.get());
+            check(v <= scale.min + 0.01, "dragging it past the left end sets the minimum (" + String.format("%.2f", v) + ")");
+            ctx.waitTicks(20);
+            ctx.takeScreenshot("gui_scale_min");
+        }
+        ctx.runOnClient(mc -> scale.set(1.0));
+        ctx.waitTicks(20);
+
+        // ---- the colour picker, with the real mouse ----
+        var accent = gui.customAccent;
+        ctx.runOnClient(mc -> { gui.themeSetting.set("Custom"); gui.openInterfacePanel(); });
+        ctx.waitTicks(30);
+        float[] row = widget(ctx, accent);
+        if (check(row != null, "the menu reports where the Accent colour row is drawn")) {
+            ctx.getInput().setCursorPos(row[0], row[1]);
+            ctx.waitTicks(3);
+            ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.waitTicks(20);
+            float[] sv = widget(ctx, "Accent#sv"), hue = widget(ctx, "Accent#hue");
+            if (check(sv != null && hue != null && sv[3] > 0, "clicking the colour row opens the picker")) {
+                ctx.takeScreenshot("colour_picker_open");
+                mouseDragTo(ctx, sv[0] + sv[2] / 2, sv[1] + sv[3] / 2, sv[0] + sv[2] - 1, sv[1] + 1);
+                float[] hsb = hsb(ctx.computeOnClient(mc -> accent.get()));
+                check(hsb[1] > 0.9f && hsb[2] > 0.9f, "dragging to the top right of the picker gives a fully saturated, bright colour (S " + String.format("%.2f", hsb[1]) + ", B " + String.format("%.2f", hsb[2]) + ")");
+                hue = widget(ctx, "Accent#hue");
+                ctx.getInput().setCursorPos(hue[0] + hue[2] * 0.34f, hue[1] + hue[3] / 2);
+                ctx.waitTicks(3);
+                ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                ctx.waitTicks(5);
+                int col = ctx.computeOnClient(mc -> accent.get());
+                int r = (col >> 16) & 255, gr = (col >> 8) & 255, b = col & 255;
+                check(gr > r + 60 && gr > b + 60, "a click a third along the hue bar gives green (" + String.format("#%06X", col & 0xFFFFFF) + ")");
+                sv = widget(ctx, "Accent#sv");
+                mouseDragTo(ctx, sv[0] + sv[2] / 2, sv[1] + sv[3] / 2, sv[0] + 2, sv[1] + sv[3] + 40);
+                hsb = hsb(ctx.computeOnClient(mc -> accent.get()));
+                check(hsb[2] < 0.1f, "dragging to the bottom of the picker gives black (brightness " + String.format("%.2f", hsb[2]) + ")");
+                ctx.runOnClient(mc -> accent.set(0xFFD0D0D8));
+                ctx.waitTicks(10);
+                int shown = ctx.computeOnClient(mc -> gui.resolveTheme().accent());
+                check((shown & 0xFFFFFF) == 0xD0D0D8, "the menu theme takes the chosen accent colour (" + String.format("#%06X", shown & 0xFFFFFF) + ")");
+                ctx.takeScreenshot("colour_picker_custom_theme");
+            }
+        }
+        ctx.runOnClient(mc -> { accent.reset(); gui.themeSetting.set("Vexx"); mc.setScreen(null); });
+        ctx.waitTicks(10);
+
+        // ---- every setting of every module: extremes, toggles, cycles, then a save and load ----
+        int count = 0;
+        ctx.runOnClient(mc -> { for (Module m : reg.manager.all()) m.setEnabled(false); });
+        for (int pass = 0; pass < 2; pass++) {
+            final boolean high = pass == 1;
+            count = ctx.computeOnClient(mc -> {
+                int n = 0;
+                for (Module m : reg.manager.all()) for (var st : m.settings()) {
+                    if (st instanceof dev.vexx.client.core.Setting.Num num) num.set(high ? num.max : num.min);
+                    else if (st instanceof dev.vexx.client.core.Setting.Bool bo) bo.set(high);
+                    else if (st instanceof dev.vexx.client.core.Setting.Mode mo) mo.set(mo.options.get(high ? mo.options.size() - 1 : 0));
+                    else if (st instanceof dev.vexx.client.core.Setting.Color co) co.set(high ? 0xFFFFFFFF : 0xFF000000);
+                    n++;
+                }
+                for (Module m : reg.manager.all()) m.setEnabled(true);
+                return n;
+            });
+            ctx.waitTicks(25);
+            ctx.takeScreenshot("settings_extreme_" + (high ? "max" : "min"));
+            for (int layout = 0; layout < 2; layout++) {
+                final int ly = layout;
+                ctx.runOnClient(mc -> { gui.layout.set(ly == 0 ? dev.vexx.client.gui.ClickGui.PANELS : dev.vexx.client.gui.ClickGui.COLUMNS); VexxClient.openMenu(mc); });
+                ctx.waitTicks(25);
+                ctx.runOnClient(mc -> mc.setScreen(null));
+                ctx.waitTicks(5);
+            }
+            ctx.runOnClient(mc -> { for (Module m : reg.manager.all()) m.setEnabled(false); });
+        }
+        check(true, "all " + count + " settings of all modules were set to their minimum and maximum with every module on, in both menu layouts, without an exception");
+        ctx.runOnClient(mc -> { for (Module m : reg.manager.all()) for (var st : m.settings()) if (st instanceof dev.vexx.client.core.Setting.Num num) num.set(num.max); });
+        VexxClient.saveConfig();
+        ctx.runOnClient(mc -> reg.manager.resetAll());
+        boolean ok = VexxClient.config().load();
+        int bad = ctx.computeOnClient(mc -> {
+            int n = 0;
+            for (Module m : reg.manager.all()) for (var st : m.settings()) if (st instanceof dev.vexx.client.core.Setting.Num num && num.get() != num.max) n++;
+            return n;
+        });
+        check(ok && bad == 0, "every number setting at its maximum survives a save and load (" + bad + " differ)");
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); gui.layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); });
+        ctx.waitTicks(5);
+    }
+
+    private static float[] hsb(int argb) {
+        return java.awt.Color.RGBtoHSB((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, null);
+    }
 
     // ---------------------------------------------------------------- combat
 

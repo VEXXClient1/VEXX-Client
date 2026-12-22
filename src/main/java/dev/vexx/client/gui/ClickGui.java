@@ -138,6 +138,15 @@ public final class ClickGui {
     /** Where each module's switch was drawn last frame, in GUI pixels. Used by the in-game test to click it. */
     public final java.util.Map<Module, float[]> switchPos = new java.util.HashMap<>();
     public final float[] searchPos = new float[2];
+    /** Where each slider track / colour row (key: the setting) and each open picker ("name#sv", "name#hue") was last drawn, as screen x, y, width, height. Used by the in-game test to use the real mouse. */
+    public final java.util.Map<Object, float[]> widgetPos = new java.util.HashMap<>();
+    private void recordWidget(Object key, float x, float y, float w, float h) {
+        float[] p = widgetPos.computeIfAbsent(key, k -> new float[4]);
+        float ss = lastS * lastK;
+        p[0] = toScreenX(x); p[1] = toScreenY(y); p[2] = w * ss; p[3] = h * ss;
+    }
+    /** Opens the Interface (theme and colours) panel, as the Theme row does. */
+    public void openInterfacePanel() { uiPanel = true; expanded = null; rightScroll = 0; }
 
     public String searchText() { return search.toString(); }
     public Module selectedModule() { return selected; }
@@ -714,6 +723,7 @@ public final class ClickGui {
     private float colorRow(Renderer r, Setting.Color c, float x, float y, float w) {
         boolean open = expanded == c;
         r.drawText(c.name, x, y + (24 - r.lineHeight(0.85f)) / 2f, theme.text(), 0.85f);
+        recordWidget(c, x + w / 2f, y + 12, w, 24);
         r.fillRoundRect(x + w - 36, y + 4, 36, 16, 5, ColorUtil.withAlpha(c.get(), 255));
         r.strokeRoundRect(x + w - 36, y + 4, 36, 16, 5, 1f, open ? theme.accent() : theme.outline());
         addHit(x, y, w, 24, (mx, my) -> {
@@ -738,6 +748,7 @@ public final class ClickGui {
             float px = x + hv[1] * sw, py = y + (1f - hv[2]) * sh;
             r.strokeRoundRect(px - 4, py - 4, 8, 8, 4, 1.5f, 0xFFFFFFFF);
             final float svY = y;
+            recordWidget(c.name + "#sv", x, y, sw, sh);
             addHit(x, y, sw, sh, (mx, my) -> {
                 float sx0 = toScreenX(x), sy0 = toScreenY(svY), ss = lastS * lastK;
                 BiConsumer<Float, Float> upd = (ax, ay) -> {
@@ -760,6 +771,7 @@ public final class ClickGui {
             float hx = x + hv[0] * sw;
             r.fillRoundRect(hx - 2, y - 2, 4, hh + 4, 2, 0xFFFFFFFF);
             final float hueY = y;
+            recordWidget(c.name + "#hue", x, y, sw, hh);
             addHit(x, y - 3, sw, hh + 6, (mx, my) -> {
                 float sx0 = toScreenX(x), ss = lastS * lastK;
                 BiConsumer<Float, Float> upd = (ax, ay) -> {
@@ -868,6 +880,7 @@ public final class ClickGui {
         r.drawText(value, x + w - r.textWidth(value, 0.82f), y, theme.accent(), 0.82f);
         float ty = y + 22, th = 6;
         float vis = anim(key, "slider", t, Motion.SLIDER);
+        recordWidget(key, x, y + 25, w, 0);
         r.fillRoundRect(x, ty, w, th, 3, theme.panelAlt());
         r.fillRoundRect(x, ty, Math.max(th, w * vis), th, 3, theme.accent());
         r.fillRoundRect(x + w * vis - 5, ty - 2, 10, 10, 5, 0xFFF4F2FA);

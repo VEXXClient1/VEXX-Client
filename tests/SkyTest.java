@@ -56,8 +56,13 @@ public class SkyTest {
             double moved = 0;
             for (float t = 1; t <= 40; t += 1f) moved = Math.max(moved, dist(p.sample(0, 0).horizon(), p.sample(0, t).horizon()) + dist(p.sample(0, 0).zenith(), p.sample(0, t).zenith()));
             check(p.name() + ": the colours drift over time (moved " + Math.round(moved) + ")", moved > 8);
-            check(p.name() + ": the time of day makes no difference (it holds its look)",
-                    p.sample(0, 12.5f).zenith() == p.sample(18000, 12.5f).zenith() && p.sample(6000, 12.5f).horizon() == p.sample(13000, 12.5f).horizon());
+            check(p.name() + ": follows the time of day (noon differs from midnight)",
+                    dist(p.sample(6000, 12.5f).zenith(), p.sample(18000, 12.5f).zenith()) + dist(p.sample(6000, 12.5f).horizon(), p.sample(18000, 12.5f).horizon()) > 40);
+            double biggest = 0;
+            for (long tk = 0; tk < 24000; tk += 100)
+                biggest = Math.max(biggest, dist(p.sample(tk, 12.5f).zenith(), p.sample(tk + 100, 12.5f).zenith()) + dist(p.sample(tk, 12.5f).horizon(), p.sample(tk + 100, 12.5f).horizon()));
+            check(p.name() + ": changes smoothly through the day (largest step per 100 ticks " + Math.round(biggest) + ")", biggest < 30);
+            check(p.name() + ": the same moment gives the same colours", p.sample(9000, 3f).zenith() == p.sample(33000, 3f).zenith());
         }
         check("classic presets still follow the time of day (noon differs from midnight)",
                 SkyPreset.CLEAR_DAY.sample(6000).zenith() != SkyPreset.CLEAR_DAY.sample(18000).zenith());
