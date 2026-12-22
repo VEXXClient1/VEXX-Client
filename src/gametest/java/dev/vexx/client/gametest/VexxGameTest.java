@@ -54,6 +54,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("sky follows time of day", () -> skyTime(ctx, reg, sp));
             phase("fog, clouds, transitions", () -> visuals(ctx, reg));
             phase("custom models", () -> customModels(ctx, reg));
+            phase("donut smp modules", () -> donut(ctx, reg, sp));
             phase("combat modules", () -> combat(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
             phase("categories and layouts", () -> categories(ctx, reg));
@@ -892,6 +893,68 @@ public class VexxGameTest implements FabricClientGameTest {
 
     private static float[] hsb(int argb) {
         return java.awt.Color.RGBtoHSB((argb >> 16) & 255, (argb >> 8) & 255, argb & 255, null);
+    }
+
+
+    // ---------------------------------------------------------------- donut smp
+
+    private static String shown(dev.vexx.client.hud.HudModule h) {
+        StringBuilder sb = new StringBuilder();
+        for (var l : h.shownLines()) sb.append(l.label()).append('=').append(l.value()).append(' ');
+        return sb.toString().trim();
+    }
+
+    private void donut(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        var totem = (dev.vexx.client.hud.HudModule) reg.manager.get("totem_counter").orElseThrow();
+        var inv = (dev.vexx.client.hud.HudModule) reg.manager.get("inventory_counter").orElseThrow();
+        var armour = (dev.vexx.client.hud.HudModule) reg.manager.get("armour_hud").orElseThrow();
+        var nearby = (dev.vexx.client.hud.HudModule) reg.manager.get("nearby_players").orElseThrow();
+        var logout = (dev.vexx.client.modules.visuals.LogoutSpots) reg.manager.get("logout_spots").orElseThrow();
+        sp.getServer().runCommand("clear @a");
+        ctx.runOnClient(mc -> { totem.setEnabled(true); inv.setEnabled(true); armour.setEnabled(true); nearby.setEnabled(true); logout.setEnabled(true); });
+        ctx.waitTicks(10);
+        String t0 = shown(totem), i0 = shown(inv);
+        check(t0.endsWith("=0"), "Totem Counter starts at zero with an empty inventory (" + t0 + ")");
+        sp.getServer().runCommand("give @a minecraft:totem_of_undying 3");
+        sp.getServer().runCommand("give @a minecraft:stone 1");
+        ctx.waitTicks(10);
+        check(shown(totem).endsWith("=3"), "Totem Counter shows 3 after three totems are given (" + shown(totem) + ")");
+        check(!shown(inv).equals(i0), "Inventory Counter changes when items are added (" + i0 + " -> " + shown(inv) + ")");
+        sp.getServer().runCommand("clear @a minecraft:totem_of_undying 2");
+        ctx.waitTicks(10);
+        check(shown(totem).endsWith("=1"), "Totem Counter drops to 1 when two are removed (" + shown(totem) + ")");
+
+        check(shown(armour).isEmpty(), "Armour HUD shows nothing with no armour worn (" + shown(armour) + ")");
+        sp.getServer().runCommand("item replace entity @a armor.head with minecraft:iron_helmet");
+        sp.getServer().runCommand("item replace entity @a armor.chest with minecraft:diamond_chestplate");
+        ctx.waitTicks(10);
+        String a = shown(armour);
+        check(a.contains("100%") && a.split(" ").length >= 2, "Armour HUD lists the worn pieces at 100% (" + a + ")");
+        sp.getServer().runCommand("item replace entity @a armor.head with minecraft:iron_helmet[minecraft:damage=125]");
+        ctx.waitTicks(10);
+        check(!shown(armour).equals(a), "Armour HUD shows lower durability for a damaged helmet (" + shown(armour) + ")");
+        sp.getServer().runCommand("clear @a");
+        sp.getServer().runCommand("item replace entity @a armor.head with minecraft:air");
+        sp.getServer().runCommand("item replace entity @a armor.chest with minecraft:air");
+
+        // Nearby players and Logout Spots with a real second player (client side), then removed again.
+        check(shown(nearby).isEmpty(), "Nearby Player Display is empty with nobody around (" + shown(nearby) + ")");
+        ctx.runOnClient(mc -> {
+            var dummy = new net.minecraft.client.network.OtherClientPlayerEntity(mc.world,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "VexxDummy"));
+            dummy.refreshPositionAndAngles(mc.player.getX() + 6.0, mc.player.getY(), mc.player.getZ(), 0f, 0f);
+            mc.world.addEntity(dummy);
+        });
+        ctx.waitTicks(15);
+        String n = shown(nearby);
+        check(n.contains("VexxDummy") && n.contains("6m"), "Nearby Player Display lists the player with the right distance (" + n + ")");
+        ctx.runOnClient(mc -> { for (var pl : new ArrayList<>(mc.world.getPlayers())) if (pl != mc.player) mc.world.removeEntity(pl.getId(), net.minecraft.entity.Entity.RemovalReason.DISCARDED); });
+        ctx.waitTicks(15);
+        var spots = ctx.computeOnClient(mc -> logout.spots());
+        check(spots.size() == 1 && spots.get(0).name().equals("VexxDummy"), "Logout Spots records where the player vanished (" + spots.size() + " spot(s)" + (spots.isEmpty() ? "" : ", " + spots.get(0).name()) + ")");
+        check(shown(nearby).isEmpty(), "Nearby Player Display is empty again afterwards (" + shown(nearby) + ")");
+        ctx.runOnClient(mc -> { totem.setEnabled(false); inv.setEnabled(false); armour.setEnabled(false); nearby.setEnabled(false); logout.setEnabled(false); });
+        ctx.waitTicks(5);
     }
 
     // ---------------------------------------------------------------- combat

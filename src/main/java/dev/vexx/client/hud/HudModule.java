@@ -38,6 +38,10 @@ public abstract class HudModule extends Module {
 
     protected abstract List<Line> lines(GameSnapshot game);
 
+    private volatile List<Line> shown = List.of();
+    /** What this element showed the last time it was drawn (the real lines, not the editor preview). For tests. */
+    public List<Line> shownLines() { return shown; }
+
     /** What the HUD editor shows when the element has nothing to display right now. */
     protected List<Line> previewLines() { return List.of(new Line(name, "")); }
 
@@ -53,6 +57,7 @@ public abstract class HudModule extends Module {
 
     public void render(Renderer r, GameSnapshot game, int screenW, int screenH, boolean editing) {
         List<Line> lines = lines(game);
+        shown = lines;
         if (lines.isEmpty()) {
             if (!editing) {
                 bw = 0;
