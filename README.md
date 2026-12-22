@@ -1,39 +1,22 @@
 # VEXX Client
 
-Fabric client mod for Minecraft 1.21.11. Work in progress: see `STATUS.md` for exactly what is built and tested.
+Fabric client mod for Minecraft 1.21.11, built for Java 21.
 
-## Layout
+**Current implementation and test evidence:** see [`STATUS.md`](STATUS.md). That file is the source of truth for what is verified, partly implemented, and not yet tested. Do not treat a successful compilation as proof that a gameplay module behaves correctly.
 
-```
-src/main/java/dev/vexx/client/
-  core/    Module, Setting, Category, ModuleManager, EventBus, ConfigManager, PlayEnvironment   (no Minecraft imports)
-  gui/     ClickGui, Theme, Renderer (drawing interface)                                       (no Minecraft imports)
-  visual/  SkyPreset, EspStyle, Projector, Overlay                                             (no Minecraft imports)
-  game/    GameSnapshot, Target (one frame of game data)                                       (no Minecraft imports)
-  hud/     HudModule, HudManager, CpsCounter                                                   (no Minecraft imports)
-  modules/ ModuleRegistry, FrameRenderer, visuals/*, hud/*                                     (no Minecraft imports)
-  util/    ColorUtil, Smooth                                                                   (no Minecraft imports)
-  mc/      VexxClient (entrypoint), McRenderer, McGameView, VexxScreen, HudEditorScreen    (UNCOMPILED)
-  mixin/   ClientWorldMixin, SplashOverlayMixin                                                (UNCOMPILED)
-tests/     CoreTest, GuiTest, ModuleTest, FeatureTest, ModelTest, PerfTest, SkyTest, GateTest, Preview2D (Java2D renderer used for tests and docs/*.png)
-```
+## Build
 
-The engine-independent packages are compiled and tested without Minecraft. The Minecraft-facing layer (`mc/`, `mixin/`)
-is written but has never been compiled; read `docs/MINECRAFT_API_NOTES.md` before the first build.
+The GitHub Actions workflow builds the mod and runs the in-game client GameTests. The `ingame` job is required: if the real-game tests fail or time out, the workflow must be red rather than reporting an overall green run.
 
-## Test (no Minecraft needed)
+The JAR is uploaded as the `vexx-client-jar` artifact on a successful workflow run.
 
-    ./tests/run.sh        # needs a JDK 21 and a Gson jar (set GSON=/path/to/gson.jar)
+## Project layout
 
-## Build the mod
+- `src/main/java`: client implementation, modules, GUI, HUD, mixins and configuration.
+- `src/gametest`: Fabric client GameTests that exercise the mod inside Minecraft.
+- `tests`: engine-independent tests and preview utilities.
+- `tools`: Yarn mapping and mixin signature checks.
 
-Verify the versions in `gradle.properties` against https://fabricmc.net/develop, then:
+## Safety and server behaviour
 
-    gradle build          # needs network access to maven.fabricmc.net and Mojang
-    # JAR: build/libs/vexx-client-1.0.0.jar
-
-## Rules the client follows
-
-- Modules that draw through walls, and modules that automate gameplay, declare `SINGLEPLAYER_ONLY` or `PERMITTED_ONLY` and are inactive elsewhere
-  (`Module.isActive`). No anti-cheat bypasses, no stealth features.
-- Config saves atomically; a corrupt config is set aside as `config.json.bad` and defaults load.
+Modules that automate gameplay or render information through walls are gated to singleplayer or explicitly permitted worlds. The project does not include anti-cheat bypass or stealth features.
