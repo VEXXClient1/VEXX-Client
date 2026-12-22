@@ -53,6 +53,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("time", () -> time(ctx, reg, sp));
             phase("fog, clouds, transitions", () -> visuals(ctx, reg));
             phase("custom models", () -> customModels(ctx, reg));
+            phase("combat modules", () -> combat(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
             phase("categories and layouts", () -> categories(ctx, reg));
             phase("resolutions", () -> resolutions(ctx));
@@ -732,6 +733,125 @@ public class VexxGameTest implements FabricClientGameTest {
         int fpsOff = ctx.computeOnClient(mc -> mc.getCurrentFps());
         System.out.println("[VexxGameTest] info: fps (software OpenGL, so only relative): all modules off " + fpsOff + ", all on " + fpsOn + ", menu open " + fpsMenu);
         check(true, "all modules enabled together for 120 frames, with the menu open, without a crash");
+    }
+
+
+    // ---------------------------------------------------------------- combat
+
+    /** Spawns a husk (hostile, does not burn in daylight) with no AI, at an offset from the player, on the server. */
+    private void spawnHusk(ClientGameTestContext ctx, TestSingleplayerContext sp, double dx, double dz) {
+        double[] p = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT,
+                "summon minecraft:husk %.3f %.3f %.3f {NoAI:1b,PersistenceRequired:1b}", p[0] + dx, p[1], p[2] + dz));
+        ctx.waitTicks(5);
+    }
+
+    /** Health of the husk, or 0 if it is gone (killed), or -1 if it never appeared. */
+    private float huskHealth(ClientGameTestContext ctx, boolean seen) {
+        return ctx.computeOnClient(mc -> {
+            for (var e : mc.world.getEntities()) if (e instanceof net.minecraft.entity.mob.HuskEntity h) return h.getHealth();
+            return seen ? 0f : -1f;
+        });
+    }
+
+    private static void setting(Module m, String name, Object v) {
+        for (var st : m.settings()) if (st.name.equals(name)) {
+            if (v instanceof Boolean b) ((dev.vexx.client.core.Setting.Bool) st).set(b);
+            else ((dev.vexx.client.core.Setting.Num) st).set(((Number) v).doubleValue());
+            return;
+        }
+        throw new IllegalStateException("no setting " + name + " on " + m.id);
+    }
+
+    private static float wrap(float d) { d %= 360f; if (d > 180f) d -= 360f; if (d < -180f) d += 360f; return d; }
+
+    private void combat(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        Module aura = reg.manager.get("kill_aura").orElseThrow();
+        Module trigger = reg.manager.get("trigger_bot").orElseThrow();
+        Module aim = reg.manager.get("aim_assist").orElseThrow();
+        Module clicker = reg.manager.get("auto_clicker").orElseThrow();
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
+
+        // Control: with every combat module off, a husk 2.5 blocks to the side stays untouched.
+        spawnHusk(ctx, sp, 2.5, 0);
+        float start = huskHealth(ctx, false);
+        check(start > 0, "a real husk exists in the world (health " + start + ")");
+        ctx.waitTicks(60);
+        check(huskHealth(ctx, true) == start, "control: with combat modules off the husk is not damaged");
+
+        // Kill Aura: turns toward the husk (+X is yaw -90) and damages it.
+        ctx.runOnClient(mc -> aura.setEnabled(true));
+        ctx.waitTicks(40);
+        float yaw = ctx.computeOnClient(mc -> mc.player.getYaw());
+        check(Math.abs(wrap(yaw + 90f)) < 20f, "Kill Aura turns to face the husk (yaw " + String.format("%.1f", yaw) + ", wanted about -90)");
+        float h = huskHealth(ctx, true);
+        check(h < start, "Kill Aura damages the husk (health " + start + " -> " + h + ")");
+        ctx.runOnClient(mc -> aura.setEnabled(false));
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.waitTicks(5);
+
+        // Trigger Bot: husk straight ahead (+Z, yaw 0) in the crosshair; the bot attacks without the player clicking.
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        spawnHusk(ctx, sp, 0, 2.2);
+        ctx.runOnClient(mc -> trigger.setEnabled(true));
+        ctx.waitTicks(60);
+        h = huskHealth(ctx, true);
+        check(h < start, "Trigger Bot hits what is under the crosshair (health " + start + " -> " + h + ")");
+        ctx.runOnClient(mc -> trigger.setEnabled(false));
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.waitTicks(5);
+
+        // Trigger Bot must do nothing when nothing is in the crosshair.
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        spawnHusk(ctx, sp, 2.5, 0);
+        ctx.runOnClient(mc -> trigger.setEnabled(true));
+        ctx.waitTicks(40);
+        check(huskHealth(ctx, true) == start, "Trigger Bot leaves a husk alone when it is not under the crosshair");
+        ctx.runOnClient(mc -> trigger.setEnabled(false));
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.waitTicks(5);
+
+        // Aim Assist: a husk 30 degrees to the right of the view (yaw -30) pulls the view toward it.
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        spawnHusk(ctx, sp, 2.0, 3.46);
+        ctx.runOnClient(mc -> { setting(aim, "Only while attacking", false); aim.setEnabled(true); });
+        ctx.waitTicks(30);
+        yaw = ctx.computeOnClient(mc -> mc.player.getYaw());
+        check(Math.abs(wrap(yaw + 30f)) < 8f, "Aim Assist turns the view toward the husk (yaw " + String.format("%.1f", yaw) + ", wanted about -30)");
+        ctx.runOnClient(mc -> aim.setEnabled(false));
+        // Outside its view cone (husk behind the player) it must not turn.
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        spawnHusk(ctx, sp, 0, -3.0);
+        ctx.runOnClient(mc -> aim.setEnabled(true));
+        ctx.waitTicks(20);
+        yaw = ctx.computeOnClient(mc -> mc.player.getYaw());
+        check(Math.abs(wrap(yaw)) < 1f, "Aim Assist ignores a husk behind you (yaw stays " + String.format("%.1f", yaw) + ")");
+        ctx.runOnClient(mc -> aim.setEnabled(false));
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.waitTicks(5);
+
+        // Auto Clicker: hold the attack button on a husk in the crosshair. The vanilla control is measured first.
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        spawnHusk(ctx, sp, 0, 2.2);
+        ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(60);
+        float vanilla = huskHealth(ctx, true);
+        ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.waitTicks(5);
+        spawnHusk(ctx, sp, 0, 2.2);
+        ctx.runOnClient(mc -> { setting(clicker, "CPS", 12); clicker.setEnabled(true); });
+        ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(60);
+        float withClicker = huskHealth(ctx, true);
+        ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.runOnClient(mc -> clicker.setEnabled(false));
+        System.out.println("[VexxGameTest] INFO Auto Clicker: husk health after 60 ticks of holding attack: vanilla " + vanilla + ", with Auto Clicker " + withClicker + " (start " + start + ")");
+        check(withClicker < start, "Auto Clicker damages the husk while attack is held (health " + start + " -> " + withClicker + ")");
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.waitTicks(5);
     }
 
     // ---------------------------------------------------------------- helpers
