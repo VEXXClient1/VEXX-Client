@@ -1072,6 +1072,7 @@ public class VexxGameTest implements FabricClientGameTest {
         System.out.println("[VexxGameTest] INFO Auto Clicker: husk health after 60 ticks of holding attack: vanilla " + vanilla + ", with Auto Clicker " + withClicker + " (start " + start + ")");
         check(withClicker < start, "Auto Clicker damages the husk while attack is held (health " + start + " -> " + withClicker + ")");
         sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        sp.getServer().runCommand("kill @e[type=minecraft:item]"); // drops from the kills would bob in later screenshots
         ctx.waitTicks(5);
     }
 
