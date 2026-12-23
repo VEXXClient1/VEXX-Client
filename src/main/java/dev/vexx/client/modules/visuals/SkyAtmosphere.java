@@ -23,6 +23,7 @@ public final class SkyAtmosphere extends Module implements Previewable {
     public final Setting.Mode look = add(new Setting.Mode("Look", "Natural follows the time of day. Aurora, Nebula and Overcast add their own layer. Right-click the module for pictures.",
             "Natural", SkyScape.LOOKS));
     public final Setting.Bool clouds = add(new Setting.Bool("Clouds", "Detailed, lit clouds high above the world.", true));
+    public final Setting.Bool hideBlockClouds = add(new Setting.Bool("Hide block clouds", "Hides Minecraft's square clouds while the detailed clouds are on, so the two do not overlap.", true));
     public final Setting.Num cover = add(new Setting.Num("Cloud cover", "How much of the sky the clouds fill, in percent.", 45, 0, 100, 5));
     public final Setting.Num opacity = add(new Setting.Num("Cloud opacity", "How solid the clouds are, in percent.", 85, 10, 100, 5));
     public final Setting.Num drift = add(new Setting.Num("Cloud drift", "How fast the clouds move.", 1.0, 0.0, 4.0, 0.1));

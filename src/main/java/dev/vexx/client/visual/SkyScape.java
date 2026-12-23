@@ -75,7 +75,7 @@ public final class SkyScape {
         if (p.look().equals("Aurora") && p.aurora() > 0) aurora(out, p, cols, 0.35f + 0.65f * night);
         if (p.clouds()) {
             // the night looks keep fewer clouds, so the light behind them can be seen
-            float cover = overcast ? Math.max(0.75f, p.cover()) : p.cover() * (p.look().equals("Natural") ? 1f : 0.45f);
+            float cover = overcast ? Math.max(0.75f, p.cover()) : p.cover() * (p.look().equals("Natural") ? 1f : 0.25f);
             for (int k = 0; k < dirs.length; k++) c[k] = cloud(dirs[k], sun, day, twilight, p, cover, overcast);
             layer(out, dirs, c, cols, rows, CLOUD_R);
         }
@@ -184,10 +184,10 @@ public final class SkyScape {
         double x = d[0] * 2.3 + t, y = d[1] * 2.3, z = d[2] * 2.3;
         double a = fbm(x + y * 0.7, z - y * 0.5, 5), b = fbm(z * 1.6 + 11, x * 1.6 - y + 5, 4);
         double band = Math.exp(-Math.pow((d[1] - 0.55 - 0.25 * Math.sin(u)) / 0.28, 2)); // one soft river across the sky
-        float dens = smooth(0.40f, 0.78f, (float) a) * (float) (0.3 + 0.7 * band);
-        int rgb = ColorUtil.lerp(0xFF2C4A6E, 0xFF9C93A8, smooth(0.42f, 0.66f, (float) b));
-        rgb = ColorUtil.lerp(rgb, 0xFFD8D4DE, smooth(0.66f, 0.85f, (float) a) * 0.6f);
-        return argb(0.85f * dens * strength * smooth(0.02f, 0.3f, (float) d[1]), rgb & 0xFFFFFF);
+        float dens = smooth(0.36f, 0.70f, (float) a) * (float) (0.45 + 0.55 * band);
+        int rgb = ColorUtil.lerp(0xFF4A6E9A, 0xFFC0B4CC, smooth(0.42f, 0.66f, (float) b));
+        rgb = ColorUtil.lerp(rgb, 0xFFF0ECF4, smooth(0.66f, 0.85f, (float) a) * 0.6f);
+        return argb(0.95f * dens * strength * smooth(0.02f, 0.3f, (float) d[1]), rgb & 0xFFFFFF);
     }
 
     private static void aurora(List<SoftQuad> out, Params p, int cols, float strength) {
@@ -205,7 +205,7 @@ public final class SkyScape {
                 double ray = fbm(cx * 28 + curtain * 3 + t * 3, cz * 28 + t * 2, 2);
                 double north = 0.35 + 0.65 * Math.max(0, -cz); // brightest toward the north
                 float a = (float) (smooth(0.30f, 0.70f, (float) fbm(cx * 1.6 + curtain * 5 - t, cz * 1.6, 3)) * (0.45 + 1.1 * ray * ray) * north)
-                        * strength * p.aurora() * (curtain == 0 ? 0.75f : 0.55f);
+                        * strength * p.aurora() * (curtain == 0 ? 1.2f : 0.9f);
                 double[] els = {base - 0.035, base, base + height * 0.35, base + height};
                 double[][] col = new double[4][];
                 for (int k = 0; k < 4; k++) {

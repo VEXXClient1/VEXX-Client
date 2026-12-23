@@ -1176,6 +1176,16 @@ public class VexxGameTest implements FabricClientGameTest {
             ctx.waitTicks(10);
             ctx.takeScreenshot("atmo_" + look);
         }
+        // Minecraft's square clouds step aside for the detailed ones
+        sp.getServer().runCommand("time set 6000");
+        ctx.runOnClient(mc -> { setting(air, "Look", "Natural"); setting(air, "Cloud cover", 0); setting(air, "Sun and moon glow", 0); setting(air, "Hide block clouds", false); mc.player.setPitch(-35f); mc.player.setYaw(0f); });
+        ctx.waitTicks(20);
+        Path blocky = ctx.takeScreenshot("block_clouds_kept");
+        ctx.runOnClient(mc -> setting(air, "Hide block clouds", true));
+        ctx.waitTicks(20);
+        Path noBlocks = ctx.takeScreenshot("block_clouds_hidden");
+        check(changed(blocky, noBlocks) > 0.03, "Hide block clouds removes the square clouds (" + String.format("%.1f", changed(blocky, noBlocks) * 100) + "%)");
+        ctx.runOnClient(mc -> { setting(air, "Cloud cover", 45); setting(air, "Sun and moon glow", 70); });
         // the ground must hide the dome: looking down, the picture is the same with it on or off
         sp.getServer().runCommand("time set 6000");
         ctx.runOnClient(mc -> { setting(air, "Look", "Natural"); setting(air, "Distance haze", 0); mc.player.setPitch(70f); });

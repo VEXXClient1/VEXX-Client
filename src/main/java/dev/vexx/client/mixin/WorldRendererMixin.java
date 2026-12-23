@@ -17,6 +17,11 @@ public abstract class WorldRendererMixin {
         SkyDirector sky = VexxClient.sky();
         MinecraftClient mc = MinecraftClient.getInstance();
         if (sky != null) sky.cloudEntered++;
+        var reg = VexxClient.registry();
+        if (reg != null && reg.atmosphere.isEnabled() && reg.atmosphere.clouds.get() && reg.atmosphere.hideBlockClouds.get()
+                && mc.world != null && VexxClient.isOverworld(mc.world)) {
+            return cloudColor & 0x00FFFFFF; // fully clear: the detailed clouds take their place
+        }
         if (sky == null || !sky.active() || mc.world == null || !VexxClient.isOverworld(mc.world)) return cloudColor;
         int out = sky.cloud(cloudColor, mc.world.getTimeOfDay(), System.nanoTime());
         sky.cloudIn = cloudColor; sky.cloudOut = out; sky.cloudCalls++;
