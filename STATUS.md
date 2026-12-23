@@ -1,5 +1,12 @@
 # VEXX Client: status (latest)
 
+## Visual polish round (branch `visual-polish`, run 51449334214: all in-game checks passed)
+- Atmosphere module: lit clouds, sun/moon glow, stars, shooting stars, aurora, nebula, overcast, distance haze, and a setting that hides the block clouds. Checked in game at noon, sunset and midnight; the dome stays behind the ground.
+- Aura Rings module (Ground, Orbit, Pulse), checked in third person.
+- HUD: fade/slide in, accent bar, soft shadow, line icons on six elements, keys that ease when pressed.
+- Colour Grading gained a "Cinematic" look (engine-independent only, not screenshotted in game). Sky Mod's default preset is now Sunset.
+- Not measured: FPS on real hardware (CI uses software OpenGL). Not checked: the look under shader packs or while riding high above the block cloud layer.
+
 Everything below was measured on GitHub Actions in the real Minecraft 1.21.11 client (Fabric client gametest, software OpenGL under xvfb). Screenshots: branch `ci-screenshots`.
 
 ## Fully working (evidence: 180 passing in-game checks in run 51178987393, screenshots reviewed)
