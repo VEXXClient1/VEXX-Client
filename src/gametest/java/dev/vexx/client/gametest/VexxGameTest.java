@@ -991,6 +991,7 @@ public class VexxGameTest implements FabricClientGameTest {
         // Weather must not appear under a roof.
         double[] pp = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
         sp.getServer().runCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", (int) pp[0] - 14, (int) pp[1] + 3, (int) pp[2] - 14, (int) pp[0] + 14, (int) pp[1] + 3, (int) pp[2] + 14));
+        ctx.waitTicks(15); // let the client receive the roof before judging
         ctx.runOnClient(mc -> { setting(weather, "Weather", "Snow"); weather.setEnabled(true); mc.particleManager.clearParticles(); });
         ctx.waitTicks(30);
         int roofed = liveParticles(ctx);
@@ -1217,6 +1218,8 @@ public class VexxGameTest implements FabricClientGameTest {
         sp.getServer().runCommand("kill @e[type=minecraft:husk]");
         sp.getServer().runCommand("kill @e[type=minecraft:item]"); // drops from the kills would bob in later screenshots
         ctx.waitTicks(5);
+        ctx.runOnClient(mc -> mc.particleManager.clearParticles()); // the poofs from the kills would still be fading in later screenshots
+        ctx.waitTicks(30);
     }
 
     // ---------------------------------------------------------------- helpers
