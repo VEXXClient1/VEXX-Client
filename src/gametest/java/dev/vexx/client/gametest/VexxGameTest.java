@@ -54,6 +54,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("sky follows time of day", () -> skyTime(ctx, reg, sp));
             phase("fog, clouds, transitions", () -> visuals(ctx, reg));
             phase("custom models", () -> customModels(ctx, reg));
+            phase("cosmetics: aura, trail, weather, grading", () -> cosmetics(ctx, reg, sp));
             phase("donut smp modules", () -> donut(ctx, reg, sp));
             phase("combat modules", () -> combat(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
@@ -76,7 +77,7 @@ public class VexxGameTest implements FabricClientGameTest {
     // ---------------------------------------------------------------- phases
 
     private void boot(ClientGameTestContext ctx, ModuleRegistry reg) {
-        check(reg.manager.all().size() == 42, "all 42 modules are registered (found " + reg.manager.all().size() + ")");
+        check(reg.manager.all().size() == 46, "all 46 modules are registered (found " + reg.manager.all().size() + ")");
         ctx.runOnClient(mc -> { mc.player.setPitch(-40f); mc.player.setYaw(0f); });
         ctx.waitTicks(20);
         for (String hook : new String[]{HookStatus.SKY, HookStatus.FOV, HookStatus.TIME, HookStatus.CROSSHAIR})
@@ -896,6 +897,147 @@ public class VexxGameTest implements FabricClientGameTest {
     }
 
 
+
+    // ---------------------------------------------------------------- cosmetics
+
+    private int liveParticles(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(mc -> { try { return Integer.parseInt(mc.particleManager.getDebugString().trim()); } catch (Exception e) { return -1; } });
+    }
+
+    /** Mean red, green, blue and chroma (max channel minus min channel) over a whole screenshot. */
+    private static double[] frameStats(Path png) {
+        try {
+            BufferedImage img = ImageIO.read(png.toFile());
+            double r = 0, g = 0, b = 0, ch = 0; long n = 0;
+            for (int y = 0; y < img.getHeight(); y += 4) for (int x = 0; x < img.getWidth(); x += 4) {
+                int c = img.getRGB(x, y), cr = (c >> 16) & 255, cg = (c >> 8) & 255, cb = c & 255;
+                r += cr; g += cg; b += cb; ch += Math.max(cr, Math.max(cg, cb)) - Math.min(cr, Math.min(cg, cb)); n++;
+            }
+            return new double[]{r / n, g / n, b / n, ch / n};
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    /** Mean brightness of a rectangle given as fractions of the screenshot. */
+    private static double regionLuma(Path png, double x0, double y0, double x1, double y1) {
+        try {
+            BufferedImage img = ImageIO.read(png.toFile());
+            double s = 0; long n = 0;
+            for (int y = (int) (img.getHeight() * y0); y < img.getHeight() * y1; y += 2) for (int x = (int) (img.getWidth() * x0); x < img.getWidth() * x1; x += 2) {
+                int c = img.getRGB(x, y); s += ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11; n++;
+            }
+            return s / n;
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    private void cosmetics(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        Module aura = reg.manager.get("particle_aura").orElseThrow();
+        Module trail = reg.manager.get("particle_trail").orElseThrow();
+        Module weather = reg.manager.get("weather_effects").orElseThrow();
+        Module grade = reg.manager.get("colour_grading").orElseThrow();
+        ctx.runOnClient(mc -> {
+            mc.options.getParticles().setValue(net.minecraft.particle.ParticlesMode.ALL);
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            mc.player.setYaw(0f); mc.player.setPitch(12f);
+            mc.particleManager.clearParticles();
+        });
+        ctx.waitTicks(15);
+        int base = liveParticles(ctx);
+        Path baseShot = ctx.takeScreenshot("cosmetics_base");
+        double[] bs = frameStats(baseShot);
+        check(base >= 0 && base < 5, "baseline: almost no particles are alive with every cosmetic off (" + base + ")");
+
+        // Particle Aura
+        for (String style : new String[]{"Orbit", "Halo", "Helix", "Embers"}) {
+            ctx.runOnClient(mc -> { setting(aura, "Style", style); setting(aura, "Amount", 8); aura.setEnabled(true); mc.particleManager.clearParticles(); });
+            int req0 = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
+            ctx.waitTicks(25);
+            int alive = liveParticles(ctx), spawned = ctx.computeOnClient(mc -> VexxClient.particlesSpawned) - req0;
+            check(spawned >= 150 && alive >= 40, "Particle Aura (" + style + "): the game now holds real particles (" + spawned + " created, " + alive + " alive)");
+            ctx.takeScreenshot("aura_" + style);
+            ctx.runOnClient(mc -> aura.setEnabled(false));
+        }
+        ctx.runOnClient(mc -> mc.particleManager.clearParticles());
+        ctx.waitTicks(5);
+        int stopped = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
+        ctx.waitTicks(10);
+        check(ctx.computeOnClient(mc -> VexxClient.particlesSpawned) == stopped, "Particle Aura: stops creating particles when switched off");
+
+        // Particle Trail: walk 6 blocks in small steps
+        for (String style : new String[]{"Ribbon", "Sparkle", "Footsteps"}) {
+            ctx.runOnClient(mc -> { setting(trail, "Style", style); trail.setEnabled(true); mc.particleManager.clearParticles(); });
+            ctx.waitTicks(3);
+            int t0 = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
+            for (int i = 0; i < 20; i++) { sp.getServer().runCommand("tp @a ~0.3 ~ ~"); ctx.waitTick(); }
+            int made = ctx.computeOnClient(mc -> VexxClient.particlesSpawned) - t0;
+            check(made >= 8 && liveParticles(ctx) >= 6, "Particle Trail (" + style + "): walking 6 blocks leaves particles in the game (" + made + " created, " + liveParticles(ctx) + " alive)");
+            ctx.takeScreenshot("trail_" + style);
+            int still = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
+            ctx.waitTicks(15);
+            check(ctx.computeOnClient(mc -> VexxClient.particlesSpawned) == still, "Particle Trail (" + style + "): nothing is left behind while standing still");
+            ctx.runOnClient(mc -> trail.setEnabled(false));
+            sp.getServer().runCommand("tp @a ~-6 ~ ~");
+            ctx.waitTicks(5);
+        }
+
+        // Weather: snow and rain
+        for (String kind : new String[]{"Snow", "Rain"}) {
+            ctx.runOnClient(mc -> { setting(weather, "Weather", kind); setting(weather, "Intensity", 40); weather.setEnabled(true); mc.particleManager.clearParticles(); mc.player.setPitch(-8f); });
+            ctx.waitTicks(40);
+            int alive = liveParticles(ctx);
+            check(alive >= 60, kind + ": the game is full of falling " + kind.toLowerCase() + " particles (" + alive + " alive)");
+            ctx.takeScreenshot("weather_" + kind);
+            ctx.runOnClient(mc -> weather.setEnabled(false));
+        }
+        // Weather must not appear under a roof.
+        double[] pp = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", (int) pp[0] - 14, (int) pp[1] + 3, (int) pp[2] - 14, (int) pp[0] + 14, (int) pp[1] + 3, (int) pp[2] + 14));
+        ctx.runOnClient(mc -> { setting(weather, "Weather", "Snow"); weather.setEnabled(true); mc.particleManager.clearParticles(); });
+        ctx.waitTicks(30);
+        int roofed = liveParticles(ctx);
+        check(roofed <= 5, "Weather: no snow is made under a roof (" + roofed + " alive under a stone ceiling)");
+        ctx.runOnClient(mc -> weather.setEnabled(false));
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", (int) pp[0] - 14, (int) pp[1] + 3, (int) pp[2] - 14, (int) pp[0] + 14, (int) pp[1] + 3, (int) pp[2] + 14));
+        ctx.runOnClient(mc -> mc.particleManager.clearParticles());
+        ctx.waitTicks(10);
+
+        // Colour grading
+        ctx.runOnClient(mc -> { mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); setting(grade, "Intensity", 100); setting(grade, "Vignette", 0); setting(grade, "Brightness", 0); });
+        ctx.waitTicks(5);
+        double[] plain = frameStats(ctx.takeScreenshot("grade_off"));
+        for (String look : new String[]{"Warm", "Cool", "Noir", "Vintage", "Midnight", "Custom"}) {
+            ctx.runOnClient(mc -> { setting(grade, "Look", look); grade.setEnabled(true); });
+            ctx.waitTicks(6);
+            double[] s = frameStats(ctx.takeScreenshot("grade_" + look));
+            double dRB = (s[0] - s[2]) - (plain[0] - plain[2]), dLum = (s[0] * 0.3 + s[1] * 0.59 + s[2] * 0.11) - (plain[0] * 0.3 + plain[1] * 0.59 + plain[2] * 0.11);
+            switch (look) {
+                case "Warm" -> check(dRB > 8, "Colour Grading Warm moves the picture toward red/orange (red minus blue +" + String.format("%.1f", dRB) + ")");
+                case "Cool" -> check(dRB < -8, "Colour Grading Cool moves the picture toward blue (red minus blue " + String.format("%.1f", dRB) + ")");
+                case "Noir" -> check(s[3] < plain[3] * 0.75, "Colour Grading Noir drains colour (chroma " + String.format("%.1f", plain[3]) + " -> " + String.format("%.1f", s[3]) + ")");
+                case "Midnight" -> check(dLum < -8, "Colour Grading Midnight darkens the picture (brightness " + String.format("%.1f", dLum) + ")");
+                default -> check(Math.abs(s[0] - plain[0]) + Math.abs(s[1] - plain[1]) + Math.abs(s[2] - plain[2]) > 8, "Colour Grading " + look + " changes the picture (" + String.format("%.1f", Math.abs(s[0] - plain[0]) + Math.abs(s[1] - plain[1]) + Math.abs(s[2] - plain[2])) + ")");
+            }
+        }
+        // Vignette and brightness
+        ctx.runOnClient(mc -> { setting(grade, "Look", "Custom"); setting(grade, "Intensity", 0); setting(grade, "Vignette", 100); });
+        ctx.waitTicks(6);
+        Path vig = ctx.takeScreenshot("grade_vignette");
+        ctx.runOnClient(mc -> grade.setEnabled(false));
+        ctx.waitTicks(6);
+        Path noVig = ctx.takeScreenshot("grade_vignette_off");
+        double cornerOn = regionLuma(vig, 0, 0, 0.06, 0.12), cornerOff = regionLuma(noVig, 0, 0, 0.06, 0.12);
+        double midOn = regionLuma(vig, 0.4, 0.3, 0.6, 0.5), midOff = regionLuma(noVig, 0.4, 0.3, 0.6, 0.5);
+        check(cornerOn < cornerOff * 0.7 && Math.abs(midOn - midOff) < 4, "Colour Grading vignette darkens the corners and leaves the centre (corner " + String.format("%.0f", cornerOff) + " -> " + String.format("%.0f", cornerOn) + ", centre " + String.format("%.0f", midOff) + " -> " + String.format("%.0f", midOn) + ")");
+        ctx.runOnClient(mc -> { setting(grade, "Vignette", 25); setting(grade, "Intensity", 60); setting(grade, "Look", "Warm"); grade.setEnabled(true); setting(grade, "Brightness", 40); });
+        ctx.waitTicks(6);
+        double lit = regionLuma(ctx.takeScreenshot("grade_bright"), 0.4, 0.3, 0.6, 0.5);
+        ctx.runOnClient(mc -> setting(grade, "Brightness", -40));
+        ctx.waitTicks(6);
+        double dim = regionLuma(ctx.takeScreenshot("grade_dim"), 0.4, 0.3, 0.6, 0.5);
+        check(lit > dim + 25, "Colour Grading brightness slider lightens and darkens (+40: " + String.format("%.0f", lit) + ", -40: " + String.format("%.0f", dim) + ")");
+        ctx.runOnClient(mc -> { grade.setEnabled(false); mc.particleManager.clearParticles(); });
+        ctx.waitTicks(5);
+    }
+
     // ---------------------------------------------------------------- donut smp
 
     private static String shown(dev.vexx.client.hud.HudModule h) {
@@ -977,7 +1119,8 @@ public class VexxGameTest implements FabricClientGameTest {
 
     private static void setting(Module m, String name, Object v) {
         for (var st : m.settings()) if (st.name.equals(name)) {
-            if (v instanceof Boolean b) ((dev.vexx.client.core.Setting.Bool) st).set(b);
+            if (v instanceof String s) ((dev.vexx.client.core.Setting.Mode) st).set(s);
+            else if (v instanceof Boolean b) ((dev.vexx.client.core.Setting.Bool) st).set(b);
             else ((dev.vexx.client.core.Setting.Num) st).set(((Number) v).doubleValue());
             return;
         }

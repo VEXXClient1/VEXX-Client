@@ -157,6 +157,8 @@ public final class VexxClient implements ClientModInitializer {
             registry.ticks.run(GameSnapshot.outOfWorld(System.currentTimeMillis()), new McActions(mc));
         }
 
+        if (mc.player != null && mc.world != null) spawnParticles(mc);
+
         ClientPlayerEntity player = mc.player;
         if (player != null) {
             switch (registry.fullbright.update(player.hasStatusEffect(StatusEffects.NIGHT_VISION))) {
@@ -165,6 +167,39 @@ public final class VexxClient implements ClientModInitializer {
                 case NONE -> { }
             }
         }
+    }
+
+    private final java.util.List<dev.vexx.client.visual.ParticleRequest> particleBuffer = new java.util.ArrayList<>();
+    /** Lifetime counters for the tests: particles asked for by modules and particles handed to the game. */
+    public static volatile int particlesRequested, particlesSpawned;
+
+    /** Cosmetic modules ask for particles; this turns the requests into real Minecraft particles (client side only). */
+    private void spawnParticles(MinecraftClient mc) {
+        boolean any = false;
+        GameSnapshot g = null;
+        for (Module m : registry.manager.all()) {
+            if (!(m instanceof dev.vexx.client.visual.ParticleSource src) || !m.isEnabled()) continue;
+            if (g == null) g = McGameView.snapshot(mc, 1f, false, false);
+            if (!m.isActive(g)) continue;
+            src.emit(g, particleBuffer);
+            any = true;
+        }
+        if (!any) return;
+        particlesRequested += particleBuffer.size();
+        boolean playerUnderSky = mc.world.isSkyVisible(mc.player.getBlockPos().up());
+        for (var q : particleBuffer) {
+            if (q.needsSky() && (!playerUnderSky || !mc.world.isSkyVisible(net.minecraft.util.math.BlockPos.ofFloored(q.x(), q.y(), q.z())))) continue;
+            net.minecraft.particle.ParticleEffect effect = switch (q.kind()) {
+                case DUST -> new net.minecraft.particle.DustParticleEffect(q.color() & 0xFFFFFF, q.scale());
+                case END_ROD -> net.minecraft.particle.ParticleTypes.END_ROD;
+                case SNOWFLAKE -> net.minecraft.particle.ParticleTypes.SNOWFLAKE;
+                case WATER -> net.minecraft.particle.ParticleTypes.FALLING_WATER;
+                case ENCHANT -> net.minecraft.particle.ParticleTypes.ENCHANT;
+            };
+            mc.particleManager.addParticle(effect, q.x(), q.y(), q.z(), q.vx(), q.vy(), q.vz());
+            particlesSpawned++;
+        }
+        particleBuffer.clear();
     }
 
     private void onHud(DrawContext context, RenderTickCounter tickCounter) {

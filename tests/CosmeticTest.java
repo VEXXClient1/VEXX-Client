@@ -1,0 +1,104 @@
+import dev.vexx.client.game.GameSnapshot;
+import dev.vexx.client.gui.Renderer;
+import dev.vexx.client.modules.visuals.ColourGrading;
+import dev.vexx.client.modules.visuals.ParticleAura;
+import dev.vexx.client.modules.visuals.ParticleTrail;
+import dev.vexx.client.modules.visuals.WeatherEffects;
+import dev.vexx.client.visual.ColourGrade;
+import dev.vexx.client.visual.ParticleRequest;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Cosmetic modules: particle aura, trail, weather and colour grading (the engine-independent half). */
+public class CosmeticTest {
+    static int fails = 0;
+    static void check(String n, boolean ok) { System.out.println((ok ? "PASS " : "FAIL ") + n); if (!ok) fails++; }
+
+    static GameSnapshot at(double x, double y, double z, long ms) {
+        return new GameSnapshot(true, true, x, y + 1.6, z, 0f, 0f, 70f, x, y, z, 120, 30, 6000, false, false, ms, List.of());
+    }
+
+    static final class Rec implements Renderer {
+        final List<String> calls = new ArrayList<>();
+        int lastFill;
+        @Override public void fillRoundRect(float x, float y, float w, float h, float r, int c) { calls.add("fill"); lastFill = c; }
+        @Override public void strokeRoundRect(float x, float y, float w, float h, float r, float t, int c) { }
+        @Override public void drawLine(float x1, float y1, float x2, float y2, float t, int c) { }
+        @Override public void fillGradientH(float x, float y, float w, float h, int l, int r) { calls.add("gradH"); }
+        @Override public void fillGradientV(float x, float y, float w, float h, int t, int b) { calls.add("gradV"); }
+        @Override public void drawText(String t, float x, float y, int c, float s) { }
+        @Override public float textWidth(String t, float s) { return 0; }
+        @Override public float lineHeight(float s) { return 10; }
+        @Override public void drawImage(String id, float x, float y, float w, float h, float a) { }
+        @Override public void pushClip(float x, float y, float w, float h) { }
+        @Override public void popClip() { }
+    }
+
+    public static void main(String[] args) {
+        // ---- aura ----
+        ParticleAura aura = new ParticleAura();
+        for (String style : new String[]{"Orbit", "Halo", "Helix", "Embers"}) {
+            for (var s : aura.settings()) if (s.name.equals("Style")) ((dev.vexx.client.core.Setting.Mode) s).set(style);
+            List<ParticleRequest> out = new ArrayList<>();
+            for (int t = 0; t < 20; t++) aura.emit(at(100, 64, 100, t * 50L), out);
+            check("Aura " + style + ": makes 3 particles per tick (" + out.size() + " in 20 ticks)", out.size() == 60);
+            boolean near = true;
+            for (var q : out) near &= Math.hypot(q.x() - 100, q.z() - 100) <= 2.5 && q.y() >= 63.9 && q.y() <= 66.5;
+            check("Aura " + style + ": every particle stays around the player", near);
+            boolean moved = false;
+            for (int i = 3; i < out.size(); i++) moved |= Math.abs(out.get(i).x() - out.get(i - 3).x()) > 0.01 || Math.abs(out.get(i).z() - out.get(i - 3).z()) > 0.01 || Math.abs(out.get(i).y() - out.get(i - 3).y()) > 0.01;
+            check("Aura " + style + ": the pattern animates over time", moved);
+        }
+        List<ParticleRequest> none = new ArrayList<>();
+        aura.emit(GameSnapshot.outOfWorld(0), none);
+        check("Aura: nothing outside a world", none.isEmpty());
+
+        // ---- trail ----
+        ParticleTrail trail = new ParticleTrail();
+        List<ParticleRequest> out = new ArrayList<>();
+        trail.emit(at(0, 64, 0, 0), out);
+        check("Trail: nothing on the first tick", out.isEmpty());
+        trail.emit(at(0, 64, 0, 50), out);
+        check("Trail: nothing while standing still", out.isEmpty());
+        for (int i = 1; i <= 10; i++) trail.emit(at(i * 0.3, 64, 0, 100 + i * 50L), out); // 3 blocks
+        check("Trail: about one particle every 0.25 blocks over 3 blocks (" + out.size() + ")", out.size() >= 11 && out.size() <= 13);
+        boolean along = true;
+        for (var q : out) along &= q.x() >= -0.01 && q.x() <= 3.01 && Math.abs(q.y() - 64.9) < 0.01;
+        check("Trail: the particles lie along the path you walked", along);
+        boolean varies = false;
+        for (int i = 1; i < out.size(); i++) varies |= out.get(i).color() != out.get(0).color();
+        check("Trail: the colour animates along the trail", varies);
+        out.clear();
+        trail.emit(at(500, 64, 500, 2000), out);
+        check("Trail: a teleport leaves no line of particles", out.isEmpty());
+
+        // ---- weather ----
+        WeatherEffects wx = new WeatherEffects();
+        out.clear();
+        wx.emit(at(10, 64, 10, 0), out);
+        check("Weather: snow, 12 flakes per tick (" + out.size() + ")", out.size() == 12 && out.get(0).kind() == ParticleRequest.Kind.SNOWFLAKE);
+        boolean ok = true;
+        for (var q : out) ok &= q.needsSky() && q.y() > 64.9 && Math.hypot(q.x() - 10, q.z() - 10) <= 10.01;
+        check("Weather: only where the sky is open, above the player, inside the radius", ok);
+        for (var s : wx.settings()) if (s.name.equals("Weather")) ((dev.vexx.client.core.Setting.Mode) s).set("Rain");
+        out.clear();
+        wx.emit(at(10, 64, 10, 0), out);
+        check("Weather: rain uses water drops that fall quickly", out.get(0).kind() == ParticleRequest.Kind.WATER && out.get(0).vy() < -0.1);
+
+        // ---- grading ----
+        var warm = ColourGrade.look("Warm", 0, 1f, 0.3f, 0f);
+        var cool = ColourGrade.look("Cool", 0, 1f, 0.3f, 0f);
+        check("Grade: Warm leans red/orange, Cool leans blue", ((warm.tint() >> 16) & 255) > (warm.tint() & 255) && (cool.tint() & 255) > ((cool.tint() >> 16) & 255));
+        check("Grade: Noir fades toward grey", ColourGrade.look("Noir", 0, 1f, 0, 0).fade() > 0.4f && warm.fade() == 0f);
+        check("Grade: intensity 0 changes nothing", ColourGrade.look("Vintage", 0, 0f, 0, 0).tintAlpha() == 0f && ColourGrade.look("Vintage", 0, 0f, 0, 0).fade() == 0f);
+        check("Grade: Custom uses your colour", ColourGrade.look("Custom", 0xFF123456, 1f, 0, 0).tint() == 0xFF123456);
+        check("Grade: Midnight darkens", ColourGrade.look("Midnight", 0, 1f, 0, 0).brightness() < 0);
+        ColourGrading g = new ColourGrading();
+        Rec r = new Rec();
+        g.renderOverlay(r, at(0, 64, 0, 0), null, 854, 480);
+        check("Grading: draws a tint and a vignette over the frame (" + r.calls + ")", r.calls.contains("fill") && r.calls.stream().filter(s -> s.startsWith("grad")).count() == 4);
+        check("Grading: the tint is translucent, never opaque", ((r.lastFill >>> 24) & 255) < 120 && ((r.lastFill >>> 24) & 255) > 0);
+        System.out.println(fails == 0 ? "ALL PASSED" : fails + " FAILED");
+        if (fails > 0) System.exit(1);
+    }
+}
