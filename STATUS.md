@@ -2,7 +2,8 @@
 
 Everything below was measured on GitHub Actions in the real Minecraft 1.21.11 client (Fabric client gametest, software OpenGL under xvfb). Screenshots: branch `ci-screenshots`.
 
-## Fully working (evidence: 144 passing in-game checks, screenshots reviewed)
+## Fully working (evidence: 180 passing in-game checks in run 51178987393, screenshots reviewed)
+Note on the count: the earlier figure of 144 came from run 51006806520. Run 51178987393 (commit c4f9fd6) has 180 because the new phases added combat (9), DonutSMP (11), sky follows time of day (4) and sliders/colour picker/every setting (12) = 36 checks (144 + 36 = 180). 180 is the current number; 144 was the previous round. Run 51181895711 (docs-only commit) had its in-game job pass too; its `checks` job failed only because downloading gson from Maven Central returned HTTP 429, so that download now retries.
 - Build: Loom 1.15.5, Java 21, Yarn 1.21.11+build.6, Loader 0.20.1, Fabric API 0.141.7+1.21.11. JAR = artifact `vexx-client-jar`.
 - 42 modules register; each turns on and off with no exception; all on at once with the menu open for 120 frames; 6000-tick session with everything on.
 - Menu: real Right Shift / Escape, 20 rapid cycles, real mouse click toggles, wheel scroll, search, every category, both layouts at 854x480 / 1280x720 / 1920x1080 / 2560x1440.
