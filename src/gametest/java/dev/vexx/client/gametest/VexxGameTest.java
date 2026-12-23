@@ -4,6 +4,7 @@ import dev.vexx.client.core.HookStatus;
 import dev.vexx.client.core.Module;
 import dev.vexx.client.mc.VexxClient;
 import dev.vexx.client.mc.VexxScreen;
+import dev.vexx.client.mc.VexxTitleScreen;
 import dev.vexx.client.modules.ModuleRegistry;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -42,6 +43,7 @@ public class VexxGameTest implements FabricClientGameTest {
             var clouds = net.minecraft.client.option.CloudRenderMode.values();
             mc.options.getCloudRenderMode().setValue(clouds[clouds.length - 1]); // the last mode is the full clouds
         });
+        phase("VEXX title screen", () -> titleScreen(ctx));
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             ModuleRegistry reg = VexxClient.registry();
@@ -69,6 +71,12 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("performance", () -> performance(ctx, reg));
             phase("long session", () -> longSession(ctx, reg));
         }
+        phase("title screen after leaving the world", () -> {
+            ctx.waitFor(mc -> mc.currentScreen instanceof VexxTitleScreen);
+            check(true, "leaving a world returns to the VEXX title screen");
+            ctx.waitTicks(30);
+            ctx.takeScreenshot("title_after_world");
+        });
         System.out.println("[VexxGameTest] SUMMARY " + (failures.isEmpty() ? "all checks passed" : failures.size() + " check(s) failed"));
         for (String f : failures) System.out.println("[VexxGameTest] FAILED: " + f);
         if (!failures.isEmpty()) throw new AssertionError(failures.size() + " VexxGameTest check(s) failed: " + failures);
@@ -897,6 +905,51 @@ public class VexxGameTest implements FabricClientGameTest {
     }
 
 
+
+
+    // ---------------------------------------------------------------- title screen
+
+    private void titleScreen(ClientGameTestContext ctx) {
+        ctx.waitFor(mc -> mc.currentScreen instanceof VexxTitleScreen);
+        check(ctx.computeOnClient(mc -> mc.currentScreen instanceof net.minecraft.client.gui.screen.TitleScreen), "the VEXX title screen is a real TitleScreen, so the game's own flow still works");
+        ctx.waitTicks(50);
+        Path plain = ctx.takeScreenshot("title_screen");
+        double f = ctx.computeOnClient(mc -> mc.getWindow().getScaleFactor());
+        float[][] b = ctx.computeOnClient(mc -> ((VexxTitleScreen) mc.currentScreen).menu().buttons);
+        boolean placed = true;
+        for (float[] r : b) placed &= r[2] > 50 && r[3] > 10;
+        check(placed, "the four VEXX buttons are laid out on the real title screen");
+        // Hover the first button: the picture changes (button grows and brightens).
+        ctx.getInput().setCursorPos((b[0][0] + b[0][2] / 2) * f, (b[0][1] + b[0][3] / 2) * f);
+        ctx.waitTicks(15);
+        Path hover = ctx.takeScreenshot("title_hover");
+        check(changed(plain, hover) > 0.002, "hovering a title button animates it (" + String.format("%.2f", changed(plain, hover) * 100) + "% of the picture changed)");
+        // A click on empty space does nothing; a click on Settings opens the real options screen; Escape comes back.
+        ctx.getInput().setCursorPos(20 * f, 20 * f);
+        ctx.waitTicks(3);
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(5);
+        check(ctx.computeOnClient(mc -> mc.currentScreen instanceof VexxTitleScreen), "a click on empty space leaves the title screen alone");
+        ctx.getInput().setCursorPos((b[2][0] + b[2][2] / 2) * f, (b[2][1] + b[2][3] / 2) * f);
+        ctx.waitTicks(3);
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(10);
+        check(ctx.computeOnClient(mc -> mc.currentScreen instanceof net.minecraft.client.gui.screen.option.OptionsScreen), "clicking Settings opens the real Minecraft options screen");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(10);
+        check(ctx.computeOnClient(mc -> mc.currentScreen instanceof VexxTitleScreen), "Escape in the options returns to the VEXX title screen");
+        ctx.getInput().setCursorPos((b[1][0] + b[1][2] / 2) * f, (b[1][1] + b[1][3] / 2) * f);
+        ctx.waitTicks(3);
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(15);
+        boolean mp = ctx.computeOnClient(mc -> mc.currentScreen instanceof net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen || mc.currentScreen instanceof net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen);
+        check(mp, "clicking Multiplayer opens the real multiplayer (or its warning) screen");
+        ctx.takeScreenshot("title_multiplayer");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> { if (!(mc.currentScreen instanceof VexxTitleScreen)) mc.setScreen(new VexxTitleScreen()); });
+        ctx.waitTicks(5);
+    }
 
     // ---------------------------------------------------------------- cosmetics
 

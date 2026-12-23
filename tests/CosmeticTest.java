@@ -34,7 +34,40 @@ public class CosmeticTest {
         @Override public void popClip() { }
     }
 
-    public static void main(String[] args) {
+    static void mainMenu(String logo, String outDir) throws Exception {
+        for (int[] sz : new int[][]{{854, 480}, {1280, 720}, {1920, 1080}, {427, 240}}) {
+            var menu = new dev.vexx.client.gui.MainMenu();
+            Preview2D r = new Preview2D(sz[0], sz[1], logo);
+            for (int f = 0; f < 90; f++) { r.clearFrame(); r.backdrop(); menu.render(r, sz[0], sz[1], -1, -1, 1 / 30f, "VEXX Client 1.0.0  |  Minecraft 1.21.11"); }
+            boolean inside = true, apart = true;
+            for (int i = 0; i < 4; i++) {
+                float[] b = menu.buttons[i];
+                inside &= b[0] >= 0 && b[1] >= 0 && b[0] + b[2] <= sz[0] && b[1] + b[3] <= sz[1];
+                if (i > 0) apart &= b[1] >= menu.buttons[i - 1][1] + menu.buttons[i - 1][3];
+            }
+            check("Main menu " + sz[0] + "x" + sz[1] + ": all four buttons fit on screen without overlapping", inside && apart);
+            var order = new dev.vexx.client.gui.MainMenu.Action[]{dev.vexx.client.gui.MainMenu.Action.SINGLEPLAYER, dev.vexx.client.gui.MainMenu.Action.MULTIPLAYER, dev.vexx.client.gui.MainMenu.Action.SETTINGS, dev.vexx.client.gui.MainMenu.Action.QUIT};
+            boolean hits = true;
+            for (int i = 0; i < 4; i++) hits &= menu.actionAt(menu.buttons[i][0] + menu.buttons[i][2] / 2, menu.buttons[i][1] + menu.buttons[i][3] / 2) == order[i];
+            check("Main menu " + sz[0] + "x" + sz[1] + ": a click on each button gives its own action, and a click outside gives none",
+                    hits && menu.actionAt(1, 1) == dev.vexx.client.gui.MainMenu.Action.NONE);
+            float[] b0 = menu.buttons[0].clone();
+            for (int f = 0; f < 20; f++) { r.clearFrame(); r.backdrop(); menu.render(r, sz[0], sz[1], b0[0] + b0[2] / 2, b0[1] + b0[3] / 2, 1 / 30f, "v"); }
+            if (sz[0] == 854) javax.imageio.ImageIO.write(r.img, "png", new java.io.File(outDir, "main-menu-preview.png"));
+            boolean labelsFit = true;
+            for (var t : r.texts) if (t.s().equals("Singleplayer") || t.s().equals("Multiplayer") || t.s().equals("Settings") || t.s().equals("Quit Game")) labelsFit &= r.textWidth(t.s(), 1f) < b0[2];
+            check("Main menu " + sz[0] + "x" + sz[1] + ": button labels fit inside their buttons", labelsFit);
+        }
+        var m = new dev.vexx.client.gui.MainMenu();
+        m.setEnabled(dev.vexx.client.gui.MainMenu.Action.MULTIPLAYER, false);
+        Preview2D r = new Preview2D(854, 480, logo);
+        m.render(r, 854, 480, 0, 0, 1 / 30f, "v");
+        for (int f = 0; f < 60; f++) m.render(r, 854, 480, 0, 0, 1 / 30f, "v");
+        check("Main menu: a disabled Multiplayer button cannot be clicked", m.actionAt(m.buttons[1][0] + 5, m.buttons[1][1] + 5) == dev.vexx.client.gui.MainMenu.Action.NONE);
+    }
+
+    public static void main(String[] args) throws Exception {
+        mainMenu(args[0], args[1]);
         // ---- aura ----
         ParticleAura aura = new ParticleAura();
         for (String style : new String[]{"Orbit", "Halo", "Helix", "Embers"}) {

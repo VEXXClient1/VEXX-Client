@@ -16,4 +16,4 @@ java -Djava.awt.headless=true -cp "$OUT:$GSON" SkyTest
 java -Djava.awt.headless=true -cp "$OUT:$GSON" GateTest
 java -Djava.awt.headless=true -cp "$OUT:$GSON" HookTest src/main/resources/assets/vexxclient/textures/gui/logo.png "${PREVIEW_DIR:-docs}"
 java -Djava.awt.headless=true -cp "$OUT:$GSON" TimeTest
-java -Djava.awt.headless=true -cp "$OUT:$GSON" CosmeticTest
+java -Djava.awt.headless=true -cp "$OUT:$GSON" CosmeticTest src/main/resources/assets/vexxclient/textures/gui/logo.png "${PREVIEW_DIR:-docs}"

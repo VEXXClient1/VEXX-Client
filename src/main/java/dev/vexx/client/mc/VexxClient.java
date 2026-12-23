@@ -133,6 +133,8 @@ public final class VexxClient implements ClientModInitializer {
     }
 
     private void onTickInner(MinecraftClient mc) {
+        // Swap the plain vanilla title screen for the VEXX one (the VEXX screen extends it, so it is not swapped again).
+        if (mc.currentScreen != null && mc.currentScreen.getClass() == net.minecraft.client.gui.screen.TitleScreen.class) mc.setScreen(new VexxTitleScreen());
         long window = mc.getWindow().getHandle();
 
         boolean open = down(window, ClickGui.OPEN_KEY);
