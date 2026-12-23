@@ -7,7 +7,7 @@ package dev.vexx.client.visual;
 public final class ColourGrade {
     public record Look(int tint, float tintAlpha, float fade, float vignette, float brightness) {}
 
-    public static final String[] PRESETS = {"Warm", "Cool", "Noir", "Vintage", "Midnight", "Custom"};
+    public static final String[] PRESETS = {"Warm", "Cool", "Noir", "Vintage", "Midnight", "Cinematic", "Custom"};
 
     /** Base look of a preset at full strength. intensity, vignette and brightness are 0..1, 0..1 and -1..1. */
     public static Look look(String preset, int custom, float intensity, float vignette, float brightness) {
@@ -18,6 +18,7 @@ public final class ColourGrade {
             case "Noir" -> new Look(0xFF808080, 0.10f * i, 0.65f * i, vignette, brightness);
             case "Vintage" -> new Look(0xFFC8A064, 0.25f * i, 0.30f * i, vignette, brightness);
             case "Midnight" -> new Look(0xFF1C2A66, 0.30f * i, 0.10f * i, vignette, brightness - 0.12f * i);
+            case "Cinematic" -> new Look(0xFF6E7686, 0.10f * i, 0.18f * i, Math.max(vignette, 0.45f * i), brightness);
             default -> new Look(custom, 0.30f * i, 0.0f, vignette, brightness);
         };
     }

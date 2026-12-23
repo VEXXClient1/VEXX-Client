@@ -22,6 +22,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class FogRendererMixin {
     /** Set at the start of each fog update: may the custom horizon be used for this frame's fog? */
     private static boolean vexx$useCustom;
+    /** How much earlier the distance fog starts this frame (Atmosphere's haze), 0 to 0.6. */
+    private static float vexx$haze;
 
     @Inject(method = "applyFog(Lnet/minecraft/client/render/Camera;ILnet/minecraft/client/render/RenderTickCounter;FLnet/minecraft/client/world/ClientWorld;)Lorg/joml/Vector4f;",
             at = @At("HEAD"), require = 0)
@@ -29,6 +31,9 @@ public abstract class FogRendererMixin {
         SkyDirector sky = VexxClient.sky();
         vexx$useCustom = sky != null && sky.active() && VexxClient.isOverworld(world)
                 && vexx$isAir(camera);
+        var reg = VexxClient.registry();
+        vexx$haze = reg != null && reg.atmosphere.isEnabled() && VexxClient.isOverworld(world) && vexx$isAir(camera)
+                ? reg.atmosphere.haze.getFloat() / 100f : 0f;
         if (sky != null) {
             sky.fogBeginCalls++;
             sky.fogUsedCustom = vexx$useCustom;
@@ -49,6 +54,12 @@ public abstract class FogRendererMixin {
         if (!vexx$useCustom || fogColor == null) return fogColor;
         ClientWorld world = net.minecraft.client.MinecraftClient.getInstance().world;
         return world == null ? fogColor : vexx$tint(fogColor, world);
+    }
+
+    /** The third distance in the fog buffer is where render-distance fog begins; starting it earlier softens depth. */
+    @ModifyVariable(method = "applyFog(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V", at = @At("HEAD"), argsOnly = true, ordinal = 2, require = 0)
+    private float vexx$softHaze(float renderDistanceStart) {
+        return vexx$haze <= 0f ? renderDistanceStart : renderDistanceStart * (1f - vexx$haze);
     }
 
     /** Ordinary air. In 1.21.11 the open-air case reports the submersion type NONE (found by running the game); ATMOSPHERIC is accepted too. */

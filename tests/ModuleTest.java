@@ -203,7 +203,7 @@ public class ModuleTest {
 
         // ================= custom skies =================
         {
-            CustomSkies s = new CustomSkies();
+            CustomSkies s = new CustomSkies(); s.preset.set(SkyPreset.AMETHYST_DUSK.name());
             long t0 = 1_000_000_000L; int vanilla = 0xFF78A7FF;
             SkyPreset amethyst = SkyPreset.AMETHYST_DUSK;
             check("skies: first call snaps to the preset (no flash of the wrong colour)", s.zenith(vanilla, 6000, t0) == (amethyst.dayZenith() | 0xFF000000));
@@ -219,9 +219,9 @@ public class ModuleTest {
             check("skies: intensity 50 blends halfway", Math.abs((half >> 16 & 255) - (SkyPreset.VOID.dayZenith() >> 16 & 255) / 2) <= 2);
             s.intensity.set(100.0);
             check("skies: alpha of the vanilla colour is kept", (s.zenith(0x80123456, 6000, t + 64_000_000L) >>> 24) == 0x80);
-            CustomSkies n = new CustomSkies(); n.zenith(vanilla, 18000, t0);
+            CustomSkies n = new CustomSkies(); n.preset.set(SkyPreset.AMETHYST_DUSK.name()); n.zenith(vanilla, 18000, t0);
             check("skies: night uses night colours", n.zenith(vanilla, 18000, t0) == (SkyPreset.AMETHYST_DUSK.nightZenith() | 0xFF000000));
-            CustomSkies jump = new CustomSkies(); jump.zenith(vanilla, 6000, t0);
+            CustomSkies jump = new CustomSkies(); jump.preset.set(SkyPreset.AMETHYST_DUSK.name()); jump.zenith(vanilla, 6000, t0);
             int afterPause = jump.zenith(vanilla, 6000, t0 + 60_000_000_000L);
             check("skies: a long pause (alt-tab) does not break the blend", afterPause == (amethyst.dayZenith() | 0xFF000000));
         }

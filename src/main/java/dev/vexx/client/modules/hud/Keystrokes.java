@@ -9,6 +9,10 @@ import java.util.List;
 
 /** Shows W, A, S, D, space and the mouse buttons, lighting up as you press them. */
 public final class Keystrokes extends HudModule {
+    private final java.util.Map<String, Float> press = new java.util.HashMap<>();
+    private long lastMs;
+    private float ease = 1f;
+
     public Keystrokes() {
         super("keystrokes", "Keystrokes", "Shows the keys and mouse buttons you are pressing.", 1, 62);
     }
@@ -16,11 +20,15 @@ public final class Keystrokes extends HudModule {
     @Override protected List<Line> lines(GameSnapshot g) { return List.of(new Line("Keystrokes", "")); }
 
     private void key(Renderer r, float x, float y, float w, float h, String label, boolean down, float s) {
-        int fill = down ? ColorUtil.mulAlpha(accent.get(), 0.55f) : 0xA00D0D0E;
+        // each key glides between up and down instead of snapping
+        float v = press.getOrDefault(label, 0f);
+        v += ((down ? 1f : 0f) - v) * ease;
+        press.put(label, v);
+        int fill = ColorUtil.lerp(0xB00B0B0D, ColorUtil.withAlpha(accent.get(), 190), v);
         r.fillRoundRect(x, y, w, h, 4 * s, fill);
-        r.strokeRoundRect(x, y, w, h, 4 * s, 1f, ColorUtil.withAlpha(accent.get(), down ? 255 : 120));
+        r.strokeRoundRect(x, y, w, h, 4 * s, 1f, ColorUtil.withAlpha(accent.get(), Math.round(70 + 185 * v)));
         float ts = 0.85f * s;
-        r.drawText(label, x + (w - r.textWidth(label, ts)) / 2f, y + (h - r.lineHeight(ts)) / 2f, down ? 0xFFFFFFFF : 0xFFB8B8C0, ts);
+        r.drawText(label, x + (w - r.textWidth(label, ts)) / 2f, y + (h - r.lineHeight(ts)) / 2f, ColorUtil.lerp(0xFFB8B8C0, 0xFF0B0B0D, v), ts);
     }
 
     @Override public void render(Renderer r, GameSnapshot g, int sw, int sh, boolean editing) {
@@ -29,6 +37,8 @@ public final class Keystrokes extends HudModule {
         float x = posX.getFloat() / 100f * Math.max(0, sw - w), y = posY.getFloat() / 100f * Math.max(0, sh - h);
         setBounds(x, y, w, h);
         Keys keys = g.player().keys();
+        ease = lastMs == 0 || g.nowMs() <= lastMs || g.nowMs() - lastMs > 250 ? 1f : 1f - (float) Math.exp(-28f * Math.max(0, g.nowMs() - lastMs) / 1000f);
+        lastMs = g.nowMs();
         key(r, x + k + gap, y, k, k, "W", keys.forward(), s);
         float y2 = y + k + gap;
         key(r, x, y2, k, k, "A", keys.left(), s);

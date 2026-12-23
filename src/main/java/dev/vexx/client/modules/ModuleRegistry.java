@@ -43,6 +43,8 @@ import dev.vexx.client.modules.visuals.ColourGrading;
 import dev.vexx.client.modules.visuals.Wings;
 import dev.vexx.client.modules.visuals.CustomCape;
 import dev.vexx.client.modules.visuals.Afterimages;
+import dev.vexx.client.modules.visuals.AuraRings;
+import dev.vexx.client.modules.visuals.SkyAtmosphere;
 import dev.vexx.client.modules.visuals.HoleEsp;
 import dev.vexx.client.modules.visuals.TimeChanger;
 import dev.vexx.client.modules.hud.Coordinates;
@@ -71,6 +73,7 @@ public final class ModuleRegistry {
     public final CustomModels customModels = new CustomModels();
     public final Radar radar = new Radar();
     public final CustomCrosshair crosshair = new CustomCrosshair();
+    public final SkyAtmosphere atmosphere = new SkyAtmosphere();
 
     /**
      * What world data the active modules need right now. Called every frame, so it is a plain loop with no
@@ -126,6 +129,8 @@ public final class ModuleRegistry {
         manager.register(new Wings());
         manager.register(new CustomCape());
         manager.register(new Afterimages());
+        manager.register(atmosphere);
+        manager.register(new AuraRings());
         manager.register(timeChanger);
         manager.register(new ObsidianCounter());
         manager.register(new AnchorCounter());

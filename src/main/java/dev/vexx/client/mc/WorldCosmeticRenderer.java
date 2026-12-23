@@ -3,6 +3,9 @@ package dev.vexx.client.mc;
 import dev.vexx.client.core.Module;
 import dev.vexx.client.game.GameSnapshot;
 import dev.vexx.client.modules.ModuleRegistry;
+import dev.vexx.client.modules.visuals.SkyAtmosphere;
+import dev.vexx.client.visual.SoftCosmetic;
+import dev.vexx.client.visual.SoftQuad;
 import dev.vexx.client.visual.WorldCosmetic;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,18 +23,55 @@ public final class WorldCosmeticRenderer {
     public static volatile int facesLastFrame;
 
     private static final List<WorldCosmetic.Face> FACES = new ArrayList<>();
+    private static final List<SoftQuad> SOFT = new ArrayList<>();
+    /** Sky faces and soft cosmetic faces drawn in the last frame. For the in-game tests. */
+    public static volatile int skyFacesLastFrame, softFacesLastFrame;
 
     private WorldCosmeticRenderer() {}
+
+    /** The sky dome follows the camera and sits beyond the loaded terrain, so hills and buildings hide it. */
+    private static void renderSky(MinecraftClient mc, WorldRenderContext context, ModuleRegistry registry) {
+        SkyAtmosphere sky = registry.atmosphere;
+        if (!sky.isEnabled() || !VexxClient.isOverworld(mc.world)) { skyFacesLastFrame = 0; return; }
+        long ticks = registry.timeChanger.apply(mc.world.getTimeOfDay());
+        List<SoftQuad> dome = sky.dome(ticks, System.currentTimeMillis());
+        skyFacesLastFrame = dome.size();
+        double radius = Math.max(128, mc.options.getViewDistance().getValue() * 16 * 2.5);
+        draw(context, dome, 0, 0, 0, radius);
+    }
+
+    private static void draw(WorldRenderContext context, List<SoftQuad> quads, double ox, double oy, double oz, double scale) {
+        Matrix4f matrix = context.matrices().peek().getPositionMatrix();
+        VertexConsumer out = context.consumers().getBuffer(RenderLayers.debugQuads());
+        for (SoftQuad q : quads) {
+            for (int i = 0; i < 4; i++) {
+                double[] v = q.v()[i];
+                out.vertex(matrix, (float) (v[0] * scale - ox), (float) (v[1] * scale - oy), (float) (v[2] * scale - oz)).color(q.argb()[i]);
+            }
+        }
+    }
 
     static void render(WorldRenderContext context, ModuleRegistry registry) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || mc.player == null) return;
         GameSnapshot g = null;
         FACES.clear();
+        SOFT.clear();
+        renderSky(mc, context, registry);
         for (Module m : registry.manager.all()) {
             if (!(m instanceof WorldCosmetic c) || !m.isEnabled()) continue;
             if (g == null) g = McGameView.snapshot(mc, mc.getRenderTickCounter().getTickProgress(false), false, false);
             if (m.isActive(g)) c.emitWorld(g, FACES);
+        }
+        for (Module m : registry.manager.all()) {
+            if (!(m instanceof SoftCosmetic c) || !m.isEnabled()) continue;
+            if (g == null) g = McGameView.snapshot(mc, mc.getRenderTickCounter().getTickProgress(false), false, false);
+            if (m.isActive(g)) c.emitSoft(g, SOFT);
+        }
+        softFacesLastFrame = SOFT.size();
+        if (!SOFT.isEmpty()) {
+            Vec3d eye = context.worldState().cameraRenderState.pos;
+            draw(context, SOFT, eye.x, eye.y, eye.z, 1.0);
         }
         facesLastFrame = FACES.size();
         if (FACES.isEmpty()) return;

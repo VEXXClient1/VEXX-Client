@@ -58,6 +58,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("custom models", () -> customModels(ctx, reg));
             phase("cosmetics: aura, trail, weather, grading", () -> cosmetics(ctx, reg, sp));
             phase("wings, cape, afterimages, ribbon", () -> worldCosmetics(ctx, reg, sp));
+            phase("atmosphere, aura rings, haze", () -> atmosphere(ctx, reg, sp));
             phase("donut smp modules", () -> donut(ctx, reg, sp));
             phase("combat modules", () -> combat(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
@@ -86,7 +87,7 @@ public class VexxGameTest implements FabricClientGameTest {
     // ---------------------------------------------------------------- phases
 
     private void boot(ClientGameTestContext ctx, ModuleRegistry reg) {
-        check(reg.manager.all().size() == 49, "all 49 modules are registered (found " + reg.manager.all().size() + ")");
+        check(reg.manager.all().size() == 51, "all 51 modules are registered (found " + reg.manager.all().size() + ")");
         ctx.runOnClient(mc -> { mc.player.setPitch(-40f); mc.player.setYaw(0f); });
         ctx.waitTicks(20);
         for (String hook : new String[]{HookStatus.SKY, HookStatus.FOV, HookStatus.TIME, HookStatus.CROSSHAIR})
@@ -1151,6 +1152,60 @@ public class VexxGameTest implements FabricClientGameTest {
             ctx.waitTicks(5);
         }
         ctx.runOnClient(mc -> { mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
+        ctx.waitTicks(10);
+    }
+
+    // ---------------------------------------------------------------- atmosphere
+
+    private void atmosphere(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        Module air = reg.manager.get("sky_atmosphere").orElseThrow();
+        Module rings = reg.manager.get("aura_rings").orElseThrow();
+        for (int[] shot : new int[][]{{6000, 0}, {12300, 90}, {18000, 180}}) {
+            sp.getServer().runCommand("time set " + shot[0]);
+            ctx.runOnClient(mc -> { mc.player.setPitch(-25f); mc.player.setYaw(shot[1]); air.setEnabled(false); });
+            ctx.waitTicks(20);
+            Path bare = ctx.takeScreenshot("atmo_off_" + shot[0]);
+            ctx.runOnClient(mc -> { setting(air, "Look", "Natural"); air.setEnabled(true); });
+            ctx.waitTicks(20);
+            Path on = ctx.takeScreenshot("atmo_Natural_" + shot[0]);
+            check(dev.vexx.client.mc.WorldCosmeticRenderer.skyFacesLastFrame > 100, "Atmosphere sends sky faces to the game at " + shot[0]);
+            check(changed(bare, on) > 0.05, "Atmosphere visibly changes the sky at " + shot[0] + " (" + String.format("%.1f", changed(bare, on) * 100) + "%)");
+        }
+        for (String look : new String[]{"Aurora", "Nebula", "Overcast"}) {
+            ctx.runOnClient(mc -> setting(air, "Look", look));
+            ctx.waitTicks(10);
+            ctx.takeScreenshot("atmo_" + look);
+        }
+        // the ground must hide the dome: looking down, the picture is the same with it on or off
+        sp.getServer().runCommand("time set 6000");
+        ctx.runOnClient(mc -> { setting(air, "Look", "Natural"); setting(air, "Distance haze", 0); mc.player.setPitch(70f); });
+        ctx.waitTicks(20);
+        Path groundOn = ctx.takeScreenshot("atmo_ground_on");
+        ctx.runOnClient(mc -> air.setEnabled(false));
+        ctx.waitTicks(10);
+        Path groundOff = ctx.takeScreenshot("atmo_ground_off");
+        check(changed(groundOff, groundOn) < 0.05, "the sky layers stay behind the ground (" + String.format("%.1f", changed(groundOff, groundOn) * 100) + "% differs)");
+        ctx.runOnClient(mc -> mc.player.setPitch(-3f));
+        ctx.waitTicks(10);
+        Path clear = ctx.takeScreenshot("haze_off");
+        ctx.runOnClient(mc -> { setting(air, "Distance haze", 60); setting(air, "Clouds", false); setting(air, "Sun and moon glow", 0); setting(air, "Stars", false); air.setEnabled(true); });
+        ctx.waitTicks(20);
+        Path hazy = ctx.takeScreenshot("haze_on");
+        check(changed(clear, hazy) > 0.01, "Distance haze changes the far terrain (" + String.format("%.1f", changed(clear, hazy) * 100) + "%)");
+        ctx.runOnClient(mc -> {
+            setting(air, "Distance haze", 25); setting(air, "Clouds", true); setting(air, "Sun and moon glow", 70); setting(air, "Stars", true); air.setEnabled(false);
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); mc.player.setPitch(30f); mc.player.setYaw(0f);
+        });
+        ctx.waitTicks(15);
+        Path plain = ctx.takeScreenshot("rings_off");
+        for (String style : new String[]{"Ground", "Orbit", "Pulse"}) {
+            ctx.runOnClient(mc -> { setting(rings, "Style", style); rings.setEnabled(true); });
+            ctx.waitTicks(10);
+            Path shot = ctx.takeScreenshot("rings_" + style);
+            check(dev.vexx.client.mc.WorldCosmeticRenderer.softFacesLastFrame > 40 && changed(plain, shot) > 0.002,
+                    "Aura Rings (" + style + ") are visible (" + String.format("%.1f", changed(plain, shot) * 100) + "%)");
+        }
+        ctx.runOnClient(mc -> { rings.setEnabled(false); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
         ctx.waitTicks(10);
     }
 

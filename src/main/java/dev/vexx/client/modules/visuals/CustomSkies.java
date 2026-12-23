@@ -24,7 +24,7 @@ import java.util.List;
 @SuppressWarnings("this-escape")
 public final class CustomSkies extends Module implements Previewable, HookDependent {
     public final Setting.Mode preset = add(new Setting.Mode("Preset", "Which sky to use. Right-click the module to browse them with pictures.",
-            SkyPreset.AMETHYST_DUSK.name(), SkyPreset.names()));
+            SkyPreset.SUNSET.name(), SkyPreset.names()));
     public final Setting.Num intensity = add(new Setting.Num("Intensity", "How much of the custom sky to blend in, in percent.", 100, 0, 100, 1));
     public final Setting.Num transition = add(new Setting.Num("Transition speed", "How fast colours change when you switch preset.", 3, 0.5, 10, 0.5));
     public final Setting.Num animSpeed = add(new Setting.Num("Animation speed", "How fast the scene presets drift and move.", 1, 0.2, 3, 0.1));

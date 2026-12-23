@@ -25,6 +25,8 @@ public abstract class HudModule extends Module {
 
     protected boolean showLogo;
     private float bx, by, bw, bh;
+    private float appear = 0.35f;
+    private long lastDrawMs;
 
     protected HudModule(String id, String name, String description, double defaultX, double defaultY, Category... alsoListedIn) {
         this(id, name, description, Restriction.NONE, defaultX, defaultY, alsoListedIn);
@@ -68,7 +70,8 @@ public abstract class HudModule extends Module {
         }
         float s = effectiveScale(screenW);
         float lh = r.lineHeight(0.9f * s), pad = 6f * s;
-        float logo = showLogo ? 16f * s + 4f * s : 0f;
+        boolean icon = !showLogo && HudIcons.has(id);
+        float logo = showLogo ? 16f * s + 4f * s : icon ? 9f * s + 5f * s : 0f;
         float textW = 0;
         for (Line l : lines) {
             float w = r.textWidth(l.label(), 0.9f * s) + (l.value().isEmpty() ? 0 : r.textWidth(" ", 0.9f * s) * 1.5f + r.textWidth(l.value(), 0.9f * s));
@@ -79,19 +82,31 @@ public abstract class HudModule extends Module {
         bx = posX.getFloat() / 100f * Math.max(0, screenW - bw);
         by = posY.getFloat() / 100f * Math.max(0, screenH - bh);
 
+        // fade and slide in when the element (re)appears, at the same speed at any frame rate
+        long now = game.nowMs();
+        if (lastDrawMs == 0 || now - lastDrawMs > 250) appear = 0.35f;
+        else appear += (1f - appear) * (1f - (float) Math.exp(-12f * Math.max(0, now - lastDrawMs) / 1000f));
+        lastDrawMs = now;
+        float a = editing ? 1f : appear;
+        float slide = (1f - a) * 6f * s * (posX.getFloat() < 50f ? -1f : 1f);
+        float dx = bx + slide;
+
         if (background.get()) {
-            r.fillRoundRect(bx, by, bw, bh, 5 * s, 0xC00D0D11);
-            r.strokeRoundRect(bx, by, bw, bh, 5 * s, 1f, ColorUtil.withAlpha(accent.get(), 170));
+            r.fillRoundRect(dx + s, by + 1.5f * s, bw, bh, 5 * s, ColorUtil.mulAlpha(0x50000000, a)); // soft shadow
+            r.fillRoundRect(dx, by, bw, bh, 5 * s, ColorUtil.mulAlpha(0xC80B0B0D, a));
+            r.strokeRoundRect(dx, by, bw, bh, 5 * s, 1f, ColorUtil.mulAlpha(ColorUtil.withAlpha(accent.get(), 70), a));
+            r.fillRoundRect(dx + 2f * s, by + 4f * s, 1.5f * s, bh - 8f * s, s, ColorUtil.mulAlpha(ColorUtil.withAlpha(accent.get(), 210), a));
         }
-        if (showLogo) r.drawImage("mark", bx + pad, by + (bh - 16f * s) / 2f, 16f * s, 16f * s, 1f);
+        if (showLogo) r.drawImage("mark", dx + pad, by + (bh - 16f * s) / 2f, 16f * s, 16f * s, a);
+        if (icon) HudIcons.draw(r, id, dx + pad, by + (bh - 9f * s) / 2f, 9f * s, ColorUtil.mulAlpha(ColorUtil.withAlpha(accent.get(), 220), a));
         float y = by + pad;
         for (Line l : lines) {
-            float x = bx + pad + logo;
+            float x = dx + pad + logo;
             if (l.value().isEmpty()) {
-                r.drawText(l.label(), x, y, 0xFFEDEBF5, 0.9f * s);
+                r.drawText(l.label(), x, y, ColorUtil.mulAlpha(0xFFEDEDEF, a), 0.9f * s);
             } else {
-                r.drawText(l.label(), x, y, 0xFF8E8A9C, 0.9f * s);
-                r.drawText(l.value(), x + r.textWidth(l.label(), 0.9f * s) + r.textWidth(" ", 0.9f * s) * 1.5f, y, accent.get(), 0.9f * s);
+                r.drawText(l.label(), x, y, ColorUtil.mulAlpha(0xFF8C8C94, a), 0.9f * s);
+                r.drawText(l.value(), x + r.textWidth(l.label(), 0.9f * s) + r.textWidth(" ", 0.9f * s) * 1.5f, y, ColorUtil.mulAlpha(accent.get(), a), 0.9f * s);
             }
             y += lh + 2f * s;
         }
