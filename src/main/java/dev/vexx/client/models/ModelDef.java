@@ -39,6 +39,9 @@ public final class ModelDef {
         public final int color;
         public final Limb limb;
         public final List<Decal> decals = new ArrayList<>();
+        /** Wing parts: side -1 or +1 (0 = not a wing), fan angle in degrees, and the root the part rotates about (model pixels). */
+        public int wing;
+        public double roll, px, py;
 
         Part(String name, double cx, double cy, double cz, double w, double h, double d, int color, Limb limb) {
             this.name = name;
@@ -97,6 +100,17 @@ public final class ModelDef {
 
         public Part limb(String n, Limb l, double cx, double cy, double cz, double w, double h, double d, int color) {
             Part p = new Part(n, cx, cy, cz, w, h, d, color, l);
+            parts.add(p);
+            return p;
+        }
+
+        /** A wing feather: a box whose inner end sits at the root and which fans out at rollDeg; the wing flaps about the root. side is +1 (model left, +X) or -1. */
+        public Part feather(String n, int side, double rootX, double rootY, double rootZ, double length, double thick, double depth, double rollDeg, int color) {
+            Part p = new Part(n, rootX + side * length / 2, rootY, rootZ, length, thick, depth, color, Limb.NONE);
+            p.wing = side;
+            p.roll = rollDeg;
+            p.px = rootX;
+            p.py = rootY;
             parts.add(p);
             return p;
         }

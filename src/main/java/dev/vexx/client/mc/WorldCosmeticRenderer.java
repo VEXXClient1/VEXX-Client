@@ -1,0 +1,48 @@
+package dev.vexx.client.mc;
+
+import dev.vexx.client.core.Module;
+import dev.vexx.client.game.GameSnapshot;
+import dev.vexx.client.modules.ModuleRegistry;
+import dev.vexx.client.visual.WorldCosmetic;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayers;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
+
+/** Draws the world cosmetics (wings, cape, afterimages, ribbon trail) with depth testing. */
+public final class WorldCosmeticRenderer {
+    /** Faces handed to the game since start, and in the last frame. For the in-game tests. */
+    public static volatile long facesTotal;
+    public static volatile int facesLastFrame;
+
+    private static final List<WorldCosmetic.Face> FACES = new ArrayList<>();
+
+    private WorldCosmeticRenderer() {}
+
+    static void render(WorldRenderContext context, ModuleRegistry registry) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.world == null || mc.player == null) return;
+        GameSnapshot g = null;
+        FACES.clear();
+        for (Module m : registry.manager.all()) {
+            if (!(m instanceof WorldCosmetic c) || !m.isEnabled()) continue;
+            if (g == null) g = McGameView.snapshot(mc, mc.getRenderTickCounter().getTickProgress(false), false, false);
+            if (m.isActive(g)) c.emitWorld(g, FACES);
+        }
+        facesLastFrame = FACES.size();
+        if (FACES.isEmpty()) return;
+        facesTotal += FACES.size();
+        Vec3d cam = context.worldState().cameraRenderState.pos;
+        Matrix4f matrix = context.matrices().peek().getPositionMatrix();
+        VertexConsumer out = context.consumers().getBuffer(RenderLayers.debugQuads());
+        for (WorldCosmetic.Face f : FACES) {
+            for (double[] v : f.v()) {
+                out.vertex(matrix, (float) (v[0] - cam.x), (float) (v[1] - cam.y), (float) (v[2] - cam.z)).color(f.argb());
+            }
+        }
+    }
+}

@@ -64,6 +64,7 @@ public final class VexxClient implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
         HudRenderCallback.EVENT.register(this::onHud);
+        net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_TRANSLUCENT.register(c -> WorldCosmeticRenderer.render(c, registry));
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> saveConfig());
         LOG.log(System.Logger.Level.INFO, "VEXX Client " + Watermark.VERSION + " loaded with " + registry.manager.all().size() + " modules");
     }

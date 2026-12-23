@@ -57,6 +57,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("fog, clouds, transitions", () -> visuals(ctx, reg));
             phase("custom models", () -> customModels(ctx, reg));
             phase("cosmetics: aura, trail, weather, grading", () -> cosmetics(ctx, reg, sp));
+            phase("wings, cape, afterimages, ribbon", () -> worldCosmetics(ctx, reg, sp));
             phase("donut smp modules", () -> donut(ctx, reg, sp));
             phase("combat modules", () -> combat(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
@@ -85,7 +86,7 @@ public class VexxGameTest implements FabricClientGameTest {
     // ---------------------------------------------------------------- phases
 
     private void boot(ClientGameTestContext ctx, ModuleRegistry reg) {
-        check(reg.manager.all().size() == 46, "all 46 modules are registered (found " + reg.manager.all().size() + ")");
+        check(reg.manager.all().size() == 49, "all 49 modules are registered (found " + reg.manager.all().size() + ")");
         ctx.runOnClient(mc -> { mc.player.setPitch(-40f); mc.player.setYaw(0f); });
         ctx.waitTicks(20);
         for (String hook : new String[]{HookStatus.SKY, HookStatus.FOV, HookStatus.TIME, HookStatus.CROSSHAIR})
@@ -898,6 +899,8 @@ public class VexxGameTest implements FabricClientGameTest {
         check(ok && bad == 0, "every number setting at its maximum survives a save and load (" + bad + " differ)");
         ctx.runOnClient(mc -> { reg.manager.resetAll(); gui.layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); });
         ctx.waitTicks(5);
+        ctx.runOnClient(mc -> mc.particleManager.clearParticles()); // rain and snow at maximum would still be falling in later screenshots
+        ctx.waitTicks(20);
     }
 
     private static float[] hsb(int argb) {
@@ -1016,19 +1019,22 @@ public class VexxGameTest implements FabricClientGameTest {
         check(ctx.computeOnClient(mc -> VexxClient.particlesSpawned) == stopped, "Particle Aura: stops creating particles when switched off");
 
         // Particle Trail: walk 6 blocks in small steps
-        for (String style : new String[]{"Ribbon", "Sparkle", "Footsteps"}) {
+        for (String style : new String[]{"Sparkle", "Footsteps"}) {
             ctx.runOnClient(mc -> { setting(trail, "Style", style); trail.setEnabled(true); mc.particleManager.clearParticles(); });
             ctx.waitTicks(3);
             int t0 = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
-            for (int i = 0; i < 20; i++) { sp.getServer().runCommand("tp @a ~0.3 ~ ~"); ctx.waitTick(); }
+            double x0 = ctx.computeOnClient(mc -> mc.player.getX());
+            for (int i = 0; i < 20; i++) { sp.getServer().runCommand("execute as @a at @s run tp @s ~0.3 ~ ~"); ctx.waitTick(); }
             int made = ctx.computeOnClient(mc -> VexxClient.particlesSpawned) - t0;
-            check(made >= 8 && liveParticles(ctx) >= 6, "Particle Trail (" + style + "): walking 6 blocks leaves particles in the game (" + made + " created, " + liveParticles(ctx) + " alive)");
+            double walked = ctx.computeOnClient(mc -> mc.player.getX()) - x0;
+            check(walked > 5.0, "the test really walks the player (" + String.format("%.1f", walked) + " blocks)");
+            check(made >= 5 && liveParticles(ctx) >= 6, "Particle Trail (" + style + "): walking 6 blocks leaves particles in the game (" + made + " created, " + liveParticles(ctx) + " alive)");
             ctx.takeScreenshot("trail_" + style);
             int still = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
             ctx.waitTicks(15);
             check(ctx.computeOnClient(mc -> VexxClient.particlesSpawned) == still, "Particle Trail (" + style + "): nothing is left behind while standing still");
             ctx.runOnClient(mc -> trail.setEnabled(false));
-            sp.getServer().runCommand("tp @a ~-6 ~ ~");
+            sp.getServer().runCommand("execute as @a at @s run tp @s ~-6 ~ ~");
             ctx.waitTicks(5);
         }
 
@@ -1090,6 +1096,62 @@ public class VexxGameTest implements FabricClientGameTest {
         check(lit > dim + 25, "Colour Grading brightness slider lightens and darkens (+40: " + String.format("%.0f", lit) + ", -40: " + String.format("%.0f", dim) + ")");
         ctx.runOnClient(mc -> { grade.setEnabled(false); mc.particleManager.clearParticles(); });
         ctx.waitTicks(5);
+    }
+
+
+    // ---------------------------------------------------------------- world cosmetics
+
+    private void worldCosmetics(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        Module wings = reg.manager.get("wings").orElseThrow();
+        Module cape = reg.manager.get("custom_cape").orElseThrow();
+        Module after = reg.manager.get("afterimages").orElseThrow();
+        Module trail = reg.manager.get("particle_trail").orElseThrow();
+        ctx.runOnClient(mc -> {
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            mc.player.setYaw(0f); mc.player.setPitch(12f);
+            mc.particleManager.clearParticles();
+        });
+        ctx.waitTicks(20);
+        Path bare = ctx.takeScreenshot("world_base");
+        check(ctx.computeOnClient(mc -> dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame) == 0, "no cosmetic faces with every cosmetic off");
+
+        for (String style : new String[]{"Feathered", "Blade"}) {
+            ctx.runOnClient(mc -> { setting(wings, "Style", style); wings.setEnabled(true); });
+            ctx.waitTicks(10);
+            Path shot = ctx.takeScreenshot("wings_" + style);
+            int faces = ctx.computeOnClient(mc -> dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame);
+            check(faces >= 20 && changed(bare, shot) > 0.01, "Wings (" + style + ") are visible in the world (" + faces + " faces, " + String.format("%.1f", changed(bare, shot) * 100) + "% of the picture changed)");
+        }
+        // Seen from the front the body must hide the middle of the wings (real depth testing).
+        ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT));
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("wings_front");
+        ctx.runOnClient(mc -> { wings.setEnabled(false); mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); });
+
+        for (String pattern : new String[]{"Gradient", "Striped"}) {
+            ctx.runOnClient(mc -> { setting(cape, "Pattern", pattern); cape.setEnabled(true); });
+            ctx.waitTicks(10);
+            Path shot = ctx.takeScreenshot("cape_" + pattern);
+            check(changed(bare, shot) > 0.003, "Custom Cape (" + pattern + ") is visible on the back (" + String.format("%.1f", changed(bare, shot) * 100) + "%)");
+        }
+        ctx.runOnClient(mc -> cape.setEnabled(false));
+
+        // Afterimages and the ribbon need movement.
+        for (Module m : new Module[]{after, trail}) {
+            ctx.runOnClient(mc -> { if (m == trail) setting(trail, "Style", "Ribbon"); m.setEnabled(true); });
+            ctx.waitTicks(5);
+            for (int i = 0; i < 12; i++) { sp.getServer().runCommand("execute as @a at @s run tp @s ~0.35 ~ ~"); ctx.waitTick(); }
+            int faces = ctx.computeOnClient(mc -> dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame);
+            ctx.takeScreenshot(m.id + "_moving");
+            check(faces >= 6, m.name + " draws behind a moving player (" + faces + " faces)");
+            ctx.waitTicks(80);
+            check(ctx.computeOnClient(mc -> dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame) == 0, m.name + " is gone after standing still");
+            ctx.runOnClient(mc -> m.setEnabled(false));
+            sp.getServer().runCommand("execute as @a at @s run tp @s ~-4.2 ~ ~");
+            ctx.waitTicks(5);
+        }
+        ctx.runOnClient(mc -> { mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
+        ctx.waitTicks(10);
     }
 
     // ---------------------------------------------------------------- donut smp

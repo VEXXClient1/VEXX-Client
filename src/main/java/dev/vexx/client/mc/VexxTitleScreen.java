@@ -33,7 +33,7 @@ public final class VexxTitleScreen extends TitleScreen {
         lastNanos = now;
         menu.setEnabled(MainMenu.Action.MULTIPLAYER, client.isMultiplayerEnabled());
         menu.render(new McRenderer(context), width, height, pointerX(), pointerY(), dt,
-                "VEXX Client 1.0.0  |  Minecraft " + client.getGameVersion());
+                "VEXX Client 1.0.0  |  Minecraft " + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"));
     }
 
     private void perform(MainMenu.Action a) {

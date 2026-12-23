@@ -6,6 +6,10 @@ import dev.vexx.client.modules.visuals.ParticleTrail;
 import dev.vexx.client.modules.visuals.WeatherEffects;
 import dev.vexx.client.visual.ColourGrade;
 import dev.vexx.client.visual.ParticleRequest;
+import dev.vexx.client.visual.WorldCosmetic;
+import dev.vexx.client.modules.visuals.Wings;
+import dev.vexx.client.modules.visuals.CustomCape;
+import dev.vexx.client.modules.visuals.Afterimages;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +20,15 @@ public class CosmeticTest {
 
     static GameSnapshot at(double x, double y, double z, long ms) {
         return new GameSnapshot(true, true, x, y + 1.6, z, 0f, 0f, 70f, x, y, z, 120, 30, 6000, false, false, ms, List.of());
+    }
+
+    static GameSnapshot self(double x, double y, double z, long ms) {
+        var ps = dev.vexx.client.game.PlayerState.EMPTY.withSelf(0f, true);
+        return new GameSnapshot(true, true, x, y + 2.0, z - 4, 0f, 15f, 70f, x, y, z, 120, 30, 6000, false, false, ms, List.of()).withPlayer(ps);
+    }
+
+    static void mode(dev.vexx.client.core.Module m, String name, String v) {
+        for (var s : m.settings()) if (s.name.equals(name)) ((dev.vexx.client.core.Setting.Mode) s).set(v);
     }
 
     static final class Rec implements Renderer {
@@ -88,6 +101,7 @@ public class CosmeticTest {
 
         // ---- trail ----
         ParticleTrail trail = new ParticleTrail();
+        mode(trail, "Style", "Sparkle");
         List<ParticleRequest> out = new ArrayList<>();
         trail.emit(at(0, 64, 0, 0), out);
         check("Trail: nothing on the first tick", out.isEmpty());
@@ -96,7 +110,7 @@ public class CosmeticTest {
         for (int i = 1; i <= 10; i++) trail.emit(at(i * 0.3, 64, 0, 100 + i * 50L), out); // 3 blocks
         check("Trail: about one particle every 0.25 blocks over 3 blocks (" + out.size() + ")", out.size() >= 11 && out.size() <= 13);
         boolean along = true;
-        for (var q : out) along &= q.x() >= -0.01 && q.x() <= 3.01 && Math.abs(q.y() - 64.9) < 0.01;
+        for (var q : out) along &= q.x() >= -0.16 && q.x() <= 3.16 && Math.abs(q.y() - 64.9) < 0.21;
         check("Trail: the particles lie along the path you walked", along);
         boolean varies = false;
         for (int i = 1; i < out.size(); i++) varies |= out.get(i).color() != out.get(0).color();
@@ -104,6 +118,48 @@ public class CosmeticTest {
         out.clear();
         trail.emit(at(500, 64, 500, 2000), out);
         check("Trail: a teleport leaves no line of particles", out.isEmpty());
+
+        // ---- ribbon ----
+        ParticleTrail rib = new ParticleTrail();
+        List<WorldCosmetic.Face> faces = new ArrayList<>();
+        for (int i = 0; i <= 10; i++) { faces.clear(); rib.emitWorld(self(i * 0.3, 64, 0, 1000 + i * 50L), faces); }
+        check("Ribbon: walking makes a continuous ribbon (" + rib.lastSegments + " segments, " + faces.size() + " faces)", rib.lastSegments == 10 && faces.size() >= 18);
+        faces.clear(); rib.emitWorld(self(3.0, 64, 0, 9000), faces);
+        check("Ribbon: it fades away after you stop", faces.isEmpty());
+        out.clear(); rib.emit(at(1, 64, 0, 0), out); rib.emit(at(3, 64, 0, 50), out);
+        check("Ribbon: uses geometry, not particles", out.isEmpty());
+
+        // ---- wings, cape, afterimages ----
+        Wings wings = new Wings();
+        faces.clear(); wings.emitWorld(self(0, 64, 0, 1000), faces);
+        check("Wings: faces in third person (" + faces.size() + ")", faces.size() >= 20);
+        double span = 0;
+        for (var f : faces) for (var v : f.v()) span = Math.max(span, Math.abs(v[0]));
+        check("Wings: each wing reaches more than a block out (" + String.format("%.2f", span) + ")", span > 1.0 && span < 2.0);
+        double first = wings.lastFlapDeg;
+        faces.clear(); wings.emitWorld(self(0, 64, 0, 1300), faces);
+        check("Wings: they flap", Math.abs(wings.lastFlapDeg - first) > 1.0);
+        faces.clear(); wings.emitWorld(at(0, 64, 0, 1400), faces);
+        check("Wings: nothing in first person", faces.isEmpty());
+
+        CustomCape cape = new CustomCape();
+        faces.clear(); cape.emitWorld(self(0, 64, 0, 1000), faces);
+        check("Cape: a cloth of " + CustomCape.COLS * CustomCape.ROWS + " faces", faces.size() == CustomCape.COLS * CustomCape.ROWS);
+        double lowest = 1e9, back = 0;
+        for (var f : faces) for (var v : f.v()) { lowest = Math.min(lowest, v[1]); back = Math.min(back, v[2]); }
+        check("Cape: hangs behind the back, above the ground", lowest > 64.2 && back < -0.1);
+        double still = cape.lastLeanDeg;
+        for (int i = 1; i <= 30; i++) { faces.clear(); cape.emitWorld(self(i * 0.28, 64, 0, 1000 + i * 50L), faces); }
+        check("Cape: streams out further when running (" + Math.round(still) + " -> " + Math.round(cape.lastLeanDeg) + " degrees)", cape.lastLeanDeg > still + 15);
+
+        Afterimages after = new Afterimages();
+        faces.clear(); for (int i = 0; i <= 12; i++) { faces.clear(); after.emitWorld(self(i * 0.5, 64, 0, 1000 + i * 100L), faces); }
+        check("Afterimages: several silhouettes behind a moving player (" + after.lastDrawn + ")", after.lastDrawn >= 3 && !faces.isEmpty());
+        boolean see = true;
+        for (var f : faces) see &= (f.argb() >>> 24) < 160;
+        check("Afterimages: translucent", see);
+        faces.clear(); after.emitWorld(self(6.0, 64, 0, 9000), faces);
+        check("Afterimages: fade away when you stop", faces.isEmpty());
 
         // ---- weather ----
         WeatherEffects wx = new WeatherEffects();

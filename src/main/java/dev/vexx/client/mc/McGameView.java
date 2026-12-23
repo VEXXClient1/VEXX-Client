@@ -85,7 +85,8 @@ public final class McGameView {
                 eye.x, eye.y, eye.z, player.getYaw(tickDelta), player.getPitch(tickDelta), mc.options.getFov().getValue(),
                 feet.x, feet.y, feet.z, mc.getCurrentFps(), ping, mc.world.getTimeOfDay(),
                 leftDown, rightDown, now, targets)
-                .withPlayer(playerState(mc, player, targets));
+                .withPlayer(playerState(mc, player, targets).withSelf(
+                        net.minecraft.util.math.MathHelper.lerpAngleDegrees(tickDelta, player.lastBodyYaw, player.bodyYaw), !mc.options.getPerspective().isFirstPerson()));
     }
 
     // Storage blocks barely change, so they are rescanned twice a second instead of every frame.
