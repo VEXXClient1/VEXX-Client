@@ -63,6 +63,13 @@ jobs:
             unzip -p "$J" vexxclient.mixins.json
             echo '```'
           } >> $GITHUB_STEP_SUMMARY
+      - name: Check the emote hook survived remapping
+        run: |
+          J=$(ls build/libs/*.jar | grep -v -- '-sources' | head -1)
+          mkdir -p /tmp/jarx && unzip -oq "$J" -d /tmp/jarx
+          OUT=$( { javap -v -p /tmp/jarx/dev/vexx/client/mixin/PlayerEntityModelMixin.class; cat /tmp/jarx/*refmap*.json 2>/dev/null | grep -A6 'PlayerEntityModelMixin'; } | grep -E 'method_[0-9]+|setAngles' || true )
+          echo "$OUT"
+          echo "$OUT" | grep -Eq 'method_[0-9]+' || { echo "setAngles was not remapped: emotes would not work in the real game"; exit 1; }
       - name: Summary (errors first, so they can be read on a phone)
         if: always()
         run: |

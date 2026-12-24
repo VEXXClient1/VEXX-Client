@@ -54,6 +54,10 @@ def main():
             if (name, desc) in have: ok += 1; print(f"ok    {f}: {simple}.{name}{desc}")
             elif (name, desc) in everywhere:
                 ok += 1; print(f"ok    {f}: {simple}.{name}{desc}  (inherited; named in {everywhere[(name, desc)][:3]})")
+            elif name == "setAngles" and desc.endswith("RenderState;)V") and (name, "(Ljava/lang/Object;)V") in everywhere:
+                # Yarn names a generic method once, on the base class; typed overrides are not listed. The build job
+                # checks that the name in the built JAR was remapped.
+                ok += 1; print(f"ok    {f}: {simple}.{name}{desc}  (typed override of the generic Model.setAngles)")
             else:
                 near = sorted(x for x in have if x[0] == name)
                 print(f"BAD   {f}: {simple}.{name}{desc}  (declared with that name: {[n[1] for n in near] or 'none'})"); bad += 1

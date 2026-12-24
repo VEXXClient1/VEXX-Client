@@ -632,6 +632,8 @@ public final class ClickGui {
         boolean live = gallery != null;
         int firstHit = hits.size();
         if (ga < 0.995f) r = new Fade(r, ga);
+        // the rows behind the gallery must not keep showing their tooltips over it
+        if (live) tooltip = null;
         List<Previewable.Item> items = g.previewItems();
         r.fillRoundRect(ox, oy, curW, curH, layout.get().equals(COLUMNS) ? 0 : 10, 0xC0000000);
         addHit(ox, oy, curW, curH, (mx, my) -> gallery = null, null); // clicking outside the card closes it

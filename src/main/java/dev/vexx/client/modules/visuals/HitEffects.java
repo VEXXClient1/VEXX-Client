@@ -173,8 +173,7 @@ public final class HitEffects extends Module implements SoftCosmetic, Overlay, P
     public void drawPreview(Renderer r, Previewable.Item item, float x, float y, float w, float h, float seconds) {
         r.fillGradientV(x, y, w, h, 0xFF17181C, 0xFF08080A);
         float s = Math.min(w, h) * 0.42f, cx = x + w / 2f, cy = y + h / 2f;
-        float k = (seconds % 1.1f) / 0.8f;
-        if (k > 1f) return;
+        float k = 0.1f + 0.65f * ((seconds % 1.1f) / 1.1f); // loops through the bright part, never blank
         r.pushClip(x, y, w, h);
         for (double[][] f : shape(item.id(), k, 3)) {
             double a = 0;

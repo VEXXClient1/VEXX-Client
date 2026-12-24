@@ -1322,7 +1322,9 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> {
             mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT); mc.player.setYaw(0f); mc.player.setPitch(20f);
         });
-        ctx.waitTicks(30);
+        ctx.waitTicks(60);
+        ctx.runOnClient(mc -> mc.particleManager.clearParticles()); // leftovers from the fights would count as change
+        ctx.waitTicks(5);
         Path a = ctx.takeScreenshot("emote_none");
         ctx.waitTicks(10);
         double noise = changed(a, ctx.takeScreenshot("emote_none_again"));
@@ -1377,6 +1379,11 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.getInput().scroll(0, -4);
         ctx.waitTicks(3);
         ctx.takeScreenshot("menu_scrolling");
+        // leave the menu as it was found: scrolled back and the module folded up again
+        ctx.getInput().scroll(0, 40);
+        ctx.waitTicks(15);
+        clickAt(ctx, g[0] - 40, g[1], GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(15);
         ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         ctx.waitTicks(10);
         ctx.runOnClient(mc -> mc.setScreen(null));
