@@ -55,6 +55,9 @@ public final class ClickGui {
     private float colW, colTop, colBottom;
     private Module colOpen;
     private Previewable gallery;
+    /** The gallery just closed, still drawn while it fades out. */
+    private Previewable leaving;
+    private final Smooth galleryAnim = new Smooth(0f);
     private float galleryScroll, galleryMax;
     private boolean open;
     private final Smooth openAnim = new Smooth(0f);
@@ -120,6 +123,7 @@ public final class ClickGui {
             drag = null;
             expanded = null;
             gallery = null;
+            leaving = null;
         }
     }
 
@@ -343,6 +347,7 @@ public final class ClickGui {
             y += MOD_ROW_H + MOD_GAP;
         }
         popClip(r);
+        scrollbar(r, "mid", x + w - 4, vy + 2, vh - 4, midScrollVis, midMax, Math.abs(midScroll - midScrollVis) > 0.3f || hov(x, vy, w, vh));
     }
 
     private void drawSettings(Renderer r, float by, float ch) {
@@ -387,6 +392,7 @@ public final class ClickGui {
         rightMax = Math.max(0, (y - start) + 20 - (ch - 4));
         rightScroll = Math.max(0, Math.min(rightScroll, rightMax));
         popClip(r);
+        scrollbar(r, "right", x + w - 4, by + 6, ch - 12, rightScrollVis, rightMax, Math.abs(rightScroll - rightScrollVis) > 0.3f || hov(x, by, w, ch));
     }
 
 
@@ -516,9 +522,13 @@ public final class ClickGui {
                 boolean open = et > 0.002f;
                 boolean hv = hov(x, y, colW, 19);
                 float t = anim(m, "on", m.isEnabled() ? 1f : 0f, Motion.HOVER);
-                if (hv) r.fillRoundRect(x - 2, y, colW + 4, 19, 5, ColorUtil.mulAlpha(theme.hover(), 0.8f * fadeMul));
+                float ht = anim(m, "hover", hv || isOpen ? 1f : 0f, Motion.HOVER);
+                if (ht > 0.01f) {
+                    r.fillRoundRect(x - 2, y, colW + 4, 19, 5, ColorUtil.mulAlpha(theme.hover(), 0.8f * ht * fadeMul));
+                    r.fillRoundRect(x - 2, y + 9.5f - 6f * ht, 1.5f, 12f * ht, 0.75f, ColorUtil.mulAlpha(theme.accent(), ht * fadeMul));
+                }
                 int nameCol = ColorUtil.mulAlpha(ColorUtil.lerp(theme.textDim(), theme.text(), t), fadeMul);
-                r.drawText(fit(r, m.name, colW - 44, 0.8f), x + 4, y + (19 - r.lineHeight(0.8f)) / 2f, nameCol, 0.8f);
+                r.drawText(fit(r, m.name, colW - 44, 0.8f), x + 4 + 2f * ht, y + (19 - r.lineHeight(0.8f)) / 2f, nameCol, 0.8f);
                 float swx = x + colW - 30;
                 drawSwitch(r, swx, y + 2.5f, t);
                 float[] sp = switchPos.computeIfAbsent(m, k -> new float[2]);
@@ -538,7 +548,8 @@ public final class ClickGui {
                     r.fillRoundRect(x, y, colW, h, 6, theme.panelAlt());
                     r.strokeRoundRect(x, y, colW, h, 6, 1f, theme.outline());
                     int hs2 = hits.size();
-                    moduleSettings(r, m, ix, y + 6, iw);
+                    float ease = et * et * (3f - 2f * et);
+                    moduleSettings(et < 0.995f ? new Fade(r, ease) : r, m, ix, y + 6 - (1f - ease) * 5f, iw);
                     if (et < 0.95f) while (hits.size() > hs2) hits.remove(hits.size() - 1); // not clickable mid-animation
                     r.popClip();
                     y += (h + 4) * et;
@@ -548,6 +559,7 @@ public final class ClickGui {
             colMax[i] = Math.max(0, (y - start) + 10 - vh);
             colScroll[i] = Math.max(0, Math.min(colScroll[i], colMax[i]));
             popClip(r);
+            scrollbar(r, "col" + i, x + colW + 4, vy, vh, colScrollVis[i], colMax[i], Math.abs(colScroll[i] - colScrollVis[i]) > 0.3f || hov(x - 2, vy, colW + 8, vh));
         }
 
         // bottom bar
@@ -574,8 +586,10 @@ public final class ClickGui {
         r.drawText(cnt, lw - 24 - r.textWidth(cnt, 0.72f), by + (bh - r.lineHeight(0.72f)) / 2f, theme.textDim(), 0.72f);
 
         // settings card
+        float card = anim("ui-card", "open", uiPanel ? 1f : 0f, Motion.LIST);
         if (uiPanel) {
-            float cw = 320, cx = (lw - cw) / 2f, cy = colTop + 4, chh = by - 10 - cy;
+            if (card < 0.995f) r = new Fade(r, card);
+            float cw = 320, cx = (lw - cw) / 2f, cy = colTop + 4 + (1f - card) * 2f * Motion.SLIDE, chh = by - 10 - cy;
             r.fillRoundRect(cx, cy, cw, chh, 10, theme.panel());
             r.strokeRoundRect(cx, cy, cw, chh, 10, 1.2f, theme.accent());
             addHit(cx, cy, cw, chh, (mx, my) -> { }, null); // swallow clicks on the card
@@ -597,18 +611,27 @@ public final class ClickGui {
 
     // ---------------------------------------------------------------- gallery
 
-    private void openGallery(Module m) {
+    /** Opens a module's moving preview pictures (what right-clicking its row does). */
+    public void openGallery(Module m) {
         if (!(m instanceof Previewable p)) return;
         gallery = p;
         galleryScroll = 0;
+        galleryAnim.snap(0f);
         expanded = null;
         listening = null;
         searchFocus = false;
     }
 
     private void drawGallery(Renderer r) {
-        if (gallery == null) return;
-        Previewable g = gallery;
+        if (gallery != null) leaving = gallery;
+        galleryAnim.setTarget(gallery != null ? 1f : 0f);
+        galleryAnim.update(dt, Motion.LIST);
+        float ga = galleryAnim.get();
+        if (gallery == null && (ga < 0.01f || leaving == null)) { leaving = null; return; }
+        Previewable g = leaving;
+        boolean live = gallery != null;
+        int firstHit = hits.size();
+        if (ga < 0.995f) r = new Fade(r, ga);
         List<Previewable.Item> items = g.previewItems();
         r.fillRoundRect(ox, oy, curW, curH, layout.get().equals(COLUMNS) ? 0 : 10, 0xC0000000);
         addHit(ox, oy, curW, curH, (mx, my) -> gallery = null, null); // clicking outside the card closes it
@@ -621,7 +644,7 @@ public final class ClickGui {
         int rows = (items.size() + cols - 1) / cols;
         float full = titleH + rows * (ch + gap) + gap;
         float cardH = Math.min(curH - 24, full);
-        float cx = ox + (curW - cardW) / 2f, cy = oy + (curH - cardH) / 2f;
+        float cx = ox + (curW - cardW) / 2f, cy = oy + (curH - cardH) / 2f + (1f - ga) * 2f * Motion.SLIDE;
         r.fillRoundRect(cx, cy, cardW, cardH, 10, theme.panel());
         r.strokeRoundRect(cx, cy, cardW, cardH, 10, 1.2f, theme.accent());
         addHit(cx, cy, cardW, cardH, (mx, my) -> { }, null);
@@ -655,6 +678,8 @@ public final class ClickGui {
             if (hv) tooltip = it.description();
         }
         popClip(r);
+        // a gallery that is fading out must not catch clicks
+        if (!live) while (hits.size() > firstHit) hits.remove(hits.size() - 1);
     }
 
     // ---------------------------------------------------------------- setting rows
@@ -699,8 +724,13 @@ public final class ClickGui {
         addHit(x, y, w, 24, (mx, my) -> expanded = open ? null : md, null);
         if (hov(x, y, w, 24)) tooltip = md.description;
         y += 28;
-        if (open) {
+        float t = anim(md, "drop", open ? 1f : 0f, Motion.EXPAND);
+        if (open || t > 0.01f) {
             float oh = md.options.size() * 22 + 6;
+            int firstHit = hits.size();
+            float top = y;
+            r.pushClip(x - 1, y - 3, w + 2, Math.max(1f, (oh + 2) * t));
+            if (t < 0.995f) r = new Fade(r, t);
             r.fillRoundRect(x, y - 2, w, oh, 7, theme.panelAlt());
             r.strokeRoundRect(x, y - 2, w, oh, 7, 1f, theme.outline());
             float oy2 = y + 1;
@@ -715,7 +745,9 @@ public final class ClickGui {
                 }, null);
                 oy2 += 22;
             }
-            y += oh + 2;
+            r.popClip();
+            if (!open || t < 0.6f) while (hits.size() > firstHit) hits.remove(hits.size() - 1);
+            y = top + (oh + 2) * t;
         }
         return y;
     }
@@ -850,6 +882,15 @@ public final class ClickGui {
             y += r.lineHeight(scale) + 1;
         }
         return y;
+    }
+
+    /** A thin bar showing how far a list is scrolled. It appears while the list is in use. */
+    private void scrollbar(Renderer r, String key, float x, float y, float h, float scroll, float max, boolean busy) {
+        float a = anim(key, "bar", max > 0.5f && busy ? 1f : 0f, Motion.HOVER);
+        if (a < 0.02f || max <= 0.5f) return;
+        float thumb = Math.max(14f, h * h / (h + max)), ty = y + (h - thumb) * ColorUtil.clamp01(scroll / max);
+        r.fillRoundRect(x, y, 2f, h, 1f, ColorUtil.mulAlpha(theme.outline(), 0.6f * a));
+        r.fillRoundRect(x, ty, 2f, thumb, 1f, ColorUtil.mulAlpha(theme.accent(), a));
     }
 
     private void card(Renderer r, float x, float y, float w, float h) {

@@ -12,14 +12,20 @@ import java.util.Random;
  * game. Layers sit at slightly different radii so the nearer ones are drawn over the farther ones.
  */
 public final class SkyScape {
-    public static final String[] LOOKS = {"Natural", "Aurora", "Nebula", "Overcast"};
+    public static final String[] LOOKS = {"Natural", "Sunset", "Aurora", "Nebula", "Overcast"};
 
     /** How the sky should look. Amounts are 0 to 1; ticks is the time of day; seconds drives drift and twinkle. */
     public record Params(String look, long ticks, double seconds, boolean clouds, float cover, float cloudOpacity,
                          float drift, boolean stars, float starAmount, boolean twinkle, boolean shootingStars,
-                         float glow, float aurora) {}
+                         float glow, float aurora, float tint) {
+        /** Without a tint of its own. */
+        public Params(String look, long ticks, double seconds, boolean clouds, float cover, float cloudOpacity,
+                      float drift, boolean stars, float starAmount, boolean twinkle, boolean shootingStars, float glow, float aurora) {
+            this(look, ticks, seconds, clouds, cover, cloudOpacity, drift, stars, starAmount, twinkle, shootingStars, glow, aurora, 0.9f);
+        }
+    }
 
-    public static final double STAR_R = 1.0, NEBULA_R = 0.99, GLOW_R = 0.98, AURORA_R = 0.97, CLOUD_R = 0.95;
+    public static final double WASH_R = 1.01, STAR_R = 1.0, NEBULA_R = 0.99, GLOW_R = 0.98, AURORA_R = 0.97, CLOUD_R = 0.95;
     private static final int STARS = 900;
     private static final double[][] STAR_DIR = new double[STARS][3];
     private static final float[] STAR_MAG = new float[STARS], STAR_PHASE = new float[STARS];
@@ -45,13 +51,13 @@ public final class SkyScape {
     /** @param cols faces around the horizon @param rows faces from horizon to zenith */
     public static List<SoftQuad> build(Params p, int cols, int rows) {
         List<SoftQuad> out = new ArrayList<>();
-        double[] sun = sunDirection(p.ticks());
+        // the Sunset look holds the sun low in the west whatever the clock says
+        boolean sunset = p.look().equals("Sunset");
+        double[] sun = sunDirection(sunset ? 12250 : p.ticks());
         float day = smooth(-0.12f, 0.25f, (float) sun[1]);
         float twilight = (float) Math.exp(-Math.pow(sun[1] / 0.22, 2));
         float night = 1f - day;
         boolean overcast = p.look().equals("Overcast");
-
-        if (p.stars() && !overcast) stars(out, p, Math.max(night, p.look().equals("Natural") ? 0f : 0.6f));
 
         double[][] dirs = new double[(cols + 1) * (rows + 1)][];
         for (int j = 0; j <= rows; j++) {
@@ -64,6 +70,14 @@ public final class SkyScape {
         }
         int[] c = new int[dirs.length];
 
+        // each look has its own colour of sky, farthest of all the layers
+        if (!p.look().equals("Natural") && p.tint() > 0) {
+            for (int k = 0; k < dirs.length; k++) c[k] = wash(p.look(), dirs[k], sun, day, p.tint());
+            layer(out, dirs, c, cols, rows, WASH_R);
+        }
+        boolean nightLook = p.look().equals("Aurora") || p.look().equals("Nebula");
+        if (p.stars() && !overcast) stars(out, p, sunset ? Math.max(night, 0.3f) : nightLook ? Math.max(night, 0.85f) : night);
+
         if (p.look().equals("Nebula")) {
             for (int k = 0; k < dirs.length; k++) c[k] = nebula(dirs[k], p.seconds(), 0.35f + 0.65f * night);
             layer(out, dirs, c, cols, rows, NEBULA_R);
@@ -75,11 +89,40 @@ public final class SkyScape {
         if (p.look().equals("Aurora") && p.aurora() > 0) aurora(out, p, cols, 0.35f + 0.65f * night);
         if (p.clouds()) {
             // the night looks keep fewer clouds, so the light behind them can be seen
-            float cover = overcast ? Math.max(0.75f, p.cover()) : p.cover() * (p.look().equals("Natural") ? 1f : 0.25f);
+            float cover = overcast ? Math.max(0.75f, p.cover()) : p.cover() * (p.look().equals("Natural") ? 1f : p.look().equals("Sunset") ? 1.1f : 0.2f);
             for (int k = 0; k < dirs.length; k++) c[k] = cloud(dirs[k], sun, day, twilight, p, cover, overcast);
             layer(out, dirs, c, cols, rows, CLOUD_R);
         }
         return out;
+    }
+
+    private static int wash(String look, double[] d, double[] sun, float day, float strength) {
+        float up = clamp((float) d[1]);
+        int rgb;
+        float a;
+        switch (look) {
+            case "Sunset" -> {
+                rgb = ramp(up, 0xFFF4A85C, 0xFFD06A68, 0xFF6C5578, 0xFF1F2A4A);
+                float toSun = (float) Math.max(0, d[0] * sun[0]);
+                rgb = ColorUtil.lerp(rgb, 0xFFFFC878, toSun * toSun * toSun * (1f - smooth(0f, 0.35f, up)));
+                a = 0.93f;
+            }
+            case "Aurora" -> { rgb = ramp(up, 0xFF12383A, 0xFF0A2028, 0xFF050C16, 0xFF02050A); a = 0.94f; }
+            case "Nebula" -> { rgb = ramp(up, 0xFF241C38, 0xFF15132C, 0xFF0A0C20, 0xFF04050F); a = 0.95f; }
+            default -> { // Overcast: a flat lid of grey, dimmer at night
+                rgb = ColorUtil.lerp(ramp(up, 0xFF252A33, 0xFF1E222B, 0xFF181C24, 0xFF12151C),
+                        ramp(up, 0xFFA2A8B2, 0xFF858C98, 0xFF6C7380, 0xFF565D6A), day);
+                a = 0.9f;
+            }
+        }
+        return argb(a * strength * smooth(-0.03f, 0.04f, (float) d[1] + 0.02f), rgb & 0xFFFFFF);
+    }
+
+    /** Four colours from the horizon (0) to the zenith (1), packed lower down where the eye looks. */
+    private static int ramp(float up, int c0, int c1, int c2, int c3) {
+        if (up < 0.18f) return ColorUtil.lerp(c0, c1, up / 0.18f);
+        if (up < 0.45f) return ColorUtil.lerp(c1, c2, (up - 0.18f) / 0.27f);
+        return ColorUtil.lerp(c2, c3, (up - 0.45f) / 0.55f);
     }
 
     /** Turns a grid of corner colours into faces, leaving out faces that are fully clear. */
@@ -156,6 +199,7 @@ public final class SkyScape {
         double wu = fbm(u * 0.9 + 31, v * 0.9, 3) - 0.5, wv = fbm(u * 0.9, v * 0.9 + 47, 3) - 0.5;
         u += wu * 1.3;
         v += wv * 1.3;
+        if (p.look().equals("Sunset")) { u *= 1.5; v *= 0.55; }
         double n = fbm(u, v, 6);
         double edge = 0.66 - 0.36 * cover;
         float dens = smooth((float) edge, (float) edge + 0.17f, (float) n);
@@ -165,7 +209,8 @@ public final class SkyScape {
         float lit = clamp((float) ((n - fbm(u + sx * 0.16, v + 0.07, 6)) * 4.5 + 0.55)); // thinner toward the light = brighter
         int shadow = ColorUtil.lerp(0xFF161A22, 0xFF8D97A8, day);
         int light = ColorUtil.lerp(0xFF4A5468, 0xFFF4F5F8, day);
-        shadow = ColorUtil.lerp(shadow, 0xFF4A3B50, twilight * 0.8f);
+        if (p.look().equals("Sunset")) { shadow = 0xFF6A3E58; light = 0xFFFFC07A; }
+        shadow = ColorUtil.lerp(shadow, 0xFF4A3B50, twilight * (p.look().equals("Sunset") ? 0.35f : 0.8f));
         light = ColorUtil.lerp(light, 0xFFFFB37A, twilight * 0.85f);
         if (overcast) {
             shadow = ColorUtil.lerp(shadow, 0xFF20242C, 0.55f);

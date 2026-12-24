@@ -59,8 +59,73 @@ public class AtmosphereTest {
         check("three aura styles make geometry", new AuraRings().previewItems().stream()
                 .allMatch(i -> !new AuraRings().rings(i.id(), 0, 0, 0, 1).isEmpty()));
 
+        hitsAndEmotes();
+        looksDiffer();
+
         sheet(args.length > 0 ? args[0] : "docs");
         if (fails > 0) System.exit(1);
+    }
+
+    static void hitsAndEmotes() {
+        var h = new dev.vexx.client.modules.visuals.HitEffects();
+        h.hit(1, 2, 3);
+        check("hits are ignored while Hit Effects is off", h.live() == 0);
+        h.setEnabled(true);
+        for (int i = 0; i < 40; i++) h.hit(i, 2, 3);
+        check("hit effects are capped", h.live() == 12);
+        h.setEnabled(false);
+        check("turning Hit Effects off clears them", h.live() == 0);
+        java.util.Set<Integer> sizes = new java.util.HashSet<>();
+        boolean sane = true;
+        for (String st : dev.vexx.client.modules.visuals.HitEffects.STYLES) {
+            var faces = dev.vexx.client.modules.visuals.HitEffects.shape(st, 0.3f, 5);
+            sizes.add(faces.size());
+            double end = 0;
+            for (double[][] f : faces) for (double[] v : f) sane &= Double.isFinite(v[0]) && Double.isFinite(v[1]) && Math.hypot(v[0], v[1]) < 2;
+            for (double[][] f : dev.vexx.client.modules.visuals.HitEffects.shape(st, 1f, 5)) for (double[] v : f) end = Math.max(end, v[2]);
+            check(st + " draws something and has faded out at the end", !faces.isEmpty() && end < 1e-6);
+        }
+        check("the four hit styles are different shapes", sizes.size() == 4 && sane);
+
+        var e = new dev.vexx.client.modules.visuals.Emotes();
+        check("no emote weight while off", e.weight(1000, false) == 0f && e.weight(1100, false) == 0f);
+        e.setEnabled(true);
+        float w1 = e.weight(1150, false), w2 = 0;
+        for (int i = 1; i <= 60; i++) w2 = e.weight(1150 + i * 30L, false);
+        check("the emote eases in", w1 > 0 && w1 < 0.9f && w2 == 1f);
+        for (int i = 1; i <= 60; i++) w2 = e.weight(3000 + i * 30L, true);
+        check("the emote stands down while moving", w2 == 0f);
+        e.stopWhenMoving.set(false);
+        for (int i = 1; i <= 60; i++) w2 = e.weight(6000 + i * 30L, true);
+        check("...unless that setting is off", w2 == 1f);
+        java.util.Set<String> poses = new java.util.HashSet<>();
+        for (String n : dev.vexx.client.visual.EmotePose.NAMES) poses.add(dev.vexx.client.visual.EmotePose.at(n, 0.4).toString());
+        check("five different emote poses", poses.size() == 5);
+    }
+
+    /** Every look must be clearly its own at the same time of day. */
+    static void looksDiffer() {
+        String[] looks = SkyScape.LOOKS;
+        double[][] mean = new double[looks.length][4];
+        for (int n = 0; n < looks.length; n++) {
+            double wsum = 0;
+            for (SoftQuad q : SkyScape.build(p(looks[n], 18000, true, true, 0.7f), 96, 28))
+                for (int c : q.argb()) {
+                    double al = (c >>> 24) / 255.0;
+                    mean[n][0] += ((c >> 16) & 255) * al;
+                    mean[n][1] += ((c >> 8) & 255) * al;
+                    mean[n][2] += (c & 255) * al;
+                    mean[n][3] += al;
+                    wsum++;
+                }
+            for (int k = 0; k < 4; k++) mean[n][k] /= Math.max(1, wsum);
+        }
+        for (int i = 0; i < looks.length; i++) for (int j = i + 1; j < looks.length; j++) {
+            double d = 0;
+            for (int k = 0; k < 3; k++) d += Math.abs(mean[i][k] - mean[j][k]);
+            d += Math.abs(mean[i][3] - mean[j][3]) * 255;
+            check(looks[i] + " and " + looks[j] + " differ at midnight (" + String.format("%.1f", d) + ")", d > 3);
+        }
     }
 
     /** Smoothly shaded triangle, blended over the picture, the way the game's GPU does it. */
@@ -88,7 +153,7 @@ public class AtmosphereTest {
 
     /** Six views of the dome over a plain gradient, so the look can be judged without the game. */
     static void sheet(String dir) throws Exception {
-        String[] looks = {"Natural", "Natural", "Natural", "Aurora", "Nebula", "Overcast"};
+        String[] looks = {"Natural", "Sunset", "Natural", "Aurora", "Nebula", "Overcast"};
         long[] ticks = {6000, 12300, 18000, 18000, 18000, 5000};
         int[][] bg = {{0x5C86C4, 0xBFD4EC}, {0x34456E, 0xD08A62}, {0x050913, 0x141C2C}, {0x050913, 0x141C2C}, {0x050913, 0x141C2C}, {0x525C6C, 0x8A93A2}};
         int w = 640, h = 360;

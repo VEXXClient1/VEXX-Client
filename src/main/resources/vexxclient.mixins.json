@@ -9,7 +9,8 @@
     "WorldRendererMixin",
     "EntityRenderManagerMixin",
     "GameRendererMixin",
-    "InGameHudMixin"
+    "InGameHudMixin",
+    "PlayerEntityModelMixin"
   ],
   "injectors": {
     "defaultRequire": 0

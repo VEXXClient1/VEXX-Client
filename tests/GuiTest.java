@@ -22,7 +22,7 @@ public class GuiTest {
 
     static void frame(float dt) { pv.clearFrame(); pv.backdrop(); gui.render(pv, SW, SH, mx, my, dt); }
     static void settle() { for (int i = 0; i < 40; i++) frame(0.05f); }
-    static void click(float x, float y) { mx = x; my = y; gui.mouseClicked(x, y, 0); gui.mouseReleased(); frame(0.016f); }
+    static void click(float x, float y) { mx = x; my = y; gui.mouseClicked(x, y, 0); gui.mouseReleased(); settle(); }
 
     static ModuleManager build() {
         ModuleManager mm = new ModuleManager();

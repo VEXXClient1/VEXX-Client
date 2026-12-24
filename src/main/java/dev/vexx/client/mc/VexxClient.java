@@ -63,6 +63,13 @@ public final class VexxClient implements ClientModInitializer {
         gui.onOpenHudEditor = () -> MinecraftClient.getInstance().setScreen(new HudEditorScreen(registry));
 
         ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+        // Hit Effects only watches your own attacks; PASS leaves the attack exactly as it was.
+        net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (world.isClient() && player == MinecraftClient.getInstance().player && entity instanceof net.minecraft.entity.LivingEntity) {
+                registry.hitEffects.hit(entity.getX(), entity.getY() + entity.getHeight() * 0.6, entity.getZ());
+            }
+            return net.minecraft.util.ActionResult.PASS;
+        });
         HudRenderCallback.EVENT.register(this::onHud);
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_TRANSLUCENT.register(c -> WorldCosmeticRenderer.render(c, registry));
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> saveConfig());
@@ -107,6 +114,29 @@ public final class VexxClient implements ClientModInitializer {
         String id = currentServer(MinecraftClient.getInstance());
         if (id == null) return null;
         return permits.contains(id) ? "Remove permission for this server" : "Permit this server";
+    }
+
+    /** Frames in which an emote pose was applied to the player model. For the in-game tests. */
+    public static volatile int emoteFrames;
+
+    /** Called from PlayerEntityModelMixin after the game has posed a player model. */
+    public static void applyEmote(net.minecraft.client.render.entity.model.BipedEntityModel<?> model,
+                                  net.minecraft.client.render.entity.state.PlayerEntityRenderState state) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (registry == null || mc.player == null || state.id != mc.player.getId()) return;
+        long now = System.currentTimeMillis();
+        float w = registry.emotes.weight(now, state.limbSwingAmplitude > 0.15f);
+        if (w <= 0f) return;
+        var p = registry.emotes.pose(now);
+        model.rightArm.pitch += (p.rightPitch() - model.rightArm.pitch) * w;
+        model.rightArm.yaw += (p.rightYaw() - model.rightArm.yaw) * w;
+        model.rightArm.roll += (p.rightRoll() - model.rightArm.roll) * w;
+        model.leftArm.pitch += (p.leftPitch() - model.leftArm.pitch) * w;
+        model.leftArm.yaw += (p.leftYaw() - model.leftArm.yaw) * w;
+        model.leftArm.roll += (p.leftRoll() - model.leftArm.roll) * w;
+        model.head.pitch += p.headPitch() * w;
+        model.head.roll += p.headRoll() * w;
+        emoteFrames++;
     }
 
     public static LoadingScreen loading() { return LOADING; }

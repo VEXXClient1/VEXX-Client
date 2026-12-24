@@ -22,6 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class SkyAtmosphere extends Module implements Previewable {
     public final Setting.Mode look = add(new Setting.Mode("Look", "Natural follows the time of day. Aurora, Nebula and Overcast add their own layer. Right-click the module for pictures.",
             "Natural", SkyScape.LOOKS));
+    public final Setting.Num tint = add(new Setting.Num("Sky colour", "How strongly Sunset, Aurora, Nebula and Overcast repaint the sky, in percent. Natural keeps the game's colour.", 90, 0, 100, 5));
     public final Setting.Bool clouds = add(new Setting.Bool("Clouds", "Detailed, lit clouds high above the world.", true));
     public final Setting.Bool hideBlockClouds = add(new Setting.Bool("Hide block clouds", "Hides Minecraft's square clouds while the detailed clouds are on, so the two do not overlap.", true));
     public final Setting.Num cover = add(new Setting.Num("Cloud cover", "How much of the sky the clouds fill, in percent.", 45, 0, 100, 5));
@@ -54,7 +55,7 @@ public final class SkyAtmosphere extends Module implements Previewable {
     private SkyScape.Params params(String lookName, long ticks, double seconds) {
         return new SkyScape.Params(lookName, ticks, seconds, clouds.get(), cover.getFloat() / 100f, opacity.getFloat() / 100f,
                 drift.getFloat(), stars.get(), starAmount.getFloat() / 100f, twinkle.get(), shooting.get(),
-                glow.getFloat() / 100f, aurora.getFloat() / 100f);
+                glow.getFloat() / 100f, aurora.getFloat() / 100f, tint.getFloat() / 100f);
     }
 
     /**
@@ -85,6 +86,7 @@ public final class SkyAtmosphere extends Module implements Previewable {
     @Override public List<Previewable.Item> previewItems() {
         List<Previewable.Item> out = new ArrayList<>();
         out.add(new Previewable.Item("Natural", "Natural", "Clouds, glow and stars that follow the time of day."));
+        out.add(new Previewable.Item("Sunset", "Sunset", "Gold and rose evening with long streaked clouds."));
         out.add(new Previewable.Item("Aurora", "Aurora", "Slow curtains of polar light."));
         out.add(new Previewable.Item("Nebula", "Nebula", "A soft river of deep-space cloud."));
         out.add(new Previewable.Item("Overcast", "Overcast", "A heavy, moody cloud deck."));
@@ -98,13 +100,14 @@ public final class SkyAtmosphere extends Module implements Previewable {
     @Override
     public void drawPreview(Renderer r, Previewable.Item item, float x, float y, float w, float h, float seconds) {
         boolean natural = item.id().equals("Natural");
-        long ticks = natural ? 11800 : item.id().equals("Overcast") ? 5000 : 18000;
-        int top = natural ? 0xFF34456E : ticks == 18000 ? 0xFF060A14 : 0xFF525C6C;
-        int bottom = natural ? 0xFFC98A6A : ticks == 18000 ? 0xFF17202E : 0xFF8A93A2;
+        boolean sunset = item.id().equals("Sunset");
+        long ticks = natural ? 6000 : item.id().equals("Overcast") ? 5000 : sunset ? 12250 : 18000;
+        int top = natural ? 0xFF5C86C4 : sunset ? 0xFF34456E : ticks == 18000 ? 0xFF060A14 : 0xFF525C6C;
+        int bottom = natural ? 0xFFBFD4EC : sunset ? 0xFFC98A6A : ticks == 18000 ? 0xFF17202E : 0xFF8A93A2;
         float sky = h * 0.82f;
         r.fillGradientV(x, y, w, sky, top, bottom);
         r.fillRoundRect(x, y + sky, w, h - sky, 0, 0xFF08080A);
-        double yaw = natural ? Math.PI : -Math.PI / 2; // west for the sunset, north for the night looks
+        double yaw = sunset ? Math.PI : -Math.PI / 2; // west for the sunset, north for the others
         r.pushClip(x, y, w, sky);
         preview(r, SkyScape.build(params(item.id(), ticks, seconds), 40, 12), yaw, x, y, w, sky);
         r.popClip();

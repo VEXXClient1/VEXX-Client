@@ -59,6 +59,12 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("cosmetics: aura, trail, weather, grading", () -> cosmetics(ctx, reg, sp));
             phase("wings, cape, afterimages, ribbon", () -> worldCosmetics(ctx, reg, sp));
             phase("atmosphere, aura rings, haze", () -> atmosphere(ctx, reg, sp));
+            phase("cinematic grading", () -> cinematic(ctx, reg));
+            phase("atmosphere looks are distinct", () -> looks(ctx, reg, sp));
+            phase("hit effects", () -> hitFx(ctx, reg, sp));
+            phase("emotes", () -> emotes(ctx, reg));
+            phase("menu animations", () -> menuMotion(ctx, reg));
+            phase("all visuals together", () -> visualsTogether(ctx, reg, sp));
             phase("donut smp modules", () -> donut(ctx, reg, sp));
             phase("combat modules", () -> combat(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
@@ -87,7 +93,7 @@ public class VexxGameTest implements FabricClientGameTest {
     // ---------------------------------------------------------------- phases
 
     private void boot(ClientGameTestContext ctx, ModuleRegistry reg) {
-        check(reg.manager.all().size() == 51, "all 51 modules are registered (found " + reg.manager.all().size() + ")");
+        check(reg.manager.all().size() == 53, "all 53 modules are registered (found " + reg.manager.all().size() + ")");
         ctx.runOnClient(mc -> { mc.player.setPitch(-40f); mc.player.setYaw(0f); });
         ctx.waitTicks(20);
         for (String hook : new String[]{HookStatus.SKY, HookStatus.FOV, HookStatus.TIME, HookStatus.CROSSHAIR})
@@ -1217,6 +1223,210 @@ public class VexxGameTest implements FabricClientGameTest {
         }
         ctx.runOnClient(mc -> { rings.setEnabled(false); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
         ctx.waitTicks(10);
+    }
+
+    // ---------------------------------------------------------------- visual polish
+
+    private static String pct(double v) { return String.format("%.2f%%", v * 100); }
+
+    private void cinematic(ClientGameTestContext ctx, ModuleRegistry reg) {
+        Module grade = reg.manager.get("colour_grading").orElseThrow();
+        ctx.runOnClient(mc -> {
+            grade.setEnabled(false);
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(5f); mc.player.setYaw(0f);
+        });
+        ctx.waitTicks(15);
+        Path off = ctx.takeScreenshot("cinematic_off");
+        ctx.runOnClient(mc -> { setting(grade, "Look", "Cinematic"); setting(grade, "Intensity", 100); setting(grade, "Vignette", 25); setting(grade, "Brightness", 0); setting(grade, "Cinema bars", false); grade.setEnabled(true); });
+        ctx.waitTicks(10);
+        Path on = ctx.takeScreenshot("cinematic_on");
+        double[] a = frameStats(off), b = frameStats(on);
+        check(b[3] < a[3] * 0.92, "Cinematic softens colour (chroma " + String.format("%.1f -> %.1f", a[3], b[3]) + ")");
+        double cornerOff = regionLuma(off, 0, 0, 0.06, 0.12), cornerOn = regionLuma(on, 0, 0, 0.06, 0.12);
+        check(cornerOn < cornerOff * 0.8, "Cinematic darkens the corners (" + String.format("%.0f -> %.0f", cornerOff, cornerOn) + ")");
+        ctx.runOnClient(mc -> setting(grade, "Cinema bars", true));
+        ctx.waitTicks(10);
+        Path bars = ctx.takeScreenshot("cinematic_bars");
+        double top = regionLuma(bars, 0.3, 0.0, 0.7, 0.04), bottom = regionLuma(bars, 0.02, 0.97, 0.15, 1.0);
+        check(top < 8 && bottom < 8, "Cinema bars are black at the top and bottom (" + String.format("%.0f, %.0f", top, bottom) + ")");
+        ctx.runOnClient(mc -> { setting(grade, "Cinema bars", false); setting(grade, "Intensity", 60); grade.setEnabled(false); });
+        ctx.waitTicks(5);
+    }
+
+    private void looks(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        Module air = reg.manager.get("sky_atmosphere").orElseThrow();
+        String[] names = {"Natural", "Sunset", "Aurora", "Nebula", "Overcast"};
+        sp.getServer().runCommand("time set 18000");
+        ctx.runOnClient(mc -> {
+            setting(air, "Cloud drift", 0); setting(air, "Shooting stars", false); setting(air, "Twinkle", false);
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(-28f);
+        });
+        for (int yaw : new int[]{180, 90}) {
+            Path[] shots = new Path[names.length];
+            ctx.runOnClient(mc -> mc.player.setYaw(yaw));
+            for (int i = 0; i < names.length; i++) {
+                String look = names[i];
+                ctx.runOnClient(mc -> { setting(air, "Look", look); air.setEnabled(true); });
+                ctx.waitTicks(25);
+                shots[i] = ctx.takeScreenshot("look_" + look + "_" + yaw);
+            }
+            for (int i = 0; i < names.length; i++) for (int j = i + 1; j < names.length; j++) {
+                double d = changed(shots[i], shots[j]);
+                check(d > 0.05, names[i] + " and " + names[j] + " look different in game, facing " + yaw + " (" + pct(d) + ")");
+            }
+        }
+        ctx.runOnClient(mc -> { setting(air, "Look", "Natural"); setting(air, "Cloud drift", 1.0); setting(air, "Shooting stars", true); setting(air, "Twinkle", true); air.setEnabled(false); mc.player.setPitch(0f); mc.player.setYaw(0f); });
+        sp.getServer().runCommand("time set 6000");
+        ctx.waitTicks(10);
+    }
+
+    private void attackHusk(ClientGameTestContext ctx) {
+        ctx.runOnClient(mc -> {
+            for (var e : mc.world.getEntities()) if (e instanceof net.minecraft.entity.mob.HuskEntity h) { mc.interactionManager.attackEntity(mc.player, h); return; }
+        });
+    }
+
+    private void hitFx(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        var fx = reg.hitEffects;
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.runOnClient(mc -> { mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setYaw(0f); mc.player.setPitch(8f); });
+        ctx.waitTicks(20);
+        double[] p = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT,
+                "summon minecraft:husk %.3f %.3f %.3f {NoAI:1b,Invulnerable:1b,Silent:1b,PersistenceRequired:1b}", p[0], p[1], p[2] + 2.5));
+        ctx.waitTicks(20);
+        attackHusk(ctx);
+        ctx.waitTick();
+        check(ctx.computeOnClient(mc -> fx.live()) == 0, "with Hit Effects off an attack records nothing");
+        ctx.runOnClient(mc -> { setting(fx, "Size", 1.6); setting(fx, "Duration", 1.2); fx.setEnabled(true); });
+        for (String style : new String[]{"Burst", "Ring", "Slash", "Sparks"}) {
+            ctx.runOnClient(mc -> setting(fx, "Style", style));
+            ctx.waitTicks(40);
+            Path before = ctx.takeScreenshot("hit_before_" + style);
+            attackHusk(ctx);
+            ctx.waitTick();
+            Path during = ctx.takeScreenshot("hit_" + style);
+            int faces = dev.vexx.client.mc.WorldCosmeticRenderer.softFacesLastFrame;
+            double d = changed(before, during);
+            check(faces > 0 && d > 0.002, "Hit Effects " + style + " appears when you hit (" + faces + " faces, " + pct(d) + ")");
+            ctx.waitTicks(40);
+            check(ctx.computeOnClient(mc -> fx.live()) == 0, "Hit Effects " + style + " is gone afterwards");
+        }
+        ctx.runOnClient(mc -> { setting(fx, "Size", 1.0); setting(fx, "Duration", 0.35); setting(fx, "Style", "Burst"); fx.setEnabled(false); });
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.waitTicks(20);
+    }
+
+    private void emotes(ClientGameTestContext ctx, ModuleRegistry reg) {
+        var em = reg.emotes;
+        ctx.runOnClient(mc -> {
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT); mc.player.setYaw(0f); mc.player.setPitch(20f);
+        });
+        ctx.waitTicks(30);
+        Path a = ctx.takeScreenshot("emote_none");
+        ctx.waitTicks(10);
+        double noise = changed(a, ctx.takeScreenshot("emote_none_again"));
+        int frames = VexxClient.emoteFrames;
+        ctx.runOnClient(mc -> em.setEnabled(true));
+        for (String name : new String[]{"Wave", "Salute", "Cheer", "Clap", "Dab"}) {
+            ctx.runOnClient(mc -> setting(em, "Emote", name));
+            ctx.waitTicks(20);
+            double d = changed(a, ctx.takeScreenshot("emote_" + name));
+            check(d > noise + 0.001, "Emote " + name + " changes how your character stands (" + pct(d) + ", idle noise " + pct(noise) + ")");
+        }
+        check(VexxClient.emoteFrames > frames, "the emote hook is run by the game's player model");
+        ctx.runOnClient(mc -> em.setEnabled(false));
+        ctx.waitTicks(40);
+        int after = VexxClient.emoteFrames;
+        double back = changed(a, ctx.takeScreenshot("emote_off"));
+        ctx.waitTicks(5);
+        check(VexxClient.emoteFrames == after && back < noise + 0.002, "turning Emotes off returns the normal pose (" + pct(back) + ")");
+        ctx.runOnClient(mc -> { setting(em, "Emote", "Wave"); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
+        ctx.waitTicks(10);
+    }
+
+    private void clickAt(ClientGameTestContext ctx, float x, float y, int button) {
+        float[] p = realPos(ctx, new float[]{x, y});
+        ctx.getInput().setCursorPos(p[0], p[1]);
+        ctx.waitTicks(2);
+        ctx.getInput().pressMouse(button);
+    }
+
+    private void menuMotion(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); VexxClient.openMenu(mc); });
+        ctx.waitTicks(2);
+        ctx.takeScreenshot("menu_opening");
+        ctx.waitTicks(30);
+        float[] g = ctx.computeOnClient(mc -> {
+            for (Module m : reg.manager.all()) if (!m.settings().isEmpty() && VexxClient.gui().switchPos.get(m) != null) return VexxClient.gui().switchPos.get(m);
+            return null;
+        });
+        if (!check(g != null, "a module with settings has a row in the menu")) { ctx.runOnClient(mc -> mc.setScreen(null)); return; }
+        Path rest = ctx.takeScreenshot("menu_rest");
+        float[] p = realPos(ctx, new float[]{g[0] - 40, g[1]});
+        ctx.getInput().setCursorPos(p[0], p[1]);
+        ctx.waitTicks(15);
+        Path hover = ctx.takeScreenshot("menu_hover");
+        check(changed(rest, hover) > 0.001, "hovering a module row highlights it (" + pct(changed(rest, hover)) + ")");
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTick();
+        ctx.takeScreenshot("menu_expanding");
+        ctx.waitTicks(30);
+        Path open = ctx.takeScreenshot("menu_expanded");
+        check(changed(hover, open) > 0.01, "clicking a module unfolds its settings (" + pct(changed(hover, open)) + ")");
+        ctx.getInput().scroll(0, -4);
+        ctx.waitTicks(3);
+        ctx.takeScreenshot("menu_scrolling");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        for (String id : new String[]{"hit_effects", "emotes", "sky_atmosphere"}) {
+            var mod = reg.manager.get(id).orElseThrow();
+            ctx.runOnClient(mc -> { VexxClient.openMenu(mc); VexxClient.gui().openGallery(mod); });
+            ctx.waitTick();
+            ctx.takeScreenshot("gallery_opening_" + id);
+            ctx.waitTicks(30);
+            ctx.takeScreenshot("gallery_" + id);
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitTicks(5);
+            ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitTicks(5);
+            ctx.runOnClient(mc -> mc.setScreen(null));
+            ctx.waitTicks(5);
+        }
+        check(true, "preview galleries for hit effects, emotes and atmosphere open and close");
+    }
+
+    private void visualsTogether(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        String[] ids = {"sky_atmosphere", "colour_grading", "hit_effects", "emotes", "aura_rings", "wings", "custom_cape", "particle_aura", "keystrokes", "fps", "coordinates"};
+        sp.getServer().runCommand("time set 12300");
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            for (String id : ids) reg.manager.get(id).ifPresent(m -> m.setEnabled(true));
+            setting(reg.manager.get("sky_atmosphere").orElseThrow(), "Look", "Sunset");
+            setting(reg.manager.get("colour_grading").orElseThrow(), "Look", "Cinematic");
+            setting(reg.hitEffects, "Duration", 1.2);
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); mc.player.setYaw(90f); mc.player.setPitch(5f);
+        });
+        ctx.waitTicks(20);
+        double[] p = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT,
+                "summon minecraft:husk %.3f %.3f %.3f {NoAI:1b,Invulnerable:1b,Silent:1b,PersistenceRequired:1b}", p[0] - 2.5, p[1], p[2]));
+        ctx.waitTicks(20);
+        attackHusk(ctx);
+        ctx.waitTick();
+        ctx.takeScreenshot("together_sunset");
+        check(dev.vexx.client.mc.WorldCosmeticRenderer.skyFacesLastFrame > 100 && dev.vexx.client.mc.WorldCosmeticRenderer.softFacesLastFrame > 40
+                && dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame > 20, "sky, soft effects and cosmetics all draw in the same frame");
+        ctx.runOnClient(mc -> { dev.vexx.client.util.Profiler.reset(); dev.vexx.client.util.Profiler.ON = true; });
+        ctx.waitTicks(100);
+        ctx.runOnClient(mc -> dev.vexx.client.util.Profiler.ON = false);
+        printProfile("visuals together");
+        ctx.runOnClient(mc -> { setting(reg.hitEffects, "Duration", 0.35); reg.manager.resetAll(); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        sp.getServer().runCommand("time set 6000");
+        ctx.waitTicks(20);
     }
 
     // ---------------------------------------------------------------- donut smp

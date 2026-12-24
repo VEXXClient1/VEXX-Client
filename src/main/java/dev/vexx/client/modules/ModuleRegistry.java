@@ -44,6 +44,8 @@ import dev.vexx.client.modules.visuals.Wings;
 import dev.vexx.client.modules.visuals.CustomCape;
 import dev.vexx.client.modules.visuals.Afterimages;
 import dev.vexx.client.modules.visuals.AuraRings;
+import dev.vexx.client.modules.visuals.Emotes;
+import dev.vexx.client.modules.visuals.HitEffects;
 import dev.vexx.client.modules.visuals.SkyAtmosphere;
 import dev.vexx.client.modules.visuals.HoleEsp;
 import dev.vexx.client.modules.visuals.TimeChanger;
@@ -74,6 +76,8 @@ public final class ModuleRegistry {
     public final Radar radar = new Radar();
     public final CustomCrosshair crosshair = new CustomCrosshair();
     public final SkyAtmosphere atmosphere = new SkyAtmosphere();
+    public final HitEffects hitEffects = new HitEffects();
+    public final Emotes emotes = new Emotes();
 
     /**
      * What world data the active modules need right now. Called every frame, so it is a plain loop with no
@@ -131,6 +135,8 @@ public final class ModuleRegistry {
         manager.register(new Afterimages());
         manager.register(atmosphere);
         manager.register(new AuraRings());
+        manager.register(hitEffects);
+        manager.register(emotes);
         manager.register(timeChanger);
         manager.register(new ObsidianCounter());
         manager.register(new AnchorCounter());

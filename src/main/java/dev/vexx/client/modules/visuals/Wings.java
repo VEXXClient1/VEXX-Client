@@ -32,6 +32,8 @@ public final class Wings extends Module implements WorldCosmetic {
     private String cachedKey = "";
     private double phase;
     private long lastMs;
+    /** When the wings began unfolding: -1 means "on the next frame", 0 means already open. */
+    private long unfoldStart;
     /** What the last frame drew, for tests. */
     public volatile int lastQuadCount;
     public volatile double lastFlapDeg;
@@ -39,6 +41,8 @@ public final class Wings extends Module implements WorldCosmetic {
     public Wings() {
         super("wings", "Wings", "Flapping 3D wings on your back. Visible to you in third person. Client side only.", Restriction.NONE, Category.VISUALS);
     }
+
+    @Override protected void onEnable() { unfoldStart = -1; }
 
     static int[] palette(String scheme, int custom) {
         return switch (scheme) {
@@ -79,10 +83,14 @@ public final class Wings extends Module implements WorldCosmetic {
         double dt = lastMs == 0 ? 0 : Math.min(0.1, (g.nowMs() - lastMs) / 1000.0);
         lastMs = g.nowMs();
         phase += dt * Math.PI * 2 * flapSpeed.get() * (1.0 + 1.2 * moving);
-        double flap = flapRange.get() * (1.0 + 0.7 * moving) * Math.sin(phase);
+        // a quicker downstroke and a slower lift reads like a real wing beat
+        double flap = flapRange.get() * (1.0 + 0.7 * moving) * Math.sin(phase + 0.35 * Math.sin(phase));
+        if (unfoldStart == -1) unfoldStart = g.nowMs();
+        double u = unfoldStart == 0 ? 1 : Math.min(1.0, (g.nowMs() - unfoldStart) / 600.0);
+        double unfold = 1 - (1 - u) * (1 - u) * (1 - u);
         lastFlapDeg = flap;
         var quads = ModelDraw.quads(model(), g.playerX(), g.playerY() + (g.player().sneaking() ? -0.12 : 0), g.playerZ(), g.player().bodyYaw(),
-                size.get() / 16.0, 0, flap, ModelFaces.eye(g.camX(), g.camY(), g.camZ()));
+                size.get() * (0.35 + 0.65 * unfold) / 16.0, 0, flap + 45 * (1 - unfold), ModelFaces.eye(g.camX(), g.camY(), g.camZ()));
         lastQuadCount = quads.size();
         ModelFaces.add(out, quads, 1f);
     }

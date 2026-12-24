@@ -18,6 +18,8 @@ public final class ColourGrading extends Module implements Overlay {
     private final Setting.Num brightness = add(new Setting.Num("Brightness", "Lightens (positive) or darkens (negative) the picture.", 0, -50, 50, 5));
     private final Setting.Color custom = add(new Setting.Color("Custom tint", "Tint used by the Custom look.", 0xFF8890B0));
 
+    private final Setting.Bool bars = add(new Setting.Bool("Cinema bars", "Black bars at the top and bottom in the Cinematic look.", false));
+
     /** What the last frame drew, for tests. */
     public volatile ColourGrade.Look lastLook;
 
@@ -39,6 +41,11 @@ public final class ColourGrading extends Module implements Overlay {
             r.fillGradientH(sw - ew, 0, ew, sh, 0, ColourGrade.alpha(0, a));
             r.fillGradientV(0, 0, sw, eh, ColourGrade.alpha(0, a), 0);
             r.fillGradientV(0, sh - eh, sw, eh, 0, ColourGrade.alpha(0, a));
+        }
+        if (bars.get() && preset.get().equals("Cinematic")) {
+            float bh = Math.round(sh * 0.09f);
+            r.fillRoundRect(0, 0, sw, bh, 0, 0xFF000000);
+            r.fillRoundRect(0, sh - bh, sw, bh, 0, 0xFF000000);
         }
     }
 }
