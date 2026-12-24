@@ -1319,6 +1319,9 @@ public class VexxGameTest implements FabricClientGameTest {
 
     private void emotes(ClientGameTestContext ctx, ModuleRegistry reg) {
         var em = reg.emotes;
+        // drifting clouds would swamp the comparison between pictures taken many seconds apart
+        var cloudModes = net.minecraft.client.option.CloudRenderMode.values();
+        ctx.runOnClient(mc -> mc.options.getCloudRenderMode().setValue(cloudModes[0]));
         ctx.runOnClient(mc -> {
             mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT); mc.player.setYaw(0f); mc.player.setPitch(20f);
         });
@@ -1343,6 +1346,7 @@ public class VexxGameTest implements FabricClientGameTest {
         double back = changed(a, ctx.takeScreenshot("emote_off"));
         ctx.waitTicks(5);
         check(VexxClient.emoteFrames == after && back < noise + 0.002, "turning Emotes off returns the normal pose (" + pct(back) + ")");
+        ctx.runOnClient(mc -> mc.options.getCloudRenderMode().setValue(cloudModes[cloudModes.length - 1]));
         ctx.runOnClient(mc -> { setting(em, "Emote", "Wave"); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
         ctx.waitTicks(10);
     }
