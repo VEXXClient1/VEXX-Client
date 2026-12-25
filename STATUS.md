@@ -1,11 +1,11 @@
 # VEXX Client: status (latest)
 
-## Visual polish round (branch `visual-polish`, run 51449334214: all in-game checks passed)
-- Atmosphere module: lit clouds, sun/moon glow, stars, shooting stars, aurora, nebula, overcast, distance haze, and a setting that hides the block clouds. Checked in game at noon, sunset and midnight; the dome stays behind the ground.
-- Aura Rings module (Ground, Orbit, Pulse), checked in third person.
-- HUD: fade/slide in, accent bar, soft shadow, line icons on six elements, keys that ease when pressed.
-- Colour Grading gained a "Cinematic" look (engine-independent only, not screenshotted in game). Sky Mod's default preset is now Sunset.
-- Not measured: FPS on real hardware (CI uses software OpenGL). Not checked: the look under shader packs or while riding high above the block cloud layer.
+## Visual polish pass (branch `visual-polish`, commit 7923481, run 51553993620: SUMMARY all checks passed)
+Tested in game: Cinematic grading and cinema bars; Atmosphere looks Natural, Sunset, Aurora, Nebula, Overcast differ pairwise in two directions; Hit Effects Burst/Ring/Slash/Sparks appear on a hit, expire, and record nothing while off; Emotes Wave/Salute/Cheer/Clap/Dab change the pose and switch off; menu hover and module expansion; visuals drawing together; default HUD does not overlap. The build job checks the emote hook is remapped in the JAR.
+Not tested in game: wing unfold, dropdown / colour picker / settings card / gallery animation smoothness, emote "Stop when moving" (unit test only), shaders, real-hardware FPS, the release JAR in a normal launcher.
+Limits: emotes are only visible on your own client. No Knives module is in the source.
+CPU inside Vexx code, per tick/frame: every module on 718 us, plus menu open 1901 us (CI runner; varies run to run).
+One earlier run (51550231286, attempt 1) crashed inside Fabric's gametest network synchroniser; the retry got past it.
 
 Everything below was measured on GitHub Actions in the real Minecraft 1.21.11 client (Fabric client gametest, software OpenGL under xvfb). Screenshots: branch `ci-screenshots`.
 
