@@ -1347,6 +1347,9 @@ public class VexxGameTest implements FabricClientGameTest {
         Path a = ctx.takeScreenshot("emote_none");
         ctx.waitTicks(10);
         double noise = changed(a, ctx.takeScreenshot("emote_none_again"));
+        // The idle arm sway takes several seconds to repeat, so "the normal pose" is a set of frames, not one.
+        List<Path> idle = new ArrayList<>(List.of(a));
+        for (int i = 0; i < 16; i++) { ctx.waitTicks(7); idle.add(ctx.takeScreenshot("emote_idle_" + i)); }
         int frames = VexxClient.emoteFrames;
         ctx.runOnClient(mc -> em.setEnabled(true));
         for (String name : new String[]{"Wave", "Salute", "Cheer", "Clap", "Dab"}) {
@@ -1359,7 +1362,8 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> em.setEnabled(false));
         ctx.waitTicks(40);
         int after = VexxClient.emoteFrames;
-        double back = changed(a, ctx.takeScreenshot("emote_off"));
+        Path off = ctx.takeScreenshot("emote_off");
+        double back = idle.stream().mapToDouble(ref -> changed(ref, off)).min().orElseThrow();
         ctx.waitTicks(5);
         check(VexxClient.emoteFrames == after && back < noise + 0.002, "turning Emotes off returns the normal pose (" + pct(back) + ")");
         ctx.runOnClient(mc -> mc.options.getCloudRenderMode().setValue(cloudModes[cloudModes.length - 1]));
