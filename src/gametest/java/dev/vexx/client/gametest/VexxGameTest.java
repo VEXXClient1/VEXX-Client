@@ -1544,8 +1544,8 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> {
             reg.manager.resetAll();
             for (Module m : reg.manager.all()) {
-                String c = m.category.name();
-                if (c.equals("VISUALS") || c.equals("HUD")) { m.setEnabled(true); if (m.isEnabled()) on.add(m); }
+                var c = m.categories();
+                if (c.contains(dev.vexx.client.core.Category.VISUALS) || c.contains(dev.vexx.client.core.Category.HUD)) { m.setEnabled(true); if (m.isEnabled()) on.add(m); }
             }
             setting(reg.manager.get("sky_atmosphere").orElseThrow(), "Look", "Aurora");
             var grade = reg.manager.get("colour_grading").orElseThrow();
