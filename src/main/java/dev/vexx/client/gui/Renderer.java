@@ -31,6 +31,17 @@ public interface Renderer {
 
     void popClip();
 
+    /**
+     * Fills many quads in order. {@code xy} holds eight numbers per quad. Renderers should override this to submit
+     * them as one batch.
+     */
+    default void fillQuads(float[] xy, int[] colors, int count) {
+        for (int i = 0; i < count; i++) {
+            int k = i * 8;
+            fillQuad(xy[k], xy[k + 1], xy[k + 2], xy[k + 3], xy[k + 4], xy[k + 5], xy[k + 6], xy[k + 7], colors[i]);
+        }
+    }
+
     /** Fills a four-corner polygon (corners in order around the shape). Renderers may override with something faster. */
     default void fillQuad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int color) {
         float[] xs = {x1, x2, x3, x4}, ys = {y1, y2, y3, y4};

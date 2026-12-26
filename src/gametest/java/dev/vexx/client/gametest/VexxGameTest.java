@@ -66,6 +66,10 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("menu animations", () -> menuMotion(ctx, reg));
             phase("all visuals together", () -> visualsTogether(ctx, reg, sp));
             phase("wings unfold", () -> wingsUnfold(ctx, reg));
+            phase("preview cards change the game", () -> previewCards(ctx, reg, sp));
+            phase("trail and aura styles in the world", () -> trailAndAura(ctx, reg, sp));
+            phase("wing folding and settings", () -> wingSettings(ctx, reg, sp));
+            phase("cosmetic cost", () -> cosmeticCost(ctx, reg, sp));
             phase("emotes stop when moving", () -> emotesMoving(ctx, reg));
             phase("menu open animations", () -> openAnimations(ctx, reg));
             phase("every visual module at once", () -> everyVisual(ctx, reg, sp));
@@ -997,8 +1001,6 @@ public class VexxGameTest implements FabricClientGameTest {
     }
 
     private void cosmetics(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
-        Module aura = reg.manager.get("particle_aura").orElseThrow();
-        Module trail = reg.manager.get("particle_trail").orElseThrow();
         Module weather = reg.manager.get("weather_effects").orElseThrow();
         Module grade = reg.manager.get("colour_grading").orElseThrow();
         ctx.runOnClient(mc -> {
@@ -1012,42 +1014,6 @@ public class VexxGameTest implements FabricClientGameTest {
         Path baseShot = ctx.takeScreenshot("cosmetics_base");
         double[] bs = frameStats(baseShot);
         check(base >= 0 && base < 5, "baseline: almost no particles are alive with every cosmetic off (" + base + ")");
-
-        // Particle Aura
-        for (String style : new String[]{"Orbit", "Halo", "Helix", "Embers"}) {
-            ctx.runOnClient(mc -> { setting(aura, "Style", style); setting(aura, "Amount", 8); aura.setEnabled(true); mc.particleManager.clearParticles(); });
-            int req0 = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
-            ctx.waitTicks(25);
-            int alive = liveParticles(ctx), spawned = ctx.computeOnClient(mc -> VexxClient.particlesSpawned) - req0;
-            check(spawned >= 150 && alive >= 40, "Particle Aura (" + style + "): the game now holds real particles (" + spawned + " created, " + alive + " alive)");
-            ctx.takeScreenshot("aura_" + style);
-            ctx.runOnClient(mc -> aura.setEnabled(false));
-        }
-        ctx.runOnClient(mc -> mc.particleManager.clearParticles());
-        ctx.waitTicks(5);
-        int stopped = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
-        ctx.waitTicks(10);
-        check(ctx.computeOnClient(mc -> VexxClient.particlesSpawned) == stopped, "Particle Aura: stops creating particles when switched off");
-
-        // Particle Trail: walk 6 blocks in small steps
-        for (String style : new String[]{"Sparkle", "Footsteps"}) {
-            ctx.runOnClient(mc -> { setting(trail, "Style", style); trail.setEnabled(true); mc.particleManager.clearParticles(); });
-            ctx.waitTicks(3);
-            int t0 = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
-            double x0 = ctx.computeOnClient(mc -> mc.player.getX());
-            for (int i = 0; i < 20; i++) { sp.getServer().runCommand("execute as @a at @s run tp @s ~0.3 ~ ~"); ctx.waitTick(); }
-            int made = ctx.computeOnClient(mc -> VexxClient.particlesSpawned) - t0;
-            double walked = ctx.computeOnClient(mc -> mc.player.getX()) - x0;
-            check(walked > 5.0, "the test really walks the player (" + String.format("%.1f", walked) + " blocks)");
-            check(made >= 5 && liveParticles(ctx) >= 6, "Particle Trail (" + style + "): walking 6 blocks leaves particles in the game (" + made + " created, " + liveParticles(ctx) + " alive)");
-            ctx.takeScreenshot("trail_" + style);
-            int still = ctx.computeOnClient(mc -> VexxClient.particlesSpawned);
-            ctx.waitTicks(15);
-            check(ctx.computeOnClient(mc -> VexxClient.particlesSpawned) == still, "Particle Trail (" + style + "): nothing is left behind while standing still");
-            ctx.runOnClient(mc -> trail.setEnabled(false));
-            sp.getServer().runCommand("execute as @a at @s run tp @s ~-6 ~ ~");
-            ctx.waitTicks(5);
-        }
 
         // Weather: snow and rain
         for (String kind : new String[]{"Snow", "Rain"}) {
@@ -1173,6 +1139,302 @@ public class VexxGameTest implements FabricClientGameTest {
         }
         ctx.runOnClient(mc -> { mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
         ctx.waitTicks(10);
+    }
+
+    // ---------------------------------------------------------------- preview cards
+
+    /** What the cosmetics drew in the last frame, reduced to the set of colours and the number of faces. */
+    private static String drawn(ClientGameTestContext ctx) {
+        return ctx.computeOnClient(mc -> {
+            var faces = dev.vexx.client.mc.WorldCosmeticRenderer.lastFrame;
+            java.util.List<Integer> rgb = new java.util.ArrayList<>();
+            for (var f : faces) rgb.add(f.argb() & 0xFFFFFF);
+            return faces.size() + " faces, " + new java.util.HashSet<>(rgb).size() + " colours, paint " + Integer.toHexString(rgb.hashCode());
+        });
+    }
+
+    /** Scrolls the open gallery until the card is on screen, then clicks it with the real mouse. */
+    private boolean clickCard(ClientGameTestContext ctx, String id) {
+        for (int attempt = 0; attempt < 12; attempt++) {
+            float[] at = ctx.computeOnClient(mc -> VexxClient.gui().cardPos.get(id));
+            if (at != null) {
+                clickAt(ctx, at[0], at[1], GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                ctx.waitTicks(3);
+                return true;
+            }
+            float[] mid = ctx.computeOnClient(mc -> VexxClient.gui().cardPos.values().stream().findFirst().orElse(null));
+            if (mid != null) {
+                float[] p = realPos(ctx, mid);
+                ctx.getInput().setCursorPos(p[0], p[1]);
+            }
+            ctx.getInput().scroll(0, attempt < 6 ? -3 : 3);
+            ctx.waitTicks(3);
+        }
+        return false;
+    }
+
+    private void openCards(ClientGameTestContext ctx, Module m) {
+        ctx.runOnClient(mc -> { VexxClient.openMenu(mc); VexxClient.gui().openGallery(m); });
+        ctx.waitTicks(20);
+    }
+
+    private void closeMenu(ClientGameTestContext ctx) {
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(5);
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        ctx.waitTicks(12);
+    }
+
+    private void previewCards(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("time set 6000");
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS);
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            mc.player.setYaw(0f); mc.player.setPitch(12f);
+            mc.particleManager.clearParticles();
+            dev.vexx.client.mc.WorldCosmeticRenderer.record = true;
+        });
+        ctx.waitTicks(40);
+        Path bare = ctx.takeScreenshot("cards_bare");
+
+        // Cape: every card, with the cloth held still so pictures can be compared.
+        Module cape = reg.manager.get("custom_cape").orElseThrow();
+        ctx.runOnClient(mc -> setting(cape, "Flow", 0.0));
+        int hiddenBefore = VexxClient.ownCapeHidden;
+        openCards(ctx, cape);
+        Path live1 = ctx.takeScreenshot("cards_cape");
+        ctx.waitTicks(12);
+        Path live2 = ctx.takeScreenshot("cards_cape_later");
+        check(changed(live1, live2) > 0.002, "the cape preview cards are live 3D views that turn (" + pct(changed(live1, live2)) + " of the screen moved)");
+        check(dev.vexx.client.mc.McRenderer.quadBatches > 0, "preview quads are submitted to the game as batches");
+        closeMenu(ctx);
+        check(ctx.computeOnClient(mc -> !cape.isEnabled()), "opening the gallery alone does not switch the cape on");
+        String previous = null;
+        Path previousShot = bare;
+        for (String id : new String[]{"p:Plain", "p:Striped", "p:Checker", "p:Chevron", "p:Emblem", "p:Gradient", "c:Silver", "c:Obsidian", "c:Frost", "c:Graphite", "c:Champagne", "c:Custom"}) {
+            openCards(ctx, cape);
+            boolean clicked = clickCard(ctx, id);
+            boolean selected = ctx.computeOnClient(mc -> ((dev.vexx.client.gui.Previewable) cape).isSelected(id) && cape.isEnabled());
+            closeMenu(ctx);
+            String now = drawn(ctx);
+            Path shot = ctx.takeScreenshot("cape_card_" + id.replace(':', '_'));
+            double d = changed(previousShot, shot);
+            check(clicked && selected && !now.equals(previous) && d > 0.0005,
+                    "clicking cape card " + id + " selects it, switches the cape on and repaints it in the world (" + now + ", " + pct(d) + " of the picture changed)");
+            previous = now;
+            previousShot = shot;
+        }
+        check(VexxClient.ownCapeHidden > hiddenBefore, "the hook that hides your account cape under Custom Cape runs");
+        ctx.runOnClient(mc -> { cape.setEnabled(false); setting(cape, "Flow", 1.0); });
+
+        // Wings: shapes and colours, held still.
+        Module wings = reg.manager.get("wings").orElseThrow();
+        ctx.runOnClient(mc -> setting(wings, "Flap range", 0.0));
+        previous = null;
+        previousShot = bare;
+        for (String id : new String[]{"s:Blade", "s:Feathered", "c:Frost", "c:Obsidian", "c:Champagne", "c:Graphite", "c:Custom", "c:Silver"}) {
+            openCards(ctx, wings);
+            if (previous == null) ctx.takeScreenshot("cards_wings");
+            boolean clicked = clickCard(ctx, id);
+            boolean selected = ctx.computeOnClient(mc -> ((dev.vexx.client.gui.Previewable) wings).isSelected(id) && wings.isEnabled());
+            closeMenu(ctx);
+            var w = (dev.vexx.client.modules.visuals.Wings) wings;
+            for (int i = 0; i < 60 && w.lastUnfold < 1; i++) ctx.waitTick();
+            String now = drawn(ctx);
+            Path shot = ctx.takeScreenshot("wings_card_" + id.replace(':', '_'));
+            double d = changed(previousShot, shot);
+            check(clicked && selected && !now.equals(previous) && d > 0.001,
+                    "clicking wing card " + id + " changes the wings in the world (" + now + ", " + pct(d) + " changed)");
+            previous = now;
+            previousShot = shot;
+        }
+        ctx.runOnClient(mc -> { wings.setEnabled(false); setting(wings, "Flap range", 14.0); });
+        ctx.waitTicks(30);
+
+        // Hit effects and aura rings cards.
+        for (String[] card : new String[][]{{"hit_effects", "Slash"}, {"hit_effects", "Sparks"}, {"aura_rings", "Orbit"}, {"aura_rings", "Pulse"}}) {
+            Module m = reg.manager.get(card[0]).orElseThrow();
+            openCards(ctx, m);
+            ctx.takeScreenshot("cards_" + card[0]);
+            boolean clicked = clickCard(ctx, card[1]);
+            check(clicked && ctx.computeOnClient(mc -> m.isEnabled() && ((dev.vexx.client.gui.Previewable) m).previewSelected().equals(card[1])),
+                    "clicking " + card[0] + " card " + card[1] + " selects it and switches the module on");
+            closeMenu(ctx);
+            ctx.takeScreenshot(card[0] + "_card_" + card[1]);
+            ctx.runOnClient(mc -> m.setEnabled(false));
+        }
+
+        // Visual theme: one card colours everything and picks the sky look.
+        Module theme = reg.manager.get("visual_theme").orElseThrow();
+        String[] ids = {"wings", "custom_cape", "particle_aura", "aura_rings", "sky_atmosphere"};
+        ctx.runOnClient(mc -> { for (String id : ids) reg.manager.get(id).orElseThrow().setEnabled(true); });
+        for (String name : new String[]{"Frost", "Champagne", "Obsidian", "Graphite", "Silver"}) {
+            openCards(ctx, theme);
+            if (name.equals("Frost")) ctx.takeScreenshot("cards_theme");
+            boolean clicked = clickCard(ctx, name);
+            closeMenu(ctx);
+            boolean all = ctx.computeOnClient(mc -> {
+                for (String id : new String[]{"wings", "custom_cape", "particle_trail", "particle_aura", "aura_rings", "hit_effects"})
+                    for (var s : reg.manager.get(id).orElseThrow().settings()) if (s.name.equals("Colours") && !s.get().equals(name)) return false;
+                return reg.atmosphere.look.get().equals(dev.vexx.client.modules.visuals.VisualTheme.skyFor(name));
+            });
+            ctx.waitTicks(20);
+            ctx.takeScreenshot("theme_" + name);
+            check(clicked && all, "clicking the " + name + " theme colours all six cosmetics and sets the sky look (" + drawn(ctx) + ")");
+        }
+        ctx.runOnClient(mc -> { reg.atmosphere.look.set("Natural"); reg.manager.resetAll(); });
+        ctx.waitTicks(30);
+    }
+
+    private void trailAndAura(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        Module aura = reg.manager.get("particle_aura").orElseThrow();
+        Module trail = reg.manager.get("particle_trail").orElseThrow();
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            mc.player.setYaw(0f); mc.player.setPitch(18f);
+            dev.vexx.client.mc.WorldCosmeticRenderer.record = true;
+        });
+        ctx.waitTicks(30);
+        Path bare = ctx.takeScreenshot("aura_bare");
+        java.util.Set<String> looks = new java.util.HashSet<>();
+        for (String style : dev.vexx.client.modules.visuals.ParticleAura.STYLES) {
+            openCards(ctx, aura);
+            if (style.equals("Orbit")) ctx.takeScreenshot("cards_aura");
+            boolean clicked = clickCard(ctx, "s:" + style);
+            closeMenu(ctx);
+            ctx.runOnClient(mc -> setting(aura, "Amount", 8));
+            ctx.waitTicks(10);
+            String now = drawn(ctx);
+            looks.add(now);
+            Path shot = ctx.takeScreenshot("aura_" + style);
+            check(clicked && ctx.computeOnClient(mc -> aura.isEnabled()) && !now.startsWith("0 ") && changed(bare, shot) > 0.0005,
+                    "Particle Aura " + style + " chosen from its card draws around you (" + now + ", " + pct(changed(bare, shot)) + ")");
+        }
+        check(looks.size() == 6, "the six aura styles draw six different things");
+        openCards(ctx, aura);
+        clickCard(ctx, "c:Champagne");
+        closeMenu(ctx);
+        check(ctx.computeOnClient(mc -> ((dev.vexx.client.modules.visuals.ParticleAura) aura).theme().equals("Champagne")), "an aura colour card changes its theme");
+        ctx.takeScreenshot("aura_champagne");
+        ctx.runOnClient(mc -> aura.setEnabled(false));
+        ctx.waitTicks(10);
+        check(drawn(ctx).startsWith("0 "), "Particle Aura draws nothing once switched off");
+
+        for (String style : dev.vexx.client.modules.visuals.ParticleTrail.STYLES) {
+            openCards(ctx, trail);
+            if (style.equals("Ribbon")) ctx.takeScreenshot("cards_trail");
+            boolean clicked = clickCard(ctx, "s:" + style);
+            closeMenu(ctx);
+            ctx.runOnClient(mc -> { setting(trail, "Ribbon time", 3.0); mc.player.setYaw(-90f); mc.player.setPitch(22f); });
+            ctx.waitTicks(10);
+            for (int i = 0; i < 18; i++) { sp.getServer().runCommand("execute as @a at @s run tp @s ~0.3 ~ ~"); ctx.waitTick(); }
+            ctx.waitTick();
+            String now = drawn(ctx);
+            ctx.takeScreenshot("trail_" + style);
+            check(clicked && ctx.computeOnClient(mc -> trail.isEnabled()) && !now.startsWith("0 "), "Particle Trail " + style + " chosen from its card is left behind a walking player (" + now + ")");
+            ctx.waitTicks(100);
+            check(drawn(ctx).startsWith("0 "), "Particle Trail " + style + " is gone after standing still");
+            ctx.runOnClient(mc -> trail.setEnabled(false));
+            sp.getServer().runCommand("execute as @a at @s run tp @s ~-5.4 ~ ~");
+            ctx.waitTicks(5);
+        }
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); mc.player.setYaw(0f); mc.player.setPitch(0f); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
+        ctx.waitTicks(10);
+    }
+
+    private void wingSettings(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        var wings = (dev.vexx.client.modules.visuals.Wings) reg.manager.get("wings").orElseThrow();
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); mc.player.setYaw(0f); mc.player.setPitch(10f);
+            setting(wings, "Unfold speed", 0.4);
+            wings.setEnabled(true);
+        });
+        for (int i = 0; i < 100 && wings.lastUnfold < 1; i++) ctx.waitTick();
+        ctx.runOnClient(mc -> wings.setEnabled(false));
+        java.util.List<Double> folding = new java.util.ArrayList<>();
+        boolean drewWhileFolding = false, shot = false;
+        for (int i = 0; i < 100; i++) {
+            ctx.waitTick();
+            folding.add(wings.lastUnfold);
+            if (wings.lastUnfold > 0 && wings.lastUnfold < 0.9) drewWhileFolding |= dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame > 0;
+            if (!shot && wings.lastUnfold < 0.6) { ctx.takeScreenshot("wings_folding"); shot = true; }
+            if (wings.lastUnfold == 0) break;
+        }
+        boolean falling = true;
+        for (int i = 1; i < folding.size(); i++) falling &= folding.get(i) <= folding.get(i - 1);
+        String path = folding.stream().limit(14).map(v -> String.format("%.2f", v)).collect(java.util.stream.Collectors.joining(" "));
+        check(falling && drewWhileFolding && wings.lastUnfold == 0 && folding.size() >= 4, "Wings fold away over several frames after being switched off (" + path + ")");
+        ctx.waitTicks(3);
+        check(dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame == 0, "nothing is drawn once they have folded away");
+
+        ctx.runOnClient(mc -> { setting(wings, "Unfold speed", 2.0); setting(wings, "Show", "Moving"); wings.setEnabled(true); });
+        ctx.waitTicks(20);
+        check(wings.lastUnfold == 0, "Show=Moving keeps the wings folded while standing");
+        ctx.getInput().holdKey(o -> o.forwardKey);
+        ctx.waitTicks(20);
+        double walking = wings.lastUnfold;
+        ctx.takeScreenshot("wings_only_moving");
+        ctx.getInput().releaseKey(o -> o.forwardKey);
+        check(walking > 0.6, "Show=Moving opens them while you walk (" + String.format("%.2f", walking) + ")");
+        for (int i = 0; i < 80 && wings.lastUnfold > 0; i++) ctx.waitTick();
+        check(wings.lastUnfold == 0, "and folds them again when you stop");
+
+        ctx.runOnClient(mc -> { setting(wings, "Show", "Always"); setting(wings, "Flap range", 0.0); setting(wings, "Size", 1.0); });
+        for (int i = 0; i < 80 && wings.lastUnfold < 1; i++) ctx.waitTick();
+        ctx.waitTicks(10);
+        Path solid = ctx.takeScreenshot("wings_opacity_100");
+        ctx.runOnClient(mc -> setting(wings, "Opacity", 30));
+        ctx.waitTicks(10);
+        Path faint = ctx.takeScreenshot("wings_opacity_30");
+        check(changed(solid, faint) > 0.005, "the Opacity setting makes the wings see-through (" + pct(changed(solid, faint)) + ")");
+        ctx.runOnClient(mc -> { setting(wings, "Opacity", 100); setting(wings, "Size", 1.6); });
+        ctx.waitTicks(10);
+        check(changed(solid, ctx.takeScreenshot("wings_size_16")) > 0.005, "the Size setting changes them");
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); setting(wings, "Size", 1.0); setting(wings, "Flap range", 14.0); setting(wings, "Unfold speed", 1.0); setting(wings, "Show", "Always");
+            mc.player.setPitch(0f); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
+        ctx.waitTicks(40);
+    }
+
+    private void cosmeticCost(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); mc.player.setYaw(-90f); mc.player.setPitch(18f);
+        });
+        ctx.waitTicks(20);
+        measure(ctx, "cosmetics all off");
+        ctx.runOnClient(mc -> {
+            for (String id : new String[]{"wings", "custom_cape", "particle_trail", "particle_aura", "aura_rings"}) reg.manager.get(id).orElseThrow().setEnabled(true);
+            setting(reg.manager.get("particle_aura").orElseThrow(), "Amount", 10);
+            setting(reg.manager.get("particle_aura").orElseThrow(), "Style", "Embers");
+            setting(reg.manager.get("particle_trail").orElseThrow(), "Style", "Sparkle");
+            setting(reg.manager.get("particle_trail").orElseThrow(), "Ribbon time", 3.0);
+        });
+        for (int i = 0; i < 20; i++) { sp.getServer().runCommand("execute as @a at @s run tp @s ~0.3 ~ ~"); ctx.waitTick(); }
+        measure(ctx, "wings, cape, trail, aura and rings on (heaviest aura)");
+        check(dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame > 300, "the cost run really drew the cosmetics (" + dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame + " faces)");
+        sp.getServer().runCommand("execute as @a at @s run tp @s ~-6 ~ ~");
+        ctx.runOnClient(mc -> reg.manager.resetAll());
+        ctx.waitTicks(30);
+        for (String id : new String[]{"wings", "particle_trail"}) {
+            openCards(ctx, reg.manager.get(id).orElseThrow());
+            measure(ctx, id + " gallery open");
+            closeMenu(ctx);
+        }
+        ctx.runOnClient(mc -> { dev.vexx.client.mc.WorldCosmeticRenderer.record = false; mc.player.setYaw(0f); mc.player.setPitch(0f); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
+        ctx.waitTicks(10);
+    }
+
+    private void measure(ClientGameTestContext ctx, String title) {
+        ctx.runOnClient(mc -> { dev.vexx.client.util.Profiler.reset(); dev.vexx.client.util.Profiler.ON = true; });
+        ctx.waitTicks(100);
+        ctx.runOnClient(mc -> dev.vexx.client.util.Profiler.ON = false);
+        printProfile(title);
     }
 
     // ---------------------------------------------------------------- atmosphere

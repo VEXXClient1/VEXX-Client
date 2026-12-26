@@ -10,6 +10,8 @@
     "EntityRenderManagerMixin",
     "GameRendererMixin",
     "InGameHudMixin",
+    "DrawContextAccessor",
+    "PlayerEntityRendererMixin",
     "PlayerEntityModelMixin"
   ],
   "injectors": {

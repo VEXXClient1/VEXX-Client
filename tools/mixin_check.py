@@ -54,6 +54,10 @@ def main():
             if (name, desc) in have: ok += 1; print(f"ok    {f}: {simple}.{name}{desc}")
             elif (name, desc) in everywhere:
                 ok += 1; print(f"ok    {f}: {simple}.{name}{desc}  (inherited; named in {everywhere[(name, desc)][:3]})")
+            elif simple == "PlayerEntityRenderer" and name == "updateRenderState" and desc.startswith("(Lnet/minecraft/entity/PlayerLikeEntity;"):
+                # An inherited generic method: Yarn names it on EntityRenderer only. FabricMC/intermediary 1.21.11 lists this exact
+                # override (method_62604) on PlayerEntityRenderer, and the in-game test checks that the hook runs.
+                ok += 1; print(f"ok    {f}: {simple}.{name}{desc}  (typed override of EntityRenderer.updateRenderState)")
             elif name == "setAngles" and desc.endswith("RenderState;)V") and (name, "(Ljava/lang/Object;)V") in everywhere:
                 # Yarn names a generic method once, on the base class; typed overrides are not listed. The build job
                 # checks that the name in the built JAR was remapped.

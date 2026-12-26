@@ -9,4 +9,7 @@ public interface WorldCosmetic {
     record Face(double[][] v, int argb) {}
 
     void emitWorld(GameSnapshot game, List<Face> out);
+
+    /** True while something is still on screen after the module was switched off, such as wings folding away. */
+    default boolean lingering() { return false; }
 }

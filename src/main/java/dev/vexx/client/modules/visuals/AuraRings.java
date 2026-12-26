@@ -9,6 +9,9 @@ import dev.vexx.client.gui.Renderer;
 import dev.vexx.client.util.ColorUtil;
 import dev.vexx.client.visual.SoftCosmetic;
 import dev.vexx.client.visual.SoftQuad;
+import dev.vexx.client.visual.Scene3D;
+import dev.vexx.client.visual.Tones;
+import dev.vexx.client.visual.WorldCosmetic;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +19,7 @@ import java.util.List;
 @SuppressWarnings("this-escape")
 public final class AuraRings extends Module implements SoftCosmetic, Previewable {
     public final Setting.Mode style = add(new Setting.Mode("Style", "Shape of the aura.", "Ground", "Ground", "Orbit", "Pulse"));
+    public final Setting.Mode theme = add(new Setting.Mode("Colours", "Colour theme. Custom uses the colour below.", Tones.CUSTOM, Tones.NAMES));
     public final Setting.Color colour = add(new Setting.Color("Colour", "Colour of the light.", 0xFFD8DCE6));
     public final Setting.Num opacity = add(new Setting.Num("Opacity", "How bright the rings are, in percent.", 70, 10, 100, 5));
     public final Setting.Num radius = add(new Setting.Num("Radius", "Distance from you, in blocks.", 0.8, 0.4, 2.0, 0.1));
@@ -56,7 +60,7 @@ public final class AuraRings extends Module implements SoftCosmetic, Previewable
 
     /** A flat ring that fades at both edges. With a tail it also fades around the circle, like a comet. */
     private void ring(List<SoftQuad> out, double x, double y, double z, double r, double width, double turn, float alpha, boolean tail) {
-        int rgb = colour.get() & 0xFFFFFF;
+        int rgb = Tones.of(theme.get(), colour.get(), colour.get()).primary() & 0xFFFFFF;
         for (int i = 0; i < SEGMENTS; i++) {
             double a0 = turn + i * Math.PI * 2 / SEGMENTS, a1 = turn + (i + 1) * Math.PI * 2 / SEGMENTS;
             int c0 = argb(alpha * (tail ? (float) i / SEGMENTS : 1f), rgb), c1 = argb(alpha * (tail ? (float) (i + 1) / SEGMENTS : 1f), rgb);
@@ -87,23 +91,19 @@ public final class AuraRings extends Module implements SoftCosmetic, Previewable
 
     @Override public String previewSelected() { return style.get(); }
 
+    @Override public boolean enableOnChoose() { return true; }
+
     @Override public void previewChoose(String id) { style.set(id); }
 
     @Override
     public void drawPreview(Renderer r, Previewable.Item item, float x, float y, float w, float h, float seconds) {
-        r.fillGradientV(x, y, w, h, 0xFF17181C, 0xFF08080A);
-        float s = h / 3.0f, cx = x + w / 2, ground = y + h * 0.82f;
-        r.fillRoundRect(cx - s * 0.22f, ground - s * 1.8f, s * 0.44f, s * 1.8f, 3, 0xFF3A3A40); // a stand-in player
+        List<WorldCosmetic.Face> faces = new ArrayList<>();
+        // a menu quad has one colour, so each soft face uses the average of its corners
         for (SoftQuad q : rings(item.id(), 0, 0, 0, seconds)) {
-            float[] p = new float[8];
-            for (int i = 0; i < 4; i++) {
-                double[] v = q.v()[i];
-                p[i * 2] = (float) (cx + v[0] * s);
-                p[i * 2 + 1] = (float) (ground - v[1] * s + v[2] * s * 0.35);
-            }
-            int a = 0;
-            for (int c : q.argb()) a += ColorUtil.a(c);
-            if (a >= 16) r.fillQuad(p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], ColorUtil.withAlpha(colour.get(), a / 4));
+            int alpha = 0;
+            for (int c : q.argb()) alpha += ColorUtil.a(c);
+            faces.add(new WorldCosmetic.Face(q.v(), ColorUtil.withAlpha(q.argb()[0], alpha / 4)));
         }
+        Scene3D.camera(Scene3D.swing(seconds), 0.42, 0.9, Math.max(2.6, radius.get() * 3.2)).draw(r, x, y, w, h, null, faces);
     }
 }

@@ -105,6 +105,17 @@ public final class VexxClient implements ClientModInitializer {
         if (mc.world == null || mc.options.hudHidden) return false; // the custom characters are part of the HUD layer
         return registry.customModels.isActive(environment(mc)) && registry.customModels.replaces(distance);
     }
+    /** How many times the account cape was suppressed, for the in-game tests. */
+    public static volatile int ownCapeHidden;
+
+    /** True for your own player while Custom Cape is on. */
+    public static boolean replacesOwnCape(Object entity) {
+        if (registry == null || entity != MinecraftClient.getInstance().player) return false;
+        boolean on = registry.manager.get("custom_cape").map(Module::isEnabled).orElse(false);
+        if (on) ownCapeHidden++;
+        return on;
+    }
+
     /** True for the overworld; Sky Mod and Time Changer leave the Nether, the End and custom dimensions alone. */
     public static boolean isOverworld(net.minecraft.world.World world) {
         return world != null && "overworld".equals(world.getRegistryKey().getValue().getPath());

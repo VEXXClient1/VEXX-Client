@@ -7,90 +7,104 @@ import dev.vexx.client.game.GameSnapshot;
 import dev.vexx.client.gui.Previewable;
 import dev.vexx.client.gui.Renderer;
 import dev.vexx.client.models.ModelDraw;
-import dev.vexx.client.util.ColorUtil;
-import dev.vexx.client.visual.ModelFaces;
+import dev.vexx.client.visual.Scene3D;
 import dev.vexx.client.visual.SelfPose;
+import dev.vexx.client.visual.Tones;
 import dev.vexx.client.visual.WorldCosmetic;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Cosmetic 3D wings on your back, with a flapping animation. They are drawn by the client in third person (like the
- * other model drawing in Vexx), so only you see them.
+ * Cosmetic 3D wings on your back. They fold out when they appear and fold away when they leave, flap while they are
+ * open, and are drawn by the client in third person, so only you see them.
  */
 @SuppressWarnings("this-escape")
 public final class Wings extends Module implements WorldCosmetic, Previewable {
-    public static final String[] SCHEMES = {"Silver", "Obsidian", "Frost", "Custom"};
+    public static final String[] STYLES = {"Feathered", "Blade"};
+    public static final String[] SHOW = {"Always", "Moving", "Standing still", "In the air"};
 
-    private final Setting.Mode style = add(new Setting.Mode("Style", "Shape of the wings.", "Feathered", "Feathered", "Blade"));
-    private final Setting.Mode scheme = add(new Setting.Mode("Colours", "Colour scheme.", "Silver", SCHEMES));
-    private final Setting.Color custom = add(new Setting.Color("Custom colour", "Colour used by the Custom scheme.", 0xFFB8B8C0));
+    private final Setting.Mode style = add(new Setting.Mode("Style", "Shape of the wings.", "Feathered", STYLES));
+    private final Setting.Mode scheme = add(new Setting.Mode("Colours", "Colour theme.", "Silver", Tones.NAMES));
+    private final Setting.Color custom = add(new Setting.Color("Custom colour", "Outer colour of the Custom theme.", 0xFFB8B8C0));
+    private final Setting.Color custom2 = add(new Setting.Color("Custom second colour", "Inner colour of the Custom theme.", 0xFF6E6E78));
     private final Setting.Num size = add(new Setting.Num("Size", "Size of the wings.", 1.0, 0.5, 2.0, 0.1));
     private final Setting.Num flapRange = add(new Setting.Num("Flap range", "How far the wings swing, in degrees.", 14, 0, 35, 1));
     private final Setting.Num flapSpeed = add(new Setting.Num("Flap speed", "Flaps per second while standing still; faster as you move.", 0.8, 0.2, 3.0, 0.1));
+    private final Setting.Num foldSpeed = add(new Setting.Num("Unfold speed", "How quickly the wings open and close.", 1.0, 0.4, 2.5, 0.1));
+    private final Setting.Mode show = add(new Setting.Mode("Show", "When the wings are out. They fold away smoothly the rest of the time.", "Always", SHOW));
+    private final Setting.Num opacity = add(new Setting.Num("Opacity", "How solid the wings are, in percent.", 100, 20, 100, 5));
+    private final Setting.Bool frontView = add(new Setting.Bool("Show in front view", "Keep the wings when the camera looks at your face.", true));
 
     private final SelfPose.Speed speed = new SelfPose.Speed();
-    private double phase;
-    private long lastMs;
-    /** When the wings began unfolding: -1 means "on the next frame", 0 means already open. */
-    private long unfoldStart;
+    private double phase, open, openVelocity, lastY;
+    private long lastMs, airUntil, moveUntil;
     /** What the last frame drew, for tests. */
     public volatile int lastQuadCount;
     public volatile double lastFlapDeg;
-    /** How far the wings had opened on the last drawn frame, 0 to 1. */
+    /** How far the wings had opened on the last frame, 0 to 1. */
     public volatile double lastUnfold;
-    public static final double UNFOLD_MS = 900;
 
     public Wings() {
-        super("wings", "Wings", "Flapping 3D wings on your back. Visible to you in third person. Client side only.", Restriction.NONE, Category.VISUALS);
+        super("wings", "Wings", "Flapping 3D wings on your back. Visible to you in third person. Right-click to preview.", Restriction.NONE, Category.VISUALS);
     }
 
-    @Override protected void onEnable() { unfoldStart = -1; lastUnfold = 0; }
+    @Override public boolean lingering() { return open > 0; }
 
-    static int[] palette(String scheme, int custom) {
-        return switch (scheme) {
-            case "Obsidian" -> new int[]{0xFF1A1A1F, 0xFF34343B};
-            case "Frost" -> new int[]{0xFFDDE8F2, 0xFF9DB8D2};
-            case "Custom" -> new int[]{custom | 0xFF000000, ColorUtil.lerp(custom | 0xFF000000, 0xFFFFFFFF, 0.35f)};
-            default -> new int[]{0xFFD2D2D8, 0xFF8E8E98};
-        };
-    }
-
-    /** One flat piece of a wing in model pixels (16 to a block): four corners {x out, y up, z}, which palette colour and how bright. */
+    /** One flat piece of a wing in model pixels (16 to a block): four corners {x out, y up, z}, which tone and how bright. */
     record Piece(double[][] v, int colour, double shade) {}
 
-    private static final List<Piece> FEATHERED = shape("Feathered"), BLADE = shape("Blade");
     /** Where each wing joins the back (x is mirrored for the other side). */
     private static final double ROOT_X = 1.5, ROOT_Y = 21.5;
+    private static final double[][] BONE_OPEN = {{ROOT_X, ROOT_Y}, {6, 26}, {11, 28}, {17, 25.5}};
+    private static final double[][] BONE_FOLDED = {{ROOT_X, ROOT_Y}, {3.0, 24.8}, {4.0, 27.0}, {5.4, 22.5}};
 
-    /** The right-hand wing (x positive). The left one is its mirror image. */
-    static List<Piece> shape(String style) {
+    private static double smooth(double t) {
+        t = Math.max(0, Math.min(1, t));
+        return t * t * t * (t * (t * 6 - 15) + 10);
+    }
+
+    /** The right-hand wing (x positive) at a given openness. The left one is its mirror image. */
+    static List<Piece> shape(String style, double openness) {
         List<Piece> out = new ArrayList<>();
-        double[][] bone = {{ROOT_X, ROOT_Y}, {6, 26}, {11, 28}, {17, 25.5}};
+        double arm = smooth(openness * 1.25);
+        double[][] bone = new double[4][];
+        for (int k = 0; k < 4; k++) {
+            bone[k] = new double[]{BONE_FOLDED[k][0] + (BONE_OPEN[k][0] - BONE_FOLDED[k][0]) * arm,
+                    BONE_FOLDED[k][1] + (BONE_OPEN[k][1] - BONE_FOLDED[k][1]) * arm};
+        }
         if (style.equals("Blade")) {
             double[] at = {0.35, 0.5, 0.65, 0.8, 0.93, 1.0}, len = {11, 14, 16, 16, 14, 11}, angle = {8, 22, 38, 55, 72, 92};
-            for (int k = 0; k < at.length; k++) feather(out, along(bone, at[k]), len[k], angle[k], 1.5, -3.0 - 0.06 * k, k % 2, 1.0 - 0.04 * (k % 2), 0.02);
+            for (int k = 0; k < at.length; k++) {
+                double fan = fan(openness, (double) k / at.length);
+                feather(out, along(bone, at[k]), len[k] * (0.7 + 0.3 * fan), angle[k] * (0.1 + 0.9 * fan), 1.5, -3.0 - 0.06 * k, k % 2, 1.0 - 0.04 * (k % 2), 0.02);
+            }
         } else {
             for (int k = 0; k < 8; k++) { // secondaries: under the arm, nearly straight down
-                double f = k / 7.0;
-                feather(out, along(bone, 0.04 + 0.6 * f), 8.5 + 4.0 * f, 2 + 30 * f, 1.7, -3.0 - 0.05 * k, 1, 0.92 + 0.08 * (k % 2), 0.45);
+                double f = k / 7.0, fan = fan(openness, f * 0.5);
+                feather(out, along(bone, 0.04 + 0.6 * f), (8.5 + 4.0 * f) * (0.75 + 0.25 * fan), (2 + 30 * f) * (0.15 + 0.85 * fan), 1.7,
+                        -3.0 - 0.05 * k, 1, 0.92 + 0.08 * (k % 2), 0.45);
             }
             for (int k = 0; k < 7; k++) { // primaries: the long outer fan
-                double f = k / 6.0;
-                feather(out, along(bone, 0.66 + 0.34 * f), 13.5 - 3.0 * Math.abs(f - 0.45), 36 + 52 * f, 1.5, -3.45 - 0.05 * k, k % 2 == 0 ? 0 : 1, 0.96, 0.3);
+                double f = k / 6.0, fan = fan(openness, 0.4 + 0.6 * f);
+                feather(out, along(bone, 0.66 + 0.34 * f), (13.5 - 3.0 * Math.abs(f - 0.45)) * (0.7 + 0.3 * fan), (36 + 52 * f) * (0.1 + 0.9 * fan), 1.5,
+                        -3.45 - 0.05 * k, k % 2 == 0 ? 0 : 1, 0.96, 0.3);
             }
             for (int k = 0; k < 11; k++) { // coverts: the short row that hides the roots of the long ones
-                double f = k / 10.0;
-                feather(out, along(bone, 0.02 + 0.9 * f), 4.5 + 1.5 * Math.sin(Math.PI * f), 6 + 62 * f, 1.3, -3.9 - 0.03 * k, 0, 0.9 + 0.1 * (k % 2), 0.55);
+                double f = k / 10.0, fan = fan(openness, f * 0.7);
+                feather(out, along(bone, 0.02 + 0.9 * f), 4.5 + 1.5 * Math.sin(Math.PI * f), (6 + 62 * f) * (0.2 + 0.8 * fan), 1.3,
+                        -3.9 - 0.03 * k, 0, 0.9 + 0.1 * (k % 2), 0.55);
             }
         }
         for (int k = 0; k < bone.length - 1; k++) { // the leading edge
             double[] a = bone[k], b = bone[k + 1];
             double t0 = 1.5 - 0.35 * k, t1 = 1.5 - 0.35 * (k + 1);
-            out.add(new Piece(new double[][]{{a[0], a[1] + t0 * 0.6, -4.3}, {b[0], b[1] + t1 * 0.6, -4.3}, {b[0], b[1] - t1, -4.3}, {a[0], a[1] - t0, -4.3}}, 0, 1.0));
+            out.add(new Piece(new double[][]{{a[0], a[1] + t0 * 0.6, -4.3}, {b[0], b[1] + t1 * 0.6, -4.3}, {b[0], b[1] - t1, -4.3}, {a[0], a[1] - t0, -4.3}}, 2, 0.92));
         }
-        return List.copyOf(out);
+        return out;
     }
+
+    /** Each feather starts to spread a little after the one before it, so the wing opens like a fan. */
+    private static double fan(double openness, double order) { return smooth(openness * 1.35 - 0.35 * order); }
 
     /** A point a fraction of the way along the bone. */
     private static double[] along(double[][] bone, double f) {
@@ -112,8 +126,6 @@ public final class Wings extends Module implements WorldCosmetic, Previewable {
         out.add(new Piece(new double[][]{m1, e1, e2, m2}, colour, shade * 0.78));
     }
 
-    private static List<Piece> pieces(String style) { return style.equals("Blade") ? BLADE : FEATHERED; }
-
     /** Turns a right-wing point about the root by the flap angle; the outer parts also sweep back. Side -1 mirrors it. */
     private static double[] pose(double[] p, int side, double flapRad, double scale) {
         double x = (p[0] - ROOT_X) * scale, y = (p[1] - ROOT_Y) * scale;
@@ -122,82 +134,114 @@ public final class Wings extends Module implements WorldCosmetic, Previewable {
         return new double[]{side * (ROOT_X + rx), ROOT_Y + ry, -2.6 + (p[2] + 2.6) * scale - sweep};
     }
 
-    @Override
-    public void emitWorld(GameSnapshot g, List<WorldCosmetic.Face> out) {
-        double v = speed.update(g);
-        if (!g.inWorld() || !g.player().thirdPerson()) return;
-        double t = g.nowMs() / 1000.0;
-        double moving = Math.min(1.0, v / 4.0);
-        // the phase is accumulated so a change of speed never makes the wings jump
-        double dt = lastMs == 0 ? 0 : Math.min(0.1, (g.nowMs() - lastMs) / 1000.0);
-        lastMs = g.nowMs();
-        phase += dt * Math.PI * 2 * flapSpeed.get() * (1.0 + 1.2 * moving);
-        // a quicker downstroke and a slower lift reads like a real wing beat
-        double flap = flapRange.get() * (1.0 + 0.7 * moving) * Math.sin(phase + 0.35 * Math.sin(phase));
-        if (unfoldStart == -1) unfoldStart = g.nowMs();
-        double u = unfoldStart == 0 ? 1 : Math.min(1.0, (g.nowMs() - unfoldStart) / UNFOLD_MS);
-        double unfold = u * u * (3 - 2 * u); // eases out of the folded pose and settles into the open one
-        lastUnfold = unfold;
-        lastFlapDeg = flap;
-        double unit = size.get() / 16.0, grow = 0.35 + 0.65 * unfold, flapRad = Math.toRadians(flap + 45 * (1 - unfold));
-        double yaw = Math.toRadians(g.player().bodyYaw()), cy = Math.cos(yaw), sy = Math.sin(yaw);
-        double oy = g.playerY() + (g.player().sneaking() ? -0.12 : 0);
-        int[] colours = palette(scheme.get(), custom.get());
-        int count = 0;
+    /** Builds both wings for a player standing at (x, y, z) facing {@code yawDeg}. */
+    private static void build(List<WorldCosmetic.Face> out, String style, Tones tones, double openness, double flapDeg, double scale,
+                              double alpha, double x, double y, double z, double yawDeg) {
+        int[] colours = {tones.primary(), tones.secondary(), tones.highlight()};
+        double unit = scale / 16.0, grow = 0.6 + 0.4 * smooth(openness), flapRad = Math.toRadians(flapDeg);
+        double yaw = Math.toRadians(yawDeg), cy = Math.cos(yaw), sy = Math.sin(yaw);
+        int a = (int) Math.round(255 * Math.max(0, Math.min(1, alpha))) << 24;
         for (int side = -1; side <= 1; side += 2) {
-            for (Piece piece : pieces(style.get())) {
+            for (Piece piece : shape(style, openness)) {
                 double[][] w = new double[4][];
                 for (int i = 0; i < 4; i++) {
                     double[] m = pose(piece.v()[i], side, flapRad, grow);
-                    w[i] = new double[]{g.playerX() + m[0] * unit * cy - m[2] * unit * sy, oy + m[1] * unit, g.playerZ() + m[0] * unit * sy + m[2] * unit * cy};
+                    w[i] = new double[]{x + m[0] * unit * cy - m[2] * unit * sy, y + m[1] * unit, z + m[0] * unit * sy + m[2] * unit * cy};
                 }
-                int argb = 0xFF000000 | (ModelDraw.shade(colours[piece.colour()], piece.shade()) & 0xFFFFFF);
+                int argb = a | (ModelDraw.shade(colours[piece.colour()], piece.shade()) & 0xFFFFFF);
                 out.add(new WorldCosmetic.Face(w, argb));
                 out.add(new WorldCosmetic.Face(new double[][]{w[3], w[2], w[1], w[0]}, argb)); // seen from the front too
-                count++;
             }
         }
-        lastQuadCount = count;
     }
+
+    /** Open feathered wings on a player at the origin, for the theme preview. */
+    static void preview(List<WorldCosmetic.Face> out, Tones tones, float seconds) {
+        build(out, "Feathered", tones, 1.0, 10 * Math.sin(seconds * 5), 0.85, 1.0, 0, 0, 0, 0);
+    }
+
+    private boolean wanted(GameSnapshot g, double v) {
+        if (!isEnabled()) return false;
+        long now = g.nowMs();
+        if (lastMs != 0 && Math.abs(g.playerY() - lastY) > 0.02) airUntil = now + 350;
+        if (v > 0.6) moveUntil = now + 350; // a short grace, so the wings do not twitch at the edges of a state
+        lastY = g.playerY();
+        return switch (show.get()) {
+            case "Moving" -> now < moveUntil;
+            case "Standing still" -> now >= moveUntil && now >= airUntil;
+            case "In the air" -> now < airUntil;
+            default -> true;
+        };
+    }
+
+    @Override
+    public void emitWorld(GameSnapshot g, List<WorldCosmetic.Face> out) {
+        if (!g.inWorld()) { open = 0; openVelocity = 0; lastMs = 0; lastUnfold = 0; return; }
+        double v = speed.update(g);
+        double target = wanted(g, v) ? 1 : 0;
+        double dt = lastMs == 0 ? 0 : Math.max(0, Math.min(0.1, (g.nowMs() - lastMs) / 1000.0));
+        lastMs = g.nowMs();
+        // a critically damped spring: smooth from rest, no overshoot, and it can turn round halfway without a jump
+        double w = 7.0 * foldSpeed.get(), d = open - target, c = openVelocity + w * d, decay = Math.exp(-w * dt);
+        open = target + (d + c * dt) * decay;
+        openVelocity = (openVelocity - w * c * dt) * decay;
+        if (Math.abs(open - target) < 0.004) { open = target; openVelocity = 0; }
+        open = Math.max(0, Math.min(1, open));
+        lastUnfold = open;
+
+        double moving = Math.min(1.0, v / 4.0);
+        // the phase is accumulated so a change of speed never makes the wings jump
+        phase += dt * Math.PI * 2 * flapSpeed.get() * (1.0 + 1.2 * moving);
+        // a quicker downstroke and a slower lift reads like a real wing beat
+        double flap = flapRange.get() * (1.0 + 0.7 * moving) * Math.sin(phase + 0.35 * Math.sin(phase)) * open;
+        lastFlapDeg = flap;
+        lastQuadCount = 0;
+        if (open <= 0 || !g.player().thirdPerson()) return;
+        if (!frontView.get() && !SelfPose.backVisible(g)) return;
+        int before = out.size();
+        // switched off, the last stretch of the fold also fades
+        double fade = isEnabled() || open > 0.35 ? 1 : open / 0.35;
+        build(out, style.get(), tones(), open, flap + 40 * (1 - open), size.get(), opacity.get() / 100.0 * fade,
+                g.playerX(), g.playerY() + (g.player().sneaking() ? -0.12 : 0), g.playerZ(), g.player().bodyYaw());
+        lastQuadCount = (out.size() - before) / 2;
+    }
+
+    private Tones tones() { return Tones.of(scheme.get(), custom.get(), custom2.get()); }
+
+    /** The colour theme in use. */
+    public String theme() { return scheme.get(); }
+
+    public void setTheme(String name) { scheme.set(name); }
 
     // ---- previews in the menu ----
 
-    @Override public String previewTitle() { return "Wing styles"; }
+    @Override public String previewTitle() { return "Wings"; }
 
     @Override public List<Previewable.Item> previewItems() {
         List<Previewable.Item> items = new ArrayList<>();
-        for (String st : new String[]{"Feathered", "Blade"}) {
-            for (String sc : SCHEMES) items.add(new Previewable.Item(st + "/" + sc, st + " " + sc, st.equals("Blade") ? "Sharp blades in " + sc + "." : "Layered feathers in " + sc + "."));
-        }
+        for (String st : STYLES) items.add(new Previewable.Item("s:" + st, st, st.equals("Blade") ? "Long sharp blades." : "Layered feathers."));
+        for (String sc : Tones.NAMES) items.add(new Previewable.Item("c:" + sc, sc, sc.equals(Tones.CUSTOM) ? "Your two custom colours." : "The " + sc + " theme."));
         return items;
     }
 
-    @Override public String previewSelected() { return style.get() + "/" + scheme.get(); }
+    @Override public String previewSelected() { return "s:" + style.get(); }
+
+    @Override public boolean isSelected(String id) { return id.equals("s:" + style.get()) || id.equals("c:" + scheme.get()); }
+
+    @Override public boolean enableOnChoose() { return true; }
 
     @Override public void previewChoose(String id) {
-        String[] parts = id.split("/");
-        style.set(parts[0]);
-        scheme.set(parts[1]);
+        if (id.startsWith("s:")) style.set(id.substring(2));
+        else if (id.startsWith("c:")) scheme.set(id.substring(2));
     }
 
     @Override
     public void drawPreview(Renderer r, Previewable.Item item, float x, float y, float w, float h, float seconds) {
-        String[] parts = item.id().split("/");
-        int[] colours = palette(parts[1], custom.get());
-        r.fillGradientV(x, y, w, h, 0xFF17181C, 0xFF08080A);
-        float k = Math.min(w / 60f, h / 40f), cx = x + w / 2, top = y + h * 0.5f;
-        r.fillRoundRect(cx - 3 * k, top - 8 * k, 6 * k, 18 * k, 2, 0xFF3A3A40); // a stand-in back
-        double flap = Math.toRadians(8 * Math.sin(seconds * Math.PI * 2 * flapSpeed.get()));
-        for (int side = -1; side <= 1; side += 2) {
-            for (Piece piece : pieces(parts[0])) {
-                float[] q = new float[8];
-                for (int i = 0; i < 4; i++) {
-                    double[] m = pose(piece.v()[i], side, flap, 1.0);
-                    q[i * 2] = (float) (cx + m[0] * k);
-                    q[i * 2 + 1] = (float) (top - (m[1] - ROOT_Y) * k);
-                }
-                r.fillQuad(q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], 0xFF000000 | (ModelDraw.shade(colours[piece.colour()], piece.shade()) & 0xFFFFFF));
-            }
-        }
+        boolean shapeCard = item.id().startsWith("s:");
+        String st = shapeCard ? item.id().substring(2) : style.get();
+        Tones t = shapeCard ? tones() : Tones.of(item.id().substring(2), custom.get(), custom2.get());
+        List<WorldCosmetic.Face> faces = new ArrayList<>();
+        build(faces, st, t, 1.0, flapRange.get() * Math.sin(seconds * Math.PI * 2 * flapSpeed.get()), size.get(), opacity.get() / 100.0, 0, 0, 0, 0);
+        Scene3D.camera(Scene3D.swing(seconds), 0.12, 1.3, 3.8 * Math.max(1.0, 0.4 + 0.6 * size.get())).draw(r, x, y, w, h, faces, null);
     }
 }

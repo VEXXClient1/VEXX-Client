@@ -9,6 +9,10 @@ import dev.vexx.client.gui.Renderer;
 import dev.vexx.client.util.ColorUtil;
 import dev.vexx.client.visual.Overlay;
 import dev.vexx.client.visual.Projector;
+import dev.vexx.client.visual.Scene3D;
+import dev.vexx.client.visual.Shapes;
+import dev.vexx.client.visual.Tones;
+import dev.vexx.client.visual.WorldCosmetic;
 import dev.vexx.client.visual.SoftCosmetic;
 import dev.vexx.client.visual.SoftQuad;
 import java.util.ArrayList;
@@ -24,10 +28,13 @@ public final class HitEffects extends Module implements SoftCosmetic, Overlay, P
     public static final String[] STYLES = {"Burst", "Ring", "Slash", "Sparks"};
 
     public final Setting.Mode style = add(new Setting.Mode("Style", "Shape of the effect. Right-click the module for moving pictures.", "Burst", STYLES));
+    public final Setting.Mode theme = add(new Setting.Mode("Colours", "Colour theme. Custom uses the colour below.", Tones.CUSTOM, Tones.NAMES));
     public final Setting.Color colour = add(new Setting.Color("Colour", "Colour of the light.", 0xFFE8EAF2));
     public final Setting.Num size = add(new Setting.Num("Size", "Size of the effect.", 1.0, 0.4, 2.5, 0.1));
     public final Setting.Num time = add(new Setting.Num("Duration", "How long it lasts, in seconds.", 0.35, 0.15, 1.2, 0.05));
     public final Setting.Bool marker = add(new Setting.Bool("Hit marker", "Four short strokes around the crosshair when you hit.", true));
+
+    private int light() { return Tones.of(theme.get(), colour.get(), colour.get()).primary(); }
 
     private static final class Hit {
         final double x, y, z;
@@ -85,7 +92,7 @@ public final class HitEffects extends Module implements SoftCosmetic, Overlay, P
                 for (int i = 0; i < 4; i++) {
                     double sx = f[i][0] * size.get(), sy = f[i][1] * size.get();
                     v[i] = new double[]{c[0] + right[0] * sx + up[0] * sy, c[1] + right[1] * sx + up[1] * sy, c[2] + right[2] * sx + up[2] * sy};
-                    col[i] = (Math.round((float) Math.max(0, Math.min(1, f[i][2])) * 255) << 24) | (colour.get() & 0xFFFFFF);
+                    col[i] = (Math.round((float) Math.max(0, Math.min(1, f[i][2])) * 255) << 24) | (light() & 0xFFFFFF);
                 }
                 out.add(new SoftQuad(v, col));
             }
@@ -157,7 +164,7 @@ public final class HitEffects extends Module implements SoftCosmetic, Overlay, P
         if (!marker.get() || hits.isEmpty()) return;
         Hit last = hits.get(hits.size() - 1);
         float k = last.start < 0 ? 0f : (float) Math.min(1, (g.nowMs() - last.start) / (time.get() * 1000));
-        int c = ColorUtil.withAlpha(colour.get(), Math.round(255 * (1f - k)));
+        int c = ColorUtil.withAlpha(light(), Math.round(255 * (1f - k)));
         float cx = sw / 2f, cy = sh / 2f, a = 4f + 2f * k, b = a + 4f;
         for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2) r.drawLine(cx + sx * a, cy + sy * a, cx + sx * b, cy + sy * b, 1f, c);
     }
@@ -173,21 +180,28 @@ public final class HitEffects extends Module implements SoftCosmetic, Overlay, P
 
     @Override public String previewSelected() { return style.get(); }
 
+    @Override public boolean enableOnChoose() { return true; }
+
     @Override public void previewChoose(String id) { style.set(id); }
 
     @Override
     public void drawPreview(Renderer r, Previewable.Item item, float x, float y, float w, float h, float seconds) {
-        r.fillGradientV(x, y, w, h, 0xFF17181C, 0xFF08080A);
-        float s = Math.min(w, h) * 0.42f, cx = x + w / 2f, cy = y + h / 2f;
         float k = 0.1f + 0.65f * ((seconds % 1.1f) / 1.1f); // loops through the bright part, never blank
-        r.pushClip(x, y, w, h);
-        for (double[][] f : shape(item.id(), k, 3)) {
+        Scene3D cam = Scene3D.camera(Scene3D.swing(seconds) * 0.6, 0.1, 1.2, 2.4);
+        // the hit lands on the back of the mannequin, facing the camera
+        double[] eye = cam.eye(), c = {0, 1.2, -0.3};
+        double[][] f = Shapes.facing(c[0], c[1], c[2], eye[0], eye[1], eye[2]);
+        List<WorldCosmetic.Face> faces = new ArrayList<>();
+        for (double[][] q : shape(item.id(), k, 3)) {
+            double[][] v = new double[4][];
             double a = 0;
-            for (double[] v : f) a = Math.max(a, v[2]);
-            r.fillQuad(cx + (float) f[0][0] * s, cy - (float) f[0][1] * s, cx + (float) f[1][0] * s, cy - (float) f[1][1] * s,
-                    cx + (float) f[2][0] * s, cy - (float) f[2][1] * s, cx + (float) f[3][0] * s, cy - (float) f[3][1] * s,
-                    ColorUtil.withAlpha(colour.get(), (int) Math.round(a * 220)));
+            for (int i = 0; i < 4; i++) {
+                double sx = q[i][0] * size.get(), sy = q[i][1] * size.get();
+                v[i] = new double[]{c[0] + f[0][0] * sx + f[1][0] * sy, c[1] + f[0][1] * sx + f[1][1] * sy, c[2] + f[0][2] * sx + f[1][2] * sy};
+                a = Math.max(a, q[i][2]);
+            }
+            faces.add(new WorldCosmetic.Face(v, ColorUtil.withAlpha(light(), (int) Math.round(a * 220))));
         }
-        r.popClip();
+        cam.draw(r, x, y, w, h, faces, null);
     }
 }

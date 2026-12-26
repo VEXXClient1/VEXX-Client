@@ -14,6 +14,12 @@ public interface Previewable {
 
     void previewChoose(String id);
 
+    /** Whether this card shows as "In use". Galleries with two kinds of card (shape and colour) mark one of each. */
+    default boolean isSelected(String id) { return id.equals(previewSelected()); }
+
+    /** True when picking a card should also switch the module on, so the choice is visible straight away. */
+    default boolean enableOnChoose() { return false; }
+
     /** Draws one item inside the given box. {@code seconds} keeps counting up, for spinning previews. */
     void drawPreview(Renderer r, Item item, float x, float y, float w, float h, float seconds);
 }

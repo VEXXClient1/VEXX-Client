@@ -3,6 +3,7 @@ package dev.vexx.client.mc;
 // NOT COMPILED here. Names and descriptors were checked against the Yarn 1.21.11 mappings (tools/yarn_check.py, tools/mixin_check.py).
 
 import dev.vexx.client.gui.LineSpans;
+import dev.vexx.client.mixin.DrawContextAccessor;
 import dev.vexx.client.gui.Renderer;
 import dev.vexx.client.gui.RoundRectSpans;
 import dev.vexx.client.util.ColorUtil;
@@ -11,7 +12,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.ScreenRect;
 import net.minecraft.util.Identifier;
+import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 
 /** Draws the Vexx GUI, HUD and overlays with Minecraft's DrawContext. */
@@ -94,9 +97,49 @@ public final class McRenderer implements Renderer {
         m.popMatrix();
     }
 
-    @Override public void pushClip(float x, float y, float w, float h) {
-        ctx.enableScissor(Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h));
+    /** Quad batches made since start, for the in-game tests. */
+    public static volatile long quadBatches;
+    /** The clips in force, mirrored here because batched elements carry their own scissor rectangle. */
+    private final java.util.ArrayList<ScreenRect> clips = new java.util.ArrayList<>();
+
+    @Override public void fillQuad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int color) {
+        fillQuads(new float[]{x1, y1, x2, y2, x3, y3, x4, y4}, new int[]{color}, 1);
     }
 
-    @Override public void popClip() { ctx.disableScissor(); }
+    @Override public void fillQuads(float[] xy, int[] colors, int count) {
+        if (count <= 0) return;
+        float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (int i = 0; i < count * 8; i += 2) {
+            minX = Math.min(minX, xy[i]);
+            maxX = Math.max(maxX, xy[i]);
+            minY = Math.min(minY, xy[i + 1]);
+            maxY = Math.max(maxY, xy[i + 1]);
+        }
+        Matrix3x2f pose = new Matrix3x2f(ctx.getMatrices());
+        ScreenRect area = new ScreenRect((int) Math.floor(minX), (int) Math.floor(minY),
+                (int) Math.ceil(maxX - minX) + 1, (int) Math.ceil(maxY - minY) + 1).transformEachVertex(pose);
+        ScreenRect clip = clips.isEmpty() ? null : clips.get(clips.size() - 1);
+        if (clip != null) {
+            area = clip.intersection(area);
+            if (area == null) return;
+        }
+        ((DrawContextAccessor) ctx).vexx$state().addSimpleElement(new QuadBatch(pose, xy, colors, count, clip, area));
+        quadBatches++;
+    }
+
+    @Override public void pushClip(float x, float y, float w, float h) {
+        int x1 = Math.round(x), y1 = Math.round(y), x2 = Math.round(x + w), y2 = Math.round(y + h);
+        ctx.enableScissor(x1, y1, x2, y2);
+        ScreenRect next = new ScreenRect(x1, y1, x2 - x1, y2 - y1).transformEachVertex(ctx.getMatrices());
+        if (!clips.isEmpty()) {
+            ScreenRect both = clips.get(clips.size() - 1).intersection(next);
+            next = both != null ? both : ScreenRect.empty();
+        }
+        clips.add(next);
+    }
+
+    @Override public void popClip() {
+        ctx.disableScissor();
+        if (!clips.isEmpty()) clips.remove(clips.size() - 1);
+    }
 }

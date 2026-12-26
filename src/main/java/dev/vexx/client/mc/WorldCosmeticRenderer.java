@@ -4,6 +4,7 @@ import dev.vexx.client.core.Module;
 import dev.vexx.client.game.GameSnapshot;
 import dev.vexx.client.modules.ModuleRegistry;
 import dev.vexx.client.modules.visuals.SkyAtmosphere;
+import dev.vexx.client.util.Profiler;
 import dev.vexx.client.visual.SoftCosmetic;
 import dev.vexx.client.visual.SoftQuad;
 import dev.vexx.client.visual.WorldCosmetic;
@@ -21,6 +22,10 @@ public final class WorldCosmeticRenderer {
     /** Faces handed to the game since start, and in the last frame. For the in-game tests. */
     public static volatile long facesTotal;
     public static volatile int facesLastFrame;
+
+    /** When set, the faces of each frame are kept in {@link #lastFrame}. For the in-game tests. */
+    public static volatile boolean record;
+    public static volatile List<WorldCosmetic.Face> lastFrame = List.of();
 
     private static final List<WorldCosmetic.Face> FACES = new ArrayList<>();
     private static final List<SoftQuad> SOFT = new ArrayList<>();
@@ -52,6 +57,11 @@ public final class WorldCosmeticRenderer {
     }
 
     static void render(WorldRenderContext context, ModuleRegistry registry) {
+        long sp = Profiler.begin(), sa = sp != 0L ? Profiler.beginAlloc() : 0L;
+        try { renderAll(context, registry); } finally { Profiler.end("world cosmetics, per frame", sp, sa); }
+    }
+
+    private static void renderAll(WorldRenderContext context, ModuleRegistry registry) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || mc.player == null) return;
         GameSnapshot g = null;
@@ -59,9 +69,9 @@ public final class WorldCosmeticRenderer {
         SOFT.clear();
         renderSky(mc, context, registry);
         for (Module m : registry.manager.all()) {
-            if (!(m instanceof WorldCosmetic c) || !m.isEnabled()) continue;
+            if (!(m instanceof WorldCosmetic c) || !(m.isEnabled() || c.lingering())) continue;
             if (g == null) g = McGameView.snapshot(mc, mc.getRenderTickCounter().getTickProgress(false), false, false);
-            if (m.isActive(g)) c.emitWorld(g, FACES);
+            if (m.isActive(g) || !m.isEnabled()) c.emitWorld(g, FACES);
         }
         for (Module m : registry.manager.all()) {
             if (!(m instanceof SoftCosmetic c) || !m.isEnabled()) continue;
@@ -74,6 +84,7 @@ public final class WorldCosmeticRenderer {
             draw(context, SOFT, eye.x, eye.y, eye.z, 1.0);
         }
         facesLastFrame = FACES.size();
+        if (record) lastFrame = List.copyOf(FACES);
         if (FACES.isEmpty()) return;
         facesTotal += FACES.size();
         Vec3d cam = context.worldState().cameraRenderState.pos;

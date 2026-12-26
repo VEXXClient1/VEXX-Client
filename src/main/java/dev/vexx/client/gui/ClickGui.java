@@ -63,6 +63,8 @@ public final class ClickGui {
     private final java.util.HashMap<AnimKey, float[]> tweens = new java.util.HashMap<>();
     private final java.util.HashMap<AnimKey, Integer> animFrames = new java.util.HashMap<>();
     private float galleryScroll, galleryMax;
+    /** Centres of the gallery cards that are on screen, by item id. For the in-game tests. */
+    public final java.util.Map<String, float[]> cardPos = new java.util.LinkedHashMap<>();
     private boolean open;
     private final Smooth openAnim = new Smooth(0f);
     private Category category = Category.values()[0];
@@ -680,11 +682,13 @@ public final class ClickGui {
         galleryMax = Math.max(0, full - titleH - vh);
         galleryScroll = Math.max(0, Math.min(galleryScroll, galleryMax));
         pushClip(r, cx, vy, cardW, vh);
+        cardPos.clear();
         for (int i = 0; i < items.size(); i++) {
             Previewable.Item it = items.get(i);
             float x = cx + gap + (i % cols) * (cw + gap), y = vy + gap - galleryScroll + (i / cols) * (ch + gap);
             if (y + ch < vy || y > vy + vh) continue; // not on screen: skip the expensive 3D picture
-            boolean sel = it.id().equals(g.previewSelected());
+            boolean sel = g.isSelected(it.id());
+            if (live && y + ch * 0.4f > vy && y + ch * 0.4f < vy + vh) cardPos.put(it.id(), new float[]{x + cw / 2f, y + ch * 0.4f});
             boolean hv = hov(x, y, cw, ch);
             float t = anim(it, "cell", sel ? 1f : hv ? 0.6f : 0f, Motion.HOVER);
             r.fillRoundRect(x, y, cw, ch, 8, ColorUtil.lerp(theme.panelAlt(), theme.hover(), t));
@@ -693,7 +697,10 @@ public final class ClickGui {
             r.drawText(fit(r, it.name(), cw - 12, 0.8f), x + (cw - Math.min(cw - 12, r.textWidth(it.name(), 0.8f))) / 2f,
                     y + ch - 22, sel ? theme.text() : theme.textDim(), 0.8f);
             if (sel) r.drawText("In use", x + (cw - r.textWidth("In use", 0.62f)) / 2f, y + ch - 11, theme.accent(), 0.62f);
-            addHit(x, y, cw, ch, (mx, my) -> g.previewChoose(it.id()), null);
+            addHit(x, y, cw, ch, (mx, my) -> {
+                g.previewChoose(it.id());
+                if (g.enableOnChoose() && g instanceof Module chosen) chosen.setEnabled(true);
+            }, null);
             if (hv) tooltip = it.description();
         }
         popClip(r);
@@ -1343,6 +1350,14 @@ public final class ClickGui {
         @Override public void fillRoundRect(float x, float y, float w, float h, float r, int col) { d.fillRoundRect(x, y, w, h, r, c(col)); }
         @Override public void strokeRoundRect(float x, float y, float w, float h, float r, float t, int col) { d.strokeRoundRect(x, y, w, h, r, t, c(col)); }
         @Override public void drawLine(float x1, float y1, float x2, float y2, float t, int col) { d.drawLine(x1, y1, x2, y2, t, c(col)); }
+        @Override public void fillQuad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int col) {
+            d.fillQuad(x1, y1, x2, y2, x3, y3, x4, y4, c(col));
+        }
+        @Override public void fillQuads(float[] xy, int[] colors, int count) {
+            int[] faded = new int[count];
+            for (int i = 0; i < count; i++) faded[i] = c(colors[i]);
+            d.fillQuads(xy, faded, count);
+        }
         @Override public void fillGradientH(float x, float y, float w, float h, int l, int rr) { d.fillGradientH(x, y, w, h, c(l), c(rr)); }
         @Override public void fillGradientV(float x, float y, float w, float h, int t, int b) { d.fillGradientV(x, y, w, h, c(t), c(b)); }
         @Override public void drawText(String t, float x, float y, int col, float sc) { d.drawText(t, x, y, c(col), sc); }

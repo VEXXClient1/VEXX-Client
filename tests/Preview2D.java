@@ -53,6 +53,11 @@ public class Preview2D implements Renderer {
         g.setColor(c(col)); g.setStroke(new BasicStroke(t));
         g.draw(new RoundRectangle2D.Float(x + t / 2, y + t / 2, w - t, h - t, r * 2, r * 2));
     }
+    @Override public void fillQuad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int col) {
+        Path2D.Float p = new Path2D.Float();
+        p.moveTo(x1, y1); p.lineTo(x2, y2); p.lineTo(x3, y3); p.lineTo(x4, y4); p.closePath();
+        g.setColor(c(col)); g.fill(p);
+    }
     @Override public void drawLine(float x1, float y1, float x2, float y2, float t, int col) {
         g.setColor(c(col)); g.setStroke(new BasicStroke(t, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(new java.awt.geom.Line2D.Float(x1, y1, x2, y2));
