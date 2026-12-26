@@ -111,14 +111,17 @@ jobs:
           MESA_GL_VERSION_OVERRIDE: "4.5"
           MESA_GLSL_VERSION_OVERRIDE: "450"
         run: |
-          # A shared CI machine is sometimes too slow to create the test world in time; that is retried once.
+          # Two faults outside VEXX are retried: a shared machine too slow to create the test world, and a race inside
+          # Fabric's gametest network synchroniser. A failed VEXX check is never retried.
           echo "cores: $(nproc)" | tee -a ingame.log; free -m | tee -a ingame.log
           ( sleep 70; for k in 1 2; do for p in $(ps -eo pid,comm --sort=-%cpu | awk '$2=="java"{print $1}' | head -2); do echo "=== jstack $p"; jstack $p | grep -A14 -E '"(Server thread|Render thread|Test thread)"'; done; sleep 20; done ) > threads.log 2>&1 &
           ( while true; do sleep 25; echo "--- top"; top -b -n1 -o %CPU | head -12; done ) > cpu.log 2>&1 &
-          for attempt in 1 2; do
+          for attempt in 1 2 3; do
             echo "=== attempt $attempt" | tee -a ingame.log
-            xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGametest -PvexxGametest --no-daemon --stacktrace 2>&1 | tee -a ingame.log && exit 0
-            grep -q "Timeout loading world" ingame.log || exit 1
+            : > attempt.log
+            xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGametest -PvexxGametest --no-daemon --stacktrace 2>&1 | tee -a ingame.log attempt.log && exit 0
+            grep -q "VexxGameTest\] FAIL" attempt.log && exit 1
+            grep -qE "Timeout loading world|Network synchronizer in invalid state" attempt.log || exit 1
           done
           exit 1
       - name: Summary
@@ -136,7 +139,7 @@ jobs:
           cp build/run/*/logs/latest.log /tmp/shots/game.log 2>/dev/null || true
           cp cpu.log threads.log /tmp/shots/ 2>/dev/null || true
           grep -E "^(cores|Mem)" ingame.log > /tmp/shots/env.txt || true
-          grep "VexxGameTest" ingame.log | sed 's/^.*\[STDOUT\]: //' > /tmp/shots/report.txt || true
+          grep "VexxGameTest" attempt.log | sed 's/^.*\[STDOUT\]: //' > /tmp/shots/report.txt || true
           cd /tmp/shots
           git init -q -b ci-screenshots
           git add -A
