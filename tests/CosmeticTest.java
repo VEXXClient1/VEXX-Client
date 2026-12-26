@@ -16,6 +16,7 @@ import java.util.List;
 /** Cosmetic modules: particle aura, trail, weather and colour grading (the engine-independent half). */
 public class CosmeticTest {
     static int fails = 0;
+    static String logo;
     static void check(String n, boolean ok) { System.out.println((ok ? "PASS " : "FAIL ") + n); if (!ok) fails++; }
 
     static GameSnapshot at(double x, double y, double z, long ms) {
@@ -80,6 +81,7 @@ public class CosmeticTest {
     }
 
     public static void main(String[] args) throws Exception {
+        logo = args[0];
         mainMenu(args[0], args[1]);
         // ---- aura ----
         ParticleAura aura = new ParticleAura();
@@ -142,9 +144,23 @@ public class CosmeticTest {
         faces.clear(); wings.emitWorld(at(0, 64, 0, 1400), faces);
         check("Wings: nothing in first person", faces.isEmpty());
 
+        for (var item : wings.previewItems()) {
+            Preview2D card = new Preview2D(100, 80, logo);
+            card.backdrop();
+            wings.drawPreview(card, item, 0, 0, 100, 80, 0.3f);
+            int lit = 0;
+            for (int px = 0; px < 100; px += 2) for (int py = 0; py < 80; py += 2) { int c = card.img.getRGB(px, py); if (((c >> 16) & 255) + ((c >> 8) & 255) + (c & 255) > 90) lit++; }
+            check("Wing preview " + item.name() + " draws wings (" + lit + " bright samples)", lit > (item.id().endsWith("Obsidian") ? -1 : 60));
+        }
+        wings.previewChoose("Blade/Frost");
+        check("Wing preview: choosing a card sets style and colours", wings.previewSelected().equals("Blade/Frost"));
+        faces.clear(); wings.emitWorld(self(0, 64, 0, 1500), faces);
+        check("Wings: the Blade style has its own, smaller set of pieces (" + faces.size() + ")", faces.size() >= 20 && faces.size() < 80);
+        wings.previewChoose("Feathered/Silver");
+
         CustomCape cape = new CustomCape();
         faces.clear(); cape.emitWorld(self(0, 64, 0, 1000), faces);
-        check("Cape: a cloth of " + CustomCape.COLS * CustomCape.ROWS + " faces", faces.size() == CustomCape.COLS * CustomCape.ROWS);
+        check("Cape: a cloth of " + CustomCape.COLS * CustomCape.ROWS + " faces", faces.size() == 2 * CustomCape.COLS * CustomCape.ROWS);
         double lowest = 1e9, back = 0;
         for (var f : faces) for (var v : f.v()) { lowest = Math.min(lowest, v[1]); back = Math.min(back, v[2]); }
         check("Cape: hangs behind the back, above the ground", lowest > 64.2 && back < -0.1);

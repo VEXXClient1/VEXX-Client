@@ -1129,6 +1129,9 @@ public class VexxGameTest implements FabricClientGameTest {
         for (String style : new String[]{"Feathered", "Blade"}) {
             ctx.runOnClient(mc -> { setting(wings, "Style", style); wings.setEnabled(true); });
             ctx.waitTicks(10);
+            var w = (dev.vexx.client.modules.visuals.Wings) wings;
+            for (int i = 0; i < 60 && w.lastUnfold < 1; i++) ctx.waitTick(); // the unfold runs on the clock, not on ticks
+            check(w.lastUnfold == 1.0, "Wings (" + style + ") have finished unfolding before the picture is judged");
             Path shot = ctx.takeScreenshot("wings_" + style);
             int faces = ctx.computeOnClient(mc -> dev.vexx.client.mc.WorldCosmeticRenderer.facesLastFrame);
             check(faces >= 20 && changed(bare, shot) > 0.01, "Wings (" + style + ") are visible in the world (" + faces + " faces, " + String.format("%.1f", changed(bare, shot) * 100) + "% of the picture changed)");
@@ -1137,6 +1140,13 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_FRONT));
         ctx.waitTicks(10);
         ctx.takeScreenshot("wings_front");
+        for (String id : new String[]{"wings", "custom_cape"}) {
+            ctx.runOnClient(mc -> { VexxClient.openMenu(mc); VexxClient.gui().openGallery(reg.manager.get(id).orElseThrow()); });
+            ctx.waitTicks(30);
+            ctx.takeScreenshot("gallery_" + id);
+            ctx.runOnClient(mc -> mc.setScreen(null));
+            ctx.waitTicks(10);
+        }
         ctx.runOnClient(mc -> { wings.setEnabled(false); mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); });
 
         for (String pattern : new String[]{"Gradient", "Striped"}) {
