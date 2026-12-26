@@ -1,0 +1,438 @@
+[VexxGameTest] --- VEXX title screen
+[VexxGameTest] PASS the VEXX title screen is a real TitleScreen, so the game's own flow still works
+[VexxGameTest] PASS the four VEXX buttons are laid out on the real title screen
+[VexxGameTest] PASS hovering a title button animates it (2.56% of the picture changed)
+[VexxGameTest] PASS a click on empty space leaves the title screen alone
+[VexxGameTest] PASS clicking Settings opens the real Minecraft options screen
+[VexxGameTest] PASS Escape in the options returns to the VEXX title screen
+[VexxGameTest] PASS clicking Multiplayer opens the real multiplayer (or its warning) screen
+[VexxGameTest] PASS the Vexx registry exists once the game is running
+[VexxGameTest] --- boot
+[VexxGameTest] PASS all 53 modules are registered (found 53)
+[VexxGameTest] PASS hook 'sky' has been run by the game (state OK)
+[VexxGameTest] PASS hook 'fov' has been run by the game (state OK)
+[VexxGameTest] PASS hook 'time' has been run by the game (state OK)
+[VexxGameTest] PASS hook 'crosshair' has been run by the game (state OK)
+[VexxGameTest] --- mixins
+[VexxGameTest] PASS mixin applied: vexx$sky is present on SkyRendering
+[VexxGameTest] PASS mixin applied: vexx$begin is present on FogRenderer
+[VexxGameTest] PASS mixin applied: vexx$clearColour is present on FogRenderer
+[VexxGameTest] PASS mixin applied: vexx$bufferColour is present on FogRenderer
+[VexxGameTest] PASS mixin applied: vexx$cloudColour is present on WorldRenderer
+[VexxGameTest] PASS mixin applied: vexx$replacePlayers is present on EntityRenderManager
+[VexxGameTest] PASS mixin applied: vexx$fov is present on GameRenderer
+[VexxGameTest] PASS mixin applied: vexx$crosshair is present on InGameHud
+[VexxGameTest] PASS mixin applied: SkyRenderState implements SkyRenderStateAccessor
+[VexxGameTest] --- gui
+[VexxGameTest] PASS the menu opens as a VexxScreen
+[VexxGameTest] PASS Right Shift closes the menu
+[VexxGameTest] PASS the menu reports itself closed
+[VexxGameTest] PASS Escape closes the menu
+[VexxGameTest] PASS 20 quick open/close cycles end closed with no crash
+[VexxGameTest] --- sky
+[VexxGameTest] PASS sky preset Sunset changes the in-game sky vs vanilla (distance 198)
+[VexxGameTest] PASS sky preset Aurora changes the in-game sky vs vanilla (distance 253)
+[VexxGameTest] PASS sky preset Nebula changes the in-game sky vs vanilla (distance 270)
+[VexxGameTest] PASS sky preset Lightning changes the in-game sky vs vanilla (distance 288)
+[VexxGameTest] PASS Sunset and Aurora look different in-game (distance 105)
+[VexxGameTest] PASS Sunset and Nebula look different in-game (distance 114)
+[VexxGameTest] PASS Sunset and Lightning look different in-game (distance 90)
+[VexxGameTest] PASS Aurora and Nebula look different in-game (distance 81)
+[VexxGameTest] PASS Aurora and Lightning look different in-game (distance 53)
+[VexxGameTest] PASS Nebula and Lightning look different in-game (distance 62)
+[VexxGameTest] info: lightning sky brightness over 20 s ranged 213..277
+[VexxGameTest] PASS Lightning flashes are visible in the real sky (range 64)
+[VexxGameTest] --- time
+[VexxGameTest] PASS Time Changer sunrise (23000): sun/moon/star 4.652/7.793/4.652 equal the game's own 4.651/7.792/4.651
+[VexxGameTest] PASS Time Changer noon (6000): sun/moon/star 0.000/3.142/0.000 equal the game's own 0.000/3.142/0.000
+[VexxGameTest] PASS Time Changer sunset (12000): sun/moon/star 1.354/4.496/1.354 equal the game's own 1.355/4.496/1.355
+[VexxGameTest] PASS Time Changer midnight (18000): sun/moon/star 3.142/6.283/3.142 equal the game's own 3.142/6.283/3.142
+[VexxGameTest] PASS Time Changer: sky at 6000 is brighter than at 18000 (539 vs 73)
+[VexxGameTest] --- sky follows time of day
+[VexxGameTest] PASS Sunset looks different at noon and at midnight (colour distance 210)
+[VexxGameTest] PASS Aurora looks different at noon and at midnight (colour distance 176)
+[VexxGameTest] PASS Nebula looks different at noon and at midnight (colour distance 148)
+[VexxGameTest] PASS Lightning looks different at noon and at midnight (colour distance 135)
+[VexxGameTest] --- fog, clouds, transitions
+[VexxGameTest] info: with Sky Mod off the fog update ran 2256 times and the cloud call 2255 times (colour hooks 4032 / 2016)
+[VexxGameTest] info: fog diagnostics: active=true overworld=true submersion=NONE/4
+[VexxGameTest] info: Sunset: fog update calls 2378, custom fog used 1, cloud call entered 2377
+[VexxGameTest] PASS fog colour hook is called and changes the fog for Sunset (vanilla afccff -> db8b6e)
+[VexxGameTest] PASS the horizon band in the picture differs from vanilla for Sunset (distance 237)
+[VexxGameTest] PASS cloud colour hook is called and changes the cloud colour for Sunset (ffffff -> f3c597, calls 2138)
+[VexxGameTest] info: fog diagnostics: active=true overworld=true submersion=NONE/4
+[VexxGameTest] info: Aurora: fog update calls 2500, custom fog used 1, cloud call entered 2499
+[VexxGameTest] PASS fog colour hook is called and changes the fog for Aurora (vanilla afccff -> 7abcaa)
+[VexxGameTest] PASS the horizon band in the picture differs from vanilla for Aurora (distance 122)
+[VexxGameTest] PASS cloud colour hook is called and changes the cloud colour for Aurora (ffffff -> 9ab7b4, calls 2260)
+[VexxGameTest] info: fog diagnostics: active=true overworld=true submersion=NONE/4
+[VexxGameTest] info: Nebula: fog update calls 2622, custom fog used 1, cloud call entered 2621
+[VexxGameTest] PASS fog colour hook is called and changes the fog for Nebula (vanilla afccff -> 986bb1)
+[VexxGameTest] PASS the horizon band in the picture differs from vanilla for Nebula (distance 163)
+[VexxGameTest] PASS cloud colour hook is called and changes the cloud colour for Nebula (ffffff -> a896c1, calls 2382)
+[VexxGameTest] info: fog diagnostics: active=true overworld=true submersion=NONE/4
+[VexxGameTest] info: Lightning: fog update calls 2744, custom fog used 1, cloud call entered 2743
+[VexxGameTest] PASS fog colour hook is called and changes the fog for Lightning (vanilla afccff -> 707d8f)
+[VexxGameTest] PASS the horizon band in the picture differs from vanilla for Lightning (distance 219)
+[VexxGameTest] PASS cloud colour hook is called and changes the cloud colour for Lightning (ffffff -> 98a3b5, calls 2504)
+[VexxGameTest] info: preset switch Lightning -> Sunset: colour distance 81, largest one-tick step 18, within 10% after 8 ticks
+[VexxGameTest] PASS the two most different presets (Sunset, Lightning) are far enough apart to judge a transition (81)
+[VexxGameTest] PASS the sky really moves to the new preset (moved 84 of 81)
+[VexxGameTest] PASS the switch glides: largest one-tick step 18 of 81
+[VexxGameTest] PASS Clear day preset + Time Changer + Fullbright together: the sky follows the chosen time (4e8fe0 vs 50914)
+[VexxGameTest] --- custom models
+[VexxGameTest] PASS Custom Models is active in singleplayer and replaces a nearby player
+[VexxGameTest] PASS ...but not a player far outside its range
+[VexxGameTest] PASS turned off, it replaces nothing
+[VexxGameTest] PASS Custom Models changes how another player looks in the real world (9.2% of the centre pixels differ)
+[VexxGameTest] --- cosmetics: aura, trail, weather, grading
+[VexxGameTest] PASS baseline: almost no particles are alive with every cosmetic off (0)
+[VexxGameTest] PASS Particle Aura (Orbit): the game now holds real particles (200 created, 115 alive)
+[VexxGameTest] PASS Particle Aura (Halo): the game now holds real particles (200 created, 101 alive)
+[VexxGameTest] PASS Particle Aura (Helix): the game now holds real particles (200 created, 110 alive)
+[VexxGameTest] PASS Particle Aura (Embers): the game now holds real particles (200 created, 192 alive)
+[VexxGameTest] PASS Particle Aura: stops creating particles when switched off
+[VexxGameTest] PASS the test really walks the player (6.0 blocks)
+[VexxGameTest] PASS Particle Trail (Sparkle): walking 6 blocks leaves particles in the game (22 created, 21 alive)
+[VexxGameTest] PASS Particle Trail (Sparkle): nothing is left behind while standing still
+[VexxGameTest] PASS the test really walks the player (6.0 blocks)
+[VexxGameTest] PASS Particle Trail (Footsteps): walking 6 blocks leaves particles in the game (19 created, 16 alive)
+[VexxGameTest] PASS Particle Trail (Footsteps): nothing is left behind while standing still
+[VexxGameTest] PASS Snow: the game is full of falling snow particles (1191 alive)
+[VexxGameTest] PASS Rain: the game is full of falling rain particles (912 alive)
+[VexxGameTest] PASS Weather: no snow is made under a roof (0 alive under a stone ceiling)
+[VexxGameTest] PASS Colour Grading Warm moves the picture toward red/orange (red minus blue +42.9)
+[VexxGameTest] PASS Colour Grading Cool moves the picture toward blue (red minus blue -33.6)
+[VexxGameTest] PASS Colour Grading Noir drains colour (chroma 59.5 -> 20.4)
+[VexxGameTest] PASS Colour Grading Vintage changes the picture (31.1)
+[VexxGameTest] PASS Colour Grading Midnight darkens the picture (brightness -35.2)
+[VexxGameTest] PASS Colour Grading Custom changes the picture (11.6)
+[VexxGameTest] PASS Colour Grading vignette darkens the corners and leaves the centre (corner 169 -> 25, centre 200 -> 200)
+[VexxGameTest] PASS Colour Grading brightness slider lightens and darkens (+40: 208, -40: 134)
+[VexxGameTest] --- wings, cape, afterimages, ribbon
+[VexxGameTest] PASS no cosmetic faces with every cosmetic off
+[VexxGameTest] PASS Wings (Feathered) have finished unfolding before the picture is judged
+[VexxGameTest] PASS Wings (Feathered) are visible in the world (220 faces, 3.2% of the picture changed)
+[VexxGameTest] PASS Wings (Blade) have finished unfolding before the picture is judged
+[VexxGameTest] PASS Wings (Blade) are visible in the world (60 faces, 2.7% of the picture changed)
+[VexxGameTest] PASS Custom Cape (Gradient) is visible on the back (10.4%)
+[VexxGameTest] PASS Custom Cape (Striped) is visible on the back (10.2%)
+[VexxGameTest] PASS Afterimages draws behind a moving player (50 faces)
+[VexxGameTest] PASS Afterimages is gone after standing still
+[VexxGameTest] PASS Particle Trail draws behind a moving player (22 faces)
+[VexxGameTest] PASS Particle Trail is gone after standing still
+[VexxGameTest] --- atmosphere, aura rings, haze
+[VexxGameTest] PASS Atmosphere sends sky faces to the game at 6000
+[VexxGameTest] PASS Atmosphere visibly changes the sky at 6000 (31.5%)
+[VexxGameTest] PASS Atmosphere sends sky faces to the game at 12300
+[VexxGameTest] PASS Atmosphere visibly changes the sky at 12300 (22.1%)
+[VexxGameTest] PASS Atmosphere sends sky faces to the game at 18000
+[VexxGameTest] PASS Atmosphere visibly changes the sky at 18000 (31.6%)
+[VexxGameTest] PASS Hide block clouds removes the square clouds (35.7%)
+[VexxGameTest] PASS the sky layers stay behind the ground (0.0% differs)
+[VexxGameTest] PASS Distance haze changes the far terrain (3.5%)
+[VexxGameTest] PASS Aura Rings (Ground) are visible (1.9%)
+[VexxGameTest] PASS Aura Rings (Orbit) are visible (0.8%)
+[VexxGameTest] PASS Aura Rings (Pulse) are visible (2.8%)
+[VexxGameTest] --- cinematic grading
+[VexxGameTest] PASS Cinematic softens colour (chroma 61.9 -> 32.4)
+[VexxGameTest] PASS Cinematic darkens the corners (186 -> 63)
+[VexxGameTest] PASS the hotbar is drawn on top of the cinema bars (48)
+[VexxGameTest] PASS Cinema bars are black at the top and bottom (0, 0)
+[VexxGameTest] --- atmosphere looks are distinct
+[VexxGameTest] PASS Natural and Sunset look different in game, facing 180 (83.72%)
+[VexxGameTest] PASS Natural and Aurora look different in game, facing 180 (71.57%)
+[VexxGameTest] PASS Natural and Nebula look different in game, facing 180 (73.53%)
+[VexxGameTest] PASS Natural and Overcast look different in game, facing 180 (84.45%)
+[VexxGameTest] PASS Sunset and Aurora look different in game, facing 180 (86.56%)
+[VexxGameTest] PASS Sunset and Nebula look different in game, facing 180 (81.24%)
+[VexxGameTest] PASS Sunset and Overcast look different in game, facing 180 (82.86%)
+[VexxGameTest] PASS Aurora and Nebula look different in game, facing 180 (67.41%)
+[VexxGameTest] PASS Aurora and Overcast look different in game, facing 180 (75.95%)
+[VexxGameTest] PASS Nebula and Overcast look different in game, facing 180 (73.82%)
+[VexxGameTest] PASS Natural and Sunset look different in game, facing 90 (86.05%)
+[VexxGameTest] PASS Natural and Aurora look different in game, facing 90 (62.82%)
+[VexxGameTest] PASS Natural and Nebula look different in game, facing 90 (64.68%)
+[VexxGameTest] PASS Natural and Overcast look different in game, facing 90 (83.36%)
+[VexxGameTest] PASS Sunset and Aurora look different in game, facing 90 (86.58%)
+[VexxGameTest] PASS Sunset and Nebula look different in game, facing 90 (84.94%)
+[VexxGameTest] PASS Sunset and Overcast look different in game, facing 90 (79.87%)
+[VexxGameTest] PASS Aurora and Nebula look different in game, facing 90 (52.76%)
+[VexxGameTest] PASS Aurora and Overcast look different in game, facing 90 (75.65%)
+[VexxGameTest] PASS Nebula and Overcast look different in game, facing 90 (73.50%)
+[VexxGameTest] --- hit effects
+[VexxGameTest] PASS with Hit Effects off an attack records nothing
+[VexxGameTest] PASS Hit Effects Burst appears when you hit (66 faces, 8.31%)
+[VexxGameTest] PASS Hit Effects Burst is gone afterwards
+[VexxGameTest] PASS Hit Effects Ring appears when you hit (112 faces, 9.55%)
+[VexxGameTest] PASS Hit Effects Ring is gone afterwards
+[VexxGameTest] PASS Hit Effects Slash appears when you hit (2 faces, 5.03%)
+[VexxGameTest] PASS Hit Effects Slash is gone afterwards
+[VexxGameTest] PASS Hit Effects Sparks appears when you hit (32 faces, 11.63%)
+[VexxGameTest] PASS Hit Effects Sparks is gone afterwards
+[VexxGameTest] --- emotes
+[VexxGameTest] PASS Emote Wave changes how your character stands (0.39%, idle noise 0.07%)
+[VexxGameTest] PASS Emote Salute changes how your character stands (0.40%, idle noise 0.07%)
+[VexxGameTest] PASS Emote Cheer changes how your character stands (1.11%, idle noise 0.07%)
+[VexxGameTest] PASS Emote Clap changes how your character stands (1.04%, idle noise 0.07%)
+[VexxGameTest] PASS Emote Dab changes how your character stands (1.36%, idle noise 0.07%)
+[VexxGameTest] PASS the emote hook is run by the game's player model
+[VexxGameTest] PASS turning Emotes off returns the normal pose (0.02%)
+[VexxGameTest] --- menu animations
+[VexxGameTest] PASS a module with settings has a row in the menu
+[VexxGameTest] PASS hovering a module row highlights it (3.69%)
+[VexxGameTest] PASS clicking a module unfolds its settings (6.45%)
+[VexxGameTest] PASS the tooltip does not cover the unfolded settings
+[VexxGameTest] PASS preview galleries for hit effects, emotes and atmosphere open and close
+[VexxGameTest] --- all visuals together
+[VexxGameTest] PASS sky, soft effects and cosmetics all draw in the same frame
+[VexxGameTest] PROFILE ---- visuals together
+[VexxGameTest] PROFILE hud frame: overlays + HUD              calls    100  avg    239.5 us  max     553.9 us  alloc     38204 B/call
+[VexxGameTest] PROFILE hud:all elements                       calls    100  avg    213.3 us  max     378.8 us  alloc     37127 B/call
+[VexxGameTest] PROFILE client tick (all of Vexx)              calls    100  avg     99.6 us  max     218.6 us  alloc      4512 B/call
+[VexxGameTest] PROFILE hud frame: world snapshot              calls    100  avg     45.5 us  max     148.2 us  alloc      1464 B/call
+[VexxGameTest] PROFILE overlay:hit_effects                    calls    100  avg     11.8 us  max     216.2 us  alloc       883 B/call
+[VexxGameTest] PROFILE hook: sky colours and angles           calls    100  avg      4.9 us  max      25.8 us  alloc         0 B/call
+[VexxGameTest] --- wings unfold
+[VexxGameTest] PASS Wings unfold from folded to open (0.00 0.01 0.03 0.07 0.13 0.19 0.26 0.34 0.42 0.50 0.58 0.66 0.74 0.81 0.87 0.93 0.97 0.99 1.00)
+[VexxGameTest] PASS switching Wings on again replays the unfold
+[VexxGameTest] --- emotes stop when moving
+[VexxGameTest] PASS standing still, the emote is fully raised (1.0)
+[VexxGameTest] PASS walking lowers the emote (0.0)
+[VexxGameTest] PASS it comes back after you stop (1.0)
+[VexxGameTest] PASS jumping lowers it too (0.01802492)
+[VexxGameTest] PASS with the setting off the emote continues while walking (1.0)
+[VexxGameTest] --- menu open animations
+[VexxGameTest] PASS the settings card opens over several frames ([0.18861452, 0.55845857, 0.911637, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+[VexxGameTest] PASS the preview gallery opens over several frames ([0.110723786, 0.47704625, 0.85754216, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+[VexxGameTest] --- every visual module at once
+[VexxGameTest] PASS 41 visual and HUD modules run together and none fails while drawing []
+[VexxGameTest] --- donut smp modules
+[VexxGameTest] PASS Totem Counter starts at zero with an empty inventory (Totems=0)
+[VexxGameTest] PASS Totem Counter shows 3 after three totems are given (Totems=3)
+[VexxGameTest] PASS Inventory Counter changes when items are added (Inventory=0/36 -> Inventory=4/36)
+[VexxGameTest] PASS Totem Counter drops to 1 when two are removed (Totems=1)
+[VexxGameTest] PASS Armour HUD shows nothing with no armour worn ()
+[VexxGameTest] PASS Armour HUD lists the worn pieces at 100% (Helmet=100% Chest=100%)
+[VexxGameTest] PASS Armour HUD shows lower durability for a damaged helmet (Helmet=24% Chest=100%)
+[VexxGameTest] PASS Nearby Player Display is empty with nobody around ()
+[VexxGameTest] PASS Nearby Player Display lists the player with the right distance (VexxDummy=6m)
+[VexxGameTest] PASS Logout Spots records where the player vanished (1 spot(s), VexxDummy)
+[VexxGameTest] PASS Nearby Player Display is empty again afterwards ()
+[VexxGameTest] --- combat modules
+[VexxGameTest] PASS a real husk exists in the world (health 20.0)
+[VexxGameTest] PASS control: with combat modules off the husk is not damaged
+[VexxGameTest] PASS Kill Aura turns to face the husk (yaw -90.0, wanted about -90)
+[VexxGameTest] PASS Kill Aura damages the husk (health 20.0 -> 16.676373)
+[VexxGameTest] PASS Trigger Bot hits what is under the crosshair (health 20.0 -> 15.88183)
+[VexxGameTest] PASS Trigger Bot leaves a husk alone when it is not under the crosshair
+[VexxGameTest] PASS Aim Assist turns the view toward the husk (yaw -30.0, wanted about -30)
+[VexxGameTest] PASS Aim Assist ignores a husk behind you (yaw stays 0.0)
+[VexxGameTest] INFO Auto Clicker: husk health after 60 ticks of holding attack: vanilla 19.06, with Auto Clicker 18.143997 (start 20.0)
+[VexxGameTest] PASS Auto Clicker damages the husk while attack is held (health 20.0 -> 18.143997)
+[VexxGameTest] --- menu mouse and search
+[VexxGameTest] PASS the menu reports where 'aim_assist' is drawn
+[VexxGameTest] PASS a real mouse click on the switch toggles 'aim_assist'
+[VexxGameTest] PASS a second click toggles it back
+[VexxGameTest] PASS scrolling the menu with the mouse wheel does not throw
+[VexxGameTest] PASS typing in the search box reaches it (text is 'fly')
+[VexxGameTest] PASS searching 'fly' finds 1 module(s)
+[VexxGameTest] --- categories and layouts
+[VexxGameTest] PASS category Combat opens in the panel menu
+[VexxGameTest] PASS category Crystals & Anchors opens in the panel menu
+[VexxGameTest] PASS category Movement opens in the panel menu
+[VexxGameTest] PASS category Visuals opens in the panel menu
+[VexxGameTest] PASS category Donut SMP opens in the panel menu
+[VexxGameTest] PASS category Animations & Camera opens in the panel menu
+[VexxGameTest] PASS category HUD opens in the panel menu
+[VexxGameTest] --- resolutions
+[VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[VexxGameTest] PASS menu renders at 854x480 in both layouts without an exception
+[VexxGameTest] info: window set to 1280x720, framebuffer is 1280x720
+[VexxGameTest] PASS menu renders at 1280x720 in both layouts without an exception
+[VexxGameTest] info: window set to 1920x1080, framebuffer is 1920x1080
+[VexxGameTest] PASS menu renders at 1920x1080 in both layouts without an exception
+[VexxGameTest] info: window set to 2560x1440, framebuffer is 2560x1440
+[VexxGameTest] PASS menu renders at 2560x1440 in both layouts without an exception
+[VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[VexxGameTest] --- hud editor
+[VexxGameTest] PASS the HUD editor opens
+[VexxGameTest] PASS every one of the 18 HUD elements is drawn in the editor (18)
+[VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[VexxGameTest] PASS default HUD layout has no overlapping elements at 854x480
+[VexxGameTest] info: window set to 1280x720, framebuffer is 1280x720
+[VexxGameTest] PASS default HUD layout has no overlapping elements at 1280x720
+[VexxGameTest] info: window set to 1920x1080, framebuffer is 1920x1080
+[VexxGameTest] PASS default HUD layout has no overlapping elements at 1920x1080
+[VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[VexxGameTest] PASS clicking an element in the HUD editor selects it
+[VexxGameTest] PASS four real Left-arrow presses move the selected element 2% (99.0 -> 97.0)
+[VexxGameTest] PASS R puts the selected element back at its default position
+[VexxGameTest] PASS dragging with the real mouse moves the element (X is now 58.0%)
+[VexxGameTest] PASS HUD config file is read back
+[VexxGameTest] PASS HUD positions survive a save and load
+[VexxGameTest] PASS Escape closes the HUD editor
+[VexxGameTest] --- sliders, colour picker, every setting
+[VexxGameTest] PASS the menu reports where the GUI scale slider is drawn
+[VexxGameTest] PASS a real click in the middle of the slider sets the middle value (1.15, middle is 1.15)
+[VexxGameTest] PASS dragging the slider past its right end sets the maximum (1.60)
+[VexxGameTest] PASS dragging it past the left end sets the minimum (0.70)
+[VexxGameTest] PASS the menu reports where the Accent colour row is drawn
+[VexxGameTest] PASS clicking the colour row opens the picker
+[VexxGameTest] PASS dragging to the top right of the picker gives a fully saturated, bright colour (S 0.99, B 0.98)
+[VexxGameTest] PASS a click a third along the hue bar gives green (#02FB0C)
+[VexxGameTest] PASS dragging to the bottom of the picker gives black (brightness 0.00)
+[VexxGameTest] PASS the menu theme takes the chosen accent colour (#D0D0D8)
+[VexxGameTest] PASS all 277 settings of all modules were set to their minimum and maximum with every module on, in both menu layouts, without an exception
+[VexxGameTest] PASS every number setting at its maximum survives a save and load (0 differ)
+[VexxGameTest] --- config
+[VexxGameTest] PASS the config file was written and read back
+[VexxGameTest] PASS settings and enabled state survive a save and load (intensity 37.0, preset Aurora)
+[VexxGameTest] --- animations
+[VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[VexxGameTest] info: menu open progress per tick at 854x480: 0.25 0.63 0.82 0.91 0.95 0.98 0.99 0.99 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 
+[VexxGameTest] PASS opening only moves forward: no flicker or going backwards at 854x480
+[VexxGameTest] PASS opening ends settled at fully open (peak 1.0, end 1.0)
+[VexxGameTest] PASS opening takes several frames rather than popping or dragging: 5 ticks to 95%
+[VexxGameTest] info: menu close progress per tick at 854x480: 0.59 0.30 0.15 0.07 0.04 0.02 0.01 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 
+[VexxGameTest] PASS closing only moves back and ends fully closed at 854x480 (lowest 5.462624E-4)
+[VexxGameTest] PASS after closing, the world is back with no menu left over at 854x480 (1.0% still different)
+[VexxGameTest] info: window set to 1920x1080, framebuffer is 1920x1080
+[VexxGameTest] info: menu open progress per tick at 1920x1080: 0.55 0.89 0.97 0.99 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 
+[VexxGameTest] PASS opening only moves forward: no flicker or going backwards at 1920x1080
+[VexxGameTest] PASS opening ends settled at fully open (peak 1.0, end 1.0)
+[VexxGameTest] PASS opening takes several frames rather than popping or dragging: 3 ticks to 95%
+[VexxGameTest] info: menu close progress per tick at 1920x1080: 0.25 0.06 0.01 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 
+[VexxGameTest] PASS closing only moves back and ends fully closed at 1920x1080 (lowest 9.118826E-4)
+[VexxGameTest] PASS after closing, the world is back with no menu left over at 1920x1080 (1.0% still different)
+[VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[VexxGameTest] --- modules
+[VexxGameTest] PASS module 'aim_assist' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'trigger_bot' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'auto_clicker' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'kill_aura' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'hitbox_visualiser' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'attack_indicator' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'sprint' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'step' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'flight' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'storage_esp' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'chest_esp' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'radar' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'logout_spots' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'hole_esp' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'custom_crosshair' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'custom_models' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'particle_aura' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'particle_trail' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'weather_effects' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'colour_grading' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'wings' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'custom_cape' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'afterimages' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'sky_atmosphere' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'aura_rings' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'hit_effects' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'emotes' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'time_changer' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'obsidian_counter' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'anchor_counter' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'zoom' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'custom_fov' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'speed_display' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'armour_hud' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'potion_hud' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'keystrokes' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'target_hud' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'totem_counter' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'crystal_counter' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'inventory_counter' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'nearby_players' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'fullbright' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'custom_skies' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'player_esp' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'entity_esp' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'tracers' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'nametags' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'watermark' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'fps_counter' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'cps_counter' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'ping_display' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'coordinates' enables, runs 4 frames and disables (ok)
+[VexxGameTest] PASS module 'direction_hud' enables, runs 4 frames and disables (ok)
+[VexxGameTest] --- all modules at once
+[VexxGameTest] info: fps (software OpenGL, so only relative): all modules off 20, all on 20, menu open 20
+[VexxGameTest] PASS all modules enabled together for 120 frames, with the menu open, without a crash
+[VexxGameTest] --- performance
+[VexxGameTest] PROFILE ---- A: Vexx idle (no module on, menu closed)
+[VexxGameTest] PROFILE client tick (all of Vexx)              calls    200  avg     34.2 us  max      68.5 us  alloc      1168 B/call
+[VexxGameTest] PROFILE hud frame: world snapshot              calls    200  avg     33.4 us  max      62.8 us  alloc      1112 B/call
+[VexxGameTest] PROFILE hud frame: overlays + HUD              calls    200  avg      4.3 us  max      68.5 us  alloc       200 B/call
+[VexxGameTest] PROFILE hook: sky colours and angles           calls    200  avg      2.4 us  max       7.5 us  alloc         0 B/call
+[VexxGameTest] PROFILE hud:all elements                       calls    200  avg      1.1 us  max      38.6 us  alloc        32 B/call
+[VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, A: Vexx idle (no module on, menu closed): 72 us
+[VexxGameTest] PROFILE ---- B: every module on, menu closed
+[VexxGameTest] PROFILE hud frame: overlays + HUD              calls    200  avg    507.3 us  max     747.9 us  alloc    154172 B/call
+[VexxGameTest] PROFILE hud:all elements                       calls    200  avg    464.7 us  max     689.2 us  alloc    151505 B/call
+[VexxGameTest] PROFILE client tick (all of Vexx)              calls    200  avg    130.3 us  max     482.0 us  alloc     11384 B/call
+[VexxGameTest] PROFILE hud frame: world snapshot              calls    200  avg     57.5 us  max     477.3 us  alloc      2291 B/call
+[VexxGameTest] PROFILE hook: sky colours and angles           calls    200  avg     10.5 us  max      30.2 us  alloc         0 B/call
+[VexxGameTest] PROFILE hook: fog colour                       calls    400  avg      4.9 us  max      19.9 us  alloc         0 B/call
+[VexxGameTest] PROFILE tick:aim_assist                        calls    200  avg      9.8 us  max     249.6 us  alloc        62 B/call
+[VexxGameTest] PROFILE overlay:custom_models                  calls    200  avg      7.6 us  max      21.8 us  alloc       336 B/call
+[VexxGameTest] PROFILE overlay:logout_spots                   calls    200  avg      6.4 us  max      31.9 us  alloc       280 B/call
+[VexxGameTest] PROFILE tick:step                              calls    200  avg      6.4 us  max      38.0 us  alloc        72 B/call
+[VexxGameTest] PROFILE overlay:custom_crosshair               calls    200  avg      5.4 us  max      17.9 us  alloc       944 B/call
+[VexxGameTest] PROFILE overlay:hitbox_visualiser              calls    200  avg      2.2 us  max      40.4 us  alloc       104 B/call
+[VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, B: every module on, menu closed: 695 us
+[VexxGameTest] PROFILE ---- C: menu open, no module on
+[VexxGameTest] PROFILE menu frame (open)                      calls    200  avg   1093.2 us  max    7391.8 us  alloc    428768 B/call
+[VexxGameTest] PROFILE client tick (all of Vexx)              calls    200  avg     65.5 us  max     192.1 us  alloc      1160 B/call
+[VexxGameTest] PROFILE hud frame: world snapshot              calls    200  avg     25.4 us  max      85.9 us  alloc      1088 B/call
+[VexxGameTest] PROFILE hud frame: overlays + HUD              calls    200  avg      4.5 us  max      11.3 us  alloc       200 B/call
+[VexxGameTest] PROFILE hook: sky colours and angles           calls    200  avg      3.0 us  max      38.0 us  alloc         0 B/call
+[VexxGameTest] PROFILE hud:all elements                       calls    200  avg      1.0 us  max       8.4 us  alloc        32 B/call
+[VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, C: menu open, no module on: 1189 us
+[VexxGameTest] PROFILE ---- D: every module on and the menu open
+[VexxGameTest] PROFILE menu frame (open)                      calls    200  avg   1018.2 us  max    2582.8 us  alloc    430280 B/call
+[VexxGameTest] PROFILE hud frame: overlays + HUD              calls    200  avg    560.5 us  max    7503.3 us  alloc    154167 B/call
+[VexxGameTest] PROFILE hud:all elements                       calls    200  avg    517.8 us  max    7454.0 us  alloc    151505 B/call
+[VexxGameTest] PROFILE client tick (all of Vexx)              calls    200  avg    127.0 us  max     205.3 us  alloc     11092 B/call
+[VexxGameTest] PROFILE hud frame: world snapshot              calls    200  avg     58.7 us  max     475.3 us  alloc      2175 B/call
+[VexxGameTest] PROFILE hook: sky colours and angles           calls    200  avg     11.0 us  max      30.4 us  alloc         0 B/call
+[VexxGameTest] PROFILE hook: fog colour                       calls    400  avg      5.1 us  max      40.7 us  alloc         0 B/call
+[VexxGameTest] PROFILE tick:aim_assist                        calls    200  avg      8.5 us  max      21.1 us  alloc        56 B/call
+[VexxGameTest] PROFILE overlay:custom_models                  calls    200  avg      8.0 us  max      34.8 us  alloc       336 B/call
+[VexxGameTest] PROFILE overlay:logout_spots                   calls    200  avg      6.7 us  max      26.3 us  alloc       280 B/call
+[VexxGameTest] PROFILE tick:step                              calls    200  avg      6.3 us  max      11.8 us  alloc        72 B/call
+[VexxGameTest] PROFILE overlay:custom_crosshair               calls    200  avg      5.4 us  max      20.9 us  alloc       944 B/call
+[VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, D: every module on and the menu open: 1764 us
+[VexxGameTest] PASS every module on costs under 5 ms of Vexx CPU per tick+frame (measured 695 us)
+[VexxGameTest] PASS every module on with the menu open costs under 8 ms of Vexx CPU (measured 1764 us)
+[VexxGameTest] --- long session
+[VexxGameTest] info: long session block 1/6 done, heap after GC 309 MB
+[VexxGameTest] info: long session block 2/6 done, heap after GC 310 MB
+[VexxGameTest] info: long session block 3/6 done, heap after GC 310 MB
+[VexxGameTest] info: long session block 4/6 done, heap after GC 309 MB
+[VexxGameTest] info: long session block 5/6 done, heap after GC 310 MB
+[VexxGameTest] info: long session block 6/6 done, heap after GC 309 MB
+[VexxGameTest] PROFILE ---- long session, everything on, menu opening and closing, sky cycling
+[VexxGameTest] PROFILE hud frame: overlays + HUD              calls   6000  avg    490.5 us  max    5271.6 us  alloc    153809 B/call
+[VexxGameTest] PROFILE hud:all elements                       calls   6000  avg    451.0 us  max    5186.0 us  alloc    151465 B/call
+[VexxGameTest] PROFILE menu frame (open)                      calls   1200  avg   1014.2 us  max    4694.7 us  alloc    429591 B/call
+[VexxGameTest] PROFILE client tick (all of Vexx)              calls   6000  avg     88.9 us  max    1141.3 us  alloc     10702 B/call
+[VexxGameTest] PROFILE menu frame (closing animation)         calls    601  avg    682.5 us  max    1502.8 us  alloc    272166 B/call
+[VexxGameTest] PROFILE hud frame: world snapshot              calls   6000  avg     53.0 us  max     562.0 us  alloc      2014 B/call
+[VexxGameTest] PROFILE hook: fog colour                       calls  12000  avg      5.9 us  max     145.1 us  alloc         0 B/call
+[VexxGameTest] PROFILE hook: sky colours and angles           calls   6000  avg     10.6 us  max     270.0 us  alloc         0 B/call
+[VexxGameTest] PROFILE overlay:logout_spots                   calls   6000  avg      6.8 us  max     138.8 us  alloc       239 B/call
+[VexxGameTest] PROFILE overlay:custom_models                  calls   6000  avg      6.5 us  max      59.1 us  alloc       291 B/call
+[VexxGameTest] PROFILE tick:step                              calls   6000  avg      6.4 us  max      59.8 us  alloc        68 B/call
+[VexxGameTest] PROFILE overlay:custom_crosshair               calls   6000  avg      5.0 us  max      52.0 us  alloc       944 B/call
+[VexxGameTest] info: long session ran 6000 ticks in 301 s, GC time 1322 ms, heap after GC: [310, 309, 310, 310, 309, 310, 309] MB
+[VexxGameTest] PASS no memory leak over the session: heap after GC went 309 -> 309 MB
+[VexxGameTest] info: slowest single Vexx tick or frame section in the session: 5.3 ms
+[VexxGameTest] PASS no lag spike from Vexx code over the session: slowest section 5.3 ms
+[VexxGameTest] --- title screen after leaving the world
+[VexxGameTest] PASS leaving a world returns to the VEXX title screen
+[VexxGameTest] SUMMARY all checks passed

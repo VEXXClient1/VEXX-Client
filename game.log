@@ -1,0 +1,842 @@
+[14:04:41] [main/INFO] (FabricLoader/GameProvider) Loading Minecraft 1.21.11 with Fabric Loader 0.20.1
+[14:04:41] [main/INFO] (FabricLoader) Loading 52 mods:
+	- fabric-api 0.141.7+1.21.11
+	- fabric-api-base 1.0.5+4ebb5c083e
+	- fabric-api-lookup-api-v1 1.6.114+20dc27073e
+	- fabric-biome-api-v1 17.1.1+4fc5413f3e
+	- fabric-block-api-v1 1.1.10+4ebb5c083e
+	- fabric-block-view-api-v2 1.0.39+4ebb5c083e
+	- fabric-client-gametest-api-v1 4.3.5+bfe9fcf43e
+	- fabric-command-api-v2 2.4.7+6b42a6003e
+	- fabric-content-registries-v0 10.2.15+4fc5413f3e
+	- fabric-convention-tags-v1 2.1.55+7f945d5b3e
+	- fabric-convention-tags-v2 2.17.3+8ef948ba3e
+	- fabric-crash-report-info-v1 0.3.23+4ebb5c083e
+	- fabric-data-attachment-api-v1 1.8.49+eed0806f3e
+	- fabric-data-generation-api-v1 23.5.1+88d7da613e
+	- fabric-dimensions-v1 4.0.28+4fc5413f3e
+	- fabric-entity-events-v1 3.1.1+1d0ab4303e
+	- fabric-events-interaction-v0 4.1.1+3b89ecf63e
+	- fabric-game-rule-api-v1 2.0.3+4fc5413f3e
+	- fabric-gametest-api-v1 3.1.28+4fc5413f3e
+	- fabric-item-api-v1 11.6.1+67f17bb43e
+	- fabric-item-group-api-v1 4.2.37+4fc5413f3e
+	- fabric-key-binding-api-v1 1.1.7+4fc5413f3e
+	- fabric-lifecycle-events-v1 2.6.15+4ebb5c083e
+	- fabric-loot-api-v2 3.0.74+3f89f5a53e
+	- fabric-loot-api-v3 2.0.21+78c8b4663e
+	- fabric-message-api-v1 6.1.12+4ebb5c083e
+	- fabric-model-loading-api-v1 6.0.15+4fc5413f3e
+	- fabric-networking-api-v1 5.1.6+6b6d71a53e
+	- fabric-object-builder-api-v1 21.1.41+4fc5413f3e
+	- fabric-particles-v1 4.2.12+4fc5413f3e
+	- fabric-recipe-api-v1 8.2.4+4ebb5c083e
+	- fabric-registry-sync-v0 6.2.6+1718722b3e
+	- fabric-renderer-api-v1 8.0.3+f4ffd2e53e
+	- fabric-renderer-indigo 5.0.3+f4ffd2e53e
+	- fabric-rendering-fluids-v1 3.1.43+4ebb5c083e
+	- fabric-rendering-v1 16.2.10+0290ad933e
+	- fabric-resource-conditions-api-v1 5.0.35+4fc5413f3e
+	- fabric-resource-loader-v0 3.3.5+4fc5413f3e
+	- fabric-resource-loader-v1 1.0.11+41ac47f03e
+	- fabric-screen-api-v1 3.1.7+4ebb5c083e
+	- fabric-screen-handler-api-v1 1.3.162+4fc5413f3e
+	- fabric-serialization-api-v1 1.0.5+4ebb5c083e
+	- fabric-sound-api-v1 1.0.51+4fc5413f3e
+	- fabric-tag-api-v1 1.3.1+88d7da613e
+	- fabric-transfer-api-v1 6.0.25+4fc5413f3e
+	- fabric-transitive-access-wideners-v1 7.1.0+014c8cec3e
+	- fabricloader 0.20.1
+	- java 21
+	- minecraft 1.21.11
+	- mixinextras 0.5.5
+	- vexxclient 1.0.0
+	- vexxclient-gametest 1.0.0
+[14:04:41] [main/INFO] (FabricLoader/Mixin) SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/cef8519a91129d0c21fa03bb9378f0e8ca810e5/sponge-mixin-0.17.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+[14:04:41] [main/INFO] (FabricLoader/Mixin) Loaded Fabric development mappings for mixin remapper!
+[14:04:42] [main/INFO] (FabricLoader/MixinExtras|Service) Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.5.5).
+[14:04:44] [Datafixer Bootstrap/INFO] (Minecraft) 287 Datafixer optimizations took 589 milliseconds
+[14:04:48] [Render thread/INFO] (Minecraft) Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, profilesHost=https://api.mojang.com, name=PROD]
+[14:04:48] [Render thread/INFO] (Minecraft) Setting user: Player0
+[14:04:48] [Download-2/ERROR] (Minecraft) Failed to fetch user properties
+com.mojang.authlib.exceptions.InvalidCredentialsException: Status: 401
+	at knot//com.mojang.authlib.exceptions.MinecraftClientHttpException.toAuthenticationException(MinecraftClientHttpException.java:59)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:150)
+	at knot//net.minecraft.client.MinecraftClient.method_55608(MinecraftClient.java:457)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1768)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+Caused by: com.mojang.authlib.exceptions.MinecraftClientHttpException: Status: 401
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.readInputStream(MinecraftClient.java:103)
+	at knot//com.mojang.authlib.minecraft.client.MinecraftClient.get(MinecraftClient.java:56)
+	at knot//com.mojang.authlib.yggdrasil.YggdrasilUserApiService.fetchProperties(YggdrasilUserApiService.java:121)
+	... 5 more
+[14:04:49] [Render thread/INFO] (Indigo) [Indigo] Registering Indigo renderer!
+[14:04:49] [Render thread/ERROR] (Minecraft) Illegal option value 0 for Anisotropic Filtering
+[14:04:49] [Render thread/INFO] (Minecraft) Backend library: LWJGL version 3.3.3-snapshot
+[14:04:49] [Render thread/INFO] (Minecraft) Using optional rendering extensions: GL_ARB_buffer_storage, GL_KHR_debug, GL_ARB_vertex_attrib_binding, GL_ARB_direct_state_access, GL_EXT_texture_filter_anisotropic
+[14:04:50] [Download-2/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[14:04:50] [Download-2/ERROR] (Minecraft) Failed to fetch Realms feature flags
+net.minecraft.client.realms.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC'
+	at knot//net.minecraft.client.realms.RealmsClient.execute(RealmsClient.java:526)
+	at knot//net.minecraft.client.realms.RealmsClient.fetchFeatureFlags(RealmsClient.java:186)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1768)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+[14:04:50] [Render thread/ERROR] (Minecraft) Error while loading the narrator
+com.mojang.text2speech.Narrator$InitializeException: Failed to load library flite
+	at knot//com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:81)
+	at knot//com.mojang.text2speech.NarratorLinux.<init>(NarratorLinux.java:18)
+	at knot//com.mojang.text2speech.Narrator.getNarrator(Narrator.java:41)
+	at knot//net.minecraft.client.util.NarratorManager.<init>(NarratorManager.java:20)
+	at knot//net.minecraft.client.MinecraftClient.<init>(MinecraftClient.java:702)
+	at knot//net.minecraft.client.main.Main.main(Main.java:234)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+Caused by: java.lang.UnsatisfiedLinkError: Unable to load library 'flite':
+libflite.so: cannot open shared object file: No such file or directory
+libflite.so: cannot open shared object file: No such file or directory
+Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/VEXX-Client/VEXX-Client/build/classes/java/gametest:/home/runner/work/VEXX-Client/VEXX-Client/build/resources/gametest:/home/runner/work/VEXX-Client/VEXX-Client/build/classes/java/main:/home/runner/work/VEXX-Client/VEXX-Client/build/resources/main:/home/runner/.gradle/caches/fabric-loom/1.21.11/net.fabricmc.yarn.1_21_11.1.21.11+build.6-v2/mappings.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-analysis/9.10.1/8d49f14d51f632cb1d87c88d1ceaf50db0d8af1b/asm-analysis-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/9.10.1/4229e4c55fd8e01c23f9fe9884075cc628aacc50/asm-commons-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-util/9.10.1/7bb9d450e8d4cbf9f9e04096c44bbfe7fba80b15/asm-util-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/cef8519a91129d0c21fa03bb9378f0e8ca810e5/sponge-mixin-0.17.5+mixin.0.8.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.github.llamalad7/mixinextras-fabric/0.5.5/d1055b99c0ab08a8403fe2da3d79ca28e6340a76/mixinextras-fabric-0.5.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/dev-launch-injector/0.2.1+build.8/da8bef7e6e2f952da707f282bdb46882a0fce5e3/dev-launch-injector-0.2.1+build.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/fabric-log4j-util/1.0.2/ef0b3fb613356feb75a67d54f2fad6f03a006648/fabric-log4j-util-1.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/at.yawk.lz4/lz4-java/1.8.1/1f30a180ee04ccd53339a716aec13cae60a013b5/lz4-java-1.8.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.azure/azure-json/1.4.0/fcc1d354dbc3e0300e5276b1bf124d0247799cd8/azure-json-1.4.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.github.oshi/oshi-core/6.9.0/3224870731860cfcd7744581a05b559e94291e7/oshi-core-6.9.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.13.2/48b8230771e573b54ce6e867a9001e75977fe78e/gson-2.13.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.3/aeaffd00d57023a2c947393ed251f0354f0985fc/failureaccess-1.0.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.5.0-jre/8699de25f2f979108d6c1b804a7ba38cda1116bc/guava-33.5.0-jre.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.ibm.icu/icu4j/77.1/38693cf0b1d7362a8b726af74dc06026a7c23809/icu4j-77.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.microsoft.azure/msal4j/1.23.1/6c722b514873b24a4e1ce9c22dca36ea3c22bdbe/msal4j-1.23.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/authlib/7.0.61/efee1e6b54e863108576eb3b3ae71144626aaefc/authlib-7.0.61.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/blocklist/1.0.10/5c685c5ffa94c4cd39496c7184c1d122e515ecef/blocklist-1.0.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/brigadier/1.3.10/d15b53a14cf20fdcaa98f731af5dda654452c010/brigadier-1.3.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/datafixerupper/9.0.19/4e91f9712fa1e83231d1501625381b0210a977da/datafixerupper-9.0.19.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/jtracy/1.0.37/a3fb649b2e2b2288d2978f0b0bc3d83f62809d1e/jtracy-1.0.37.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/jtracy/1.0.37/e1b4395227af41195da9e2ead13c48ee0b7d31cd/jtracy-1.0.37-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/logging/1.6.11/fd147240733010c158249d986323f9ef98977fe/logging-1.6.11.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/patchy/2.2.10/da05971b07cbb379d002cf7eaec6a2048211fefc/patchy-2.2.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/text2speech/1.18.11/e853a12cdd6ba4f4836e8f4bf3b37844a13482b6/text2speech-1.18.11.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-codec/commons-codec/1.19.0/8c0dbe3ae883fceda9b50a6c76e745e548073388/commons-codec-1.19.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.20.0/36f3474daec2849c149e877614e7f979b2082cd2/commons-io-2.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-buffer/4.2.7.Final/5555ff561643bf2f8430fb57c24403c0efe15994/netty-buffer-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-base/4.2.7.Final/915e381ebabcf115f1c7ff7032d55c48afb50210/netty-codec-base-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-compression/4.2.7.Final/572341bc1ca90fd9d6e47f1d2694aab5258566e9/netty-codec-compression-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-http/4.2.7.Final/b734c108854099c421fd94d92d9f865e4d4da853/netty-codec-http-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.2.7.Final/11aa30df26af4fca3239ac1917f303a280f301e1/netty-common-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-handler/4.2.7.Final/7ad8a1f851e2e6fe93cdd091871fda2b81c03b5b/netty-handler-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-resolver/4.2.7.Final/5f3e5ef8de03992cd4fb46960dc0085ec1a12a12/netty-resolver-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-epoll/4.2.7.Final/1075c09f48a78eef9d819fbfd9096b903fdd362a/netty-transport-classes-epoll-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-kqueue/4.2.7.Final/bdec7c23c75caabd848426d073c09568e8d5f94e/netty-transport-classes-kqueue-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.2.7.Final/98d02251c98c8f07a23ac5ea27657d9e0ef57614/netty-transport-native-epoll-4.2.7.Final-linux-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.2.7.Final/e83998bfc10b5289d9bcbe807c4079ef0eed8e6f/netty-transport-native-epoll-4.2.7.Final-linux-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-unix-common/4.2.7.Final/89953f04259ea7502cffb313630dd51e00e60669/netty-transport-native-unix-common-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport/4.2.7.Final/83ea548981d0d8c4a98027cc1a6f9624f902e142/netty-transport-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/it.unimi.dsi/fastutil/8.5.18/a6cff377eecc19c2037bf31568a6d7106b50ba1f/fastutil-8.5.18.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna-platform/5.17.0/a4934c44d25a9d8c2ddf4203affd20330cb3426f/jna-platform-5.17.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.17.0/33d12735bef894440780fce64f9758d420c7bae2/jna-5.17.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.sf.jopt-simple/jopt-simple/5.0.4/4fdac2fbe92dfad86aa6e9301736f6b4342a3f5c/jopt-simple-5.0.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.28.0/e482f2c7a88dac3c497e96aa420b6a769f59c8d7/commons-compress-1.28.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-lang3/3.19.0/d6524b169a6574cd253760c472d419b47bfd37e6/commons-lang3-3.19.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.25.2/292c1a2b1702f1e1e3adb13e1c57e5bff60335ff/log4j-api-2.25.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.25.2/d4d0ad2e51e03e531f784891fbfff1bae1e13a12/log4j-core-2.25.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-slf4j2-impl/2.25.2/5eec0c392661dee8a366baec17e8896900dd978f/log4j-slf4j2-impl-2.25.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jcraft/jorbis/0.0.17/8872d22b293e8f5d7d56ff92be966e6dc28ebdc6/jorbis-0.0.17.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.joml/joml/1.10.8/fc0a71dad90a2cf41d82a76156a0e700af8e4f8d/joml-1.10.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/a0db6c84a8becc8ca05f9dbfa985edc348a824c7/lwjgl-freetype-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/149070a5480900347071b7074779531f25a6e3dc/lwjgl-freetype-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/efa1eb78c5ccd840e9f329717109b5e892d72f8e/lwjgl-glfw-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/a03684c5e4b1b1dbbe0d29dbbdc27b985b6840f2/lwjgl-glfw-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/b543467b7ff3c6920539a88ee602d34098628be5/lwjgl-jemalloc-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/4f86728bf449b1dd61251c4e0ac01df1389cb51e/lwjgl-jemalloc-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/daada81ceb5fc0c291fbfdd4433cb8d9423577f2/lwjgl-openal-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/3037360cc4595079bea240af250b6d1a527e0905/lwjgl-openal-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/2f6b0147078396a58979125a4c947664e98293a/lwjgl-opengl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/62c70a4b00ca5391882b0f4b787c1588d24f1c86/lwjgl-opengl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/25dd6161988d7e65f71d5065c99902402ee32746/lwjgl-stb-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/fd1271ccd9d85eff2fa31f3fd543e02ccfaf5041/lwjgl-stb-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/82d755ca94b102e9ca77283b9e2dc46d1b15fbe5/lwjgl-tinyfd-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/d8d58daa0c3e5fd906fee96f5fddbcbc07cc308b/lwjgl-tinyfd-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/29589b5f87ed335a6c7e7ee6a5775f81f97ecb84/lwjgl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/1713758e3660ba66e1e954396fd18126038b33c0/lwjgl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.17/d9e58ac9c7779ba3bf8142aff6c830617a7fe60f/slf4j-api-2.0.17.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-2ae02fda0f/1.21.11-net.fabricmc.yarn.1_21_11.1.21.11+build.6-v2/minecraft-merged-2ae02fda0f-1.21.11-net.fabricmc.yarn.1_21_11.1.21.11+build.6-v2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-kqueue/4.2.7.Final/40868fd4e43bce2798245f790624b58803dc26b6/netty-transport-native-kqueue-4.2.7.Final-osx-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-kqueue/4.2.7.Final/e5a0feef41410c8a5ae00c6cb4e0c99bd0aded6a/netty-transport-native-kqueue-4.2.7.Final-osx-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/fabric-loader/0.20.1/7c7f9831e9f27b303d5d08decb5f4258a9f03296/fabric-loader-0.20.1.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-api-16c8840d/0.141.7+1.21.11/fabric-api-16c8840d-0.141.7+1.21.11.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-transfer-api-v1-16c8840d/6.0.25+4fc5413f3e/fabric-transfer-api-v1-16c8840d-6.0.25+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-api-lookup-api-v1-16c8840d/1.6.114+20dc27073e/fabric-api-lookup-api-v1-16c8840d-1.6.114+20dc27073e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-command-api-v2-16c8840d/2.4.7+6b42a6003e/fabric-command-api-v2-16c8840d-2.4.7+6b42a6003e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-content-registries-v0-16c8840d/10.2.15+4fc5413f3e/fabric-content-registries-v0-16c8840d-10.2.15+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-data-generation-api-v1-16c8840d/23.5.1+88d7da613e/fabric-data-generation-api-v1-16c8840d-23.5.1+88d7da613e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-convention-tags-v1-16c8840d/2.1.55+7f945d5b3e/fabric-convention-tags-v1-16c8840d-2.1.55+7f945d5b3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-convention-tags-v2-16c8840d/2.17.3+8ef948ba3e/fabric-convention-tags-v2-16c8840d-2.17.3+8ef948ba3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-data-attachment-api-v1-16c8840d/1.8.49+eed0806f3e/fabric-data-attachment-api-v1-16c8840d-1.8.49+eed0806f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-entity-events-v1-16c8840d/3.1.1+1d0ab4303e/fabric-entity-events-v1-16c8840d-3.1.1+1d0ab4303e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-events-interaction-v0-16c8840d/4.1.1+3b89ecf63e/fabric-events-interaction-v0-16c8840d-4.1.1+3b89ecf63e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-game-rule-api-v1-16c8840d/2.0.3+4fc5413f3e/fabric-game-rule-api-v1-16c8840d-2.0.3+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-gametest-api-v1-16c8840d/3.1.28+4fc5413f3e/fabric-gametest-api-v1-16c8840d-3.1.28+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-item-api-v1-16c8840d/11.6.1+67f17bb43e/fabric-item-api-v1-16c8840d-11.6.1+67f17bb43e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-item-group-api-v1-16c8840d/4.2.37+4fc5413f3e/fabric-item-group-api-v1-16c8840d-4.2.37+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-recipe-api-v1-16c8840d/8.2.4+4ebb5c083e/fabric-recipe-api-v1-16c8840d-8.2.4+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-model-loading-api-v1-16c8840d/6.0.15+4fc5413f3e/fabric-model-loading-api-v1-16c8840d-6.0.15+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-renderer-indigo-16c8840d/5.0.3+f4ffd2e53e/fabric-renderer-indigo-16c8840d-5.0.3+f4ffd2e53e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-renderer-api-v1-16c8840d/8.0.3+f4ffd2e53e/fabric-renderer-api-v1-16c8840d-8.0.3+f4ffd2e53e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-rendering-v1-16c8840d/16.2.10+0290ad933e/fabric-rendering-v1-16c8840d-16.2.10+0290ad933e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-lifecycle-events-v1-16c8840d/2.6.15+4ebb5c083e/fabric-lifecycle-events-v1-16c8840d-2.6.15+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-loot-api-v2-16c8840d/3.0.74+3f89f5a53e/fabric-loot-api-v2-16c8840d-3.0.74+3f89f5a53e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-loot-api-v3-16c8840d/2.0.21+78c8b4663e/fabric-loot-api-v3-16c8840d-2.0.21+78c8b4663e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-message-api-v1-16c8840d/6.1.12+4ebb5c083e/fabric-message-api-v1-16c8840d-6.1.12+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-particles-v1-16c8840d/4.2.12+4fc5413f3e/fabric-particles-v1-16c8840d-4.2.12+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-object-builder-api-v1-16c8840d/21.1.41+4fc5413f3e/fabric-object-builder-api-v1-16c8840d-21.1.41+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-screen-handler-api-v1-16c8840d/1.3.162+4fc5413f3e/fabric-screen-handler-api-v1-16c8840d-1.3.162+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-registry-sync-v0-16c8840d/6.2.6+1718722b3e/fabric-registry-sync-v0-16c8840d-6.2.6+1718722b3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-networking-api-v1-16c8840d/5.1.6+6b6d71a53e/fabric-networking-api-v1-16c8840d-5.1.6+6b6d71a53e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-rendering-fluids-v1-16c8840d/3.1.43+4ebb5c083e/fabric-rendering-fluids-v1-16c8840d-3.1.43+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-tag-api-v1-16c8840d/1.3.1+88d7da613e/fabric-tag-api-v1-16c8840d-1.3.1+88d7da613e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-resource-loader-v0-16c8840d/3.3.5+4fc5413f3e/fabric-resource-loader-v0-16c8840d-3.3.5+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-resource-loader-v1-16c8840d/1.0.11+41ac47f03e/fabric-resource-loader-v1-16c8840d-1.0.11+41ac47f03e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-screen-api-v1-16c8840d/3.1.7+4ebb5c083e/fabric-screen-api-v1-16c8840d-3.1.7+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-api-base-16c8840d/1.0.5+4ebb5c083e/fabric-api-base-16c8840d-1.0.5+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-biome-api-v1-16c8840d/17.1.1+4fc5413f3e/fabric-biome-api-v1-16c8840d-17.1.1+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-block-api-v1-16c8840d/1.1.10+4ebb5c083e/fabric-block-api-v1-16c8840d-1.1.10+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-block-view-api-v2-16c8840d/1.0.39+4ebb5c083e/fabric-block-view-api-v2-16c8840d-1.0.39+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-client-gametest-api-v1-16c8840d/4.3.5+bfe9fcf43e/fabric-client-gametest-api-v1-16c8840d-4.3.5+bfe9fcf43e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-crash-report-info-v1-16c8840d/0.3.23+4ebb5c083e/fabric-crash-report-info-v1-16c8840d-0.3.23+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-dimensions-v1-16c8840d/4.0.28+4fc5413f3e/fabric-dimensions-v1-16c8840d-4.0.28+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-key-binding-api-v1-16c8840d/1.1.7+4fc5413f3e/fabric-key-binding-api-v1-16c8840d-1.1.7+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-resource-conditions-api-v1-16c8840d/5.0.35+4fc5413f3e/fabric-resource-conditions-api-v1-16c8840d-5.0.35+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-serialization-api-v1-16c8840d/1.0.5+4ebb5c083e/fabric-serialization-api-v1-16c8840d-1.0.5+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-sound-api-v1-16c8840d/1.0.51+4fc5413f3e/fabric-sound-api-v1-16c8840d-1.0.51+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-transitive-access-wideners-v1-16c8840d/7.1.0+014c8cec3e/fabric-transitive-access-wideners-v1-16c8840d-7.1.0+014c8cec3e.jar)
+	at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:325)
+	at knot//com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:481)
+	at knot//com.sun.jna.NativeLibrary.getInstance(NativeLibrary.java:423)
+	at knot//com.mojang.text2speech.NarratorLinux$FliteLibrary.loadNative(NarratorLinux.java:79)
+	... 9 more
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at knot//com.sun.jna.Native.open(Native Method)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:213)
+		... 12 more
+	Suppressed: java.lang.UnsatisfiedLinkError: libflite.so: cannot open shared object file: No such file or directory
+		at knot//com.sun.jna.Native.open(Native Method)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:226)
+		... 12 more
+	Suppressed: java.io.IOException: Native library (linux-x86-64/libflite.so) not found in resource path (/home/runner/work/VEXX-Client/VEXX-Client/build/classes/java/gametest:/home/runner/work/VEXX-Client/VEXX-Client/build/resources/gametest:/home/runner/work/VEXX-Client/VEXX-Client/build/classes/java/main:/home/runner/work/VEXX-Client/VEXX-Client/build/resources/main:/home/runner/.gradle/caches/fabric-loom/1.21.11/net.fabricmc.yarn.1_21_11.1.21.11+build.6-v2/mappings.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm/9.10.1/ada2141c0cc52ee8f5c48cd5fa4ce0e794f22236/asm-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-analysis/9.10.1/8d49f14d51f632cb1d87c88d1ceaf50db0d8af1b/asm-analysis-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-commons/9.10.1/4229e4c55fd8e01c23f9fe9884075cc628aacc50/asm-commons-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-tree/9.10.1/e244332a17564c1d1572449399a842de35881be2/asm-tree-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.ow2.asm/asm-util/9.10.1/7bb9d450e8d4cbf9f9e04096c44bbfe7fba80b15/asm-util-9.10.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.17.5+mixin.0.8.7/cef8519a91129d0c21fa03bb9378f0e8ca810e5/sponge-mixin-0.17.5+mixin.0.8.7.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.github.llamalad7/mixinextras-fabric/0.5.5/d1055b99c0ab08a8403fe2da3d79ca28e6340a76/mixinextras-fabric-0.5.5.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/dev-launch-injector/0.2.1+build.8/da8bef7e6e2f952da707f282bdb46882a0fce5e3/dev-launch-injector-0.2.1+build.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/fabric-log4j-util/1.0.2/ef0b3fb613356feb75a67d54f2fad6f03a006648/fabric-log4j-util-1.0.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/at.yawk.lz4/lz4-java/1.8.1/1f30a180ee04ccd53339a716aec13cae60a013b5/lz4-java-1.8.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.azure/azure-json/1.4.0/fcc1d354dbc3e0300e5276b1bf124d0247799cd8/azure-json-1.4.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.github.oshi/oshi-core/6.9.0/3224870731860cfcd7744581a05b559e94291e7/oshi-core-6.9.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.code.gson/gson/2.13.2/48b8230771e573b54ce6e867a9001e75977fe78e/gson-2.13.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/failureaccess/1.0.3/aeaffd00d57023a2c947393ed251f0354f0985fc/failureaccess-1.0.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.guava/guava/33.5.0-jre/8699de25f2f979108d6c1b804a7ba38cda1116bc/guava-33.5.0-jre.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.ibm.icu/icu4j/77.1/38693cf0b1d7362a8b726af74dc06026a7c23809/icu4j-77.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.microsoft.azure/msal4j/1.23.1/6c722b514873b24a4e1ce9c22dca36ea3c22bdbe/msal4j-1.23.1.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/authlib/7.0.61/efee1e6b54e863108576eb3b3ae71144626aaefc/authlib-7.0.61.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/blocklist/1.0.10/5c685c5ffa94c4cd39496c7184c1d122e515ecef/blocklist-1.0.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/brigadier/1.3.10/d15b53a14cf20fdcaa98f731af5dda654452c010/brigadier-1.3.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/datafixerupper/9.0.19/4e91f9712fa1e83231d1501625381b0210a977da/datafixerupper-9.0.19.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/jtracy/1.0.37/a3fb649b2e2b2288d2978f0b0bc3d83f62809d1e/jtracy-1.0.37.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/jtracy/1.0.37/e1b4395227af41195da9e2ead13c48ee0b7d31cd/jtracy-1.0.37-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/logging/1.6.11/fd147240733010c158249d986323f9ef98977fe/logging-1.6.11.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/patchy/2.2.10/da05971b07cbb379d002cf7eaec6a2048211fefc/patchy-2.2.10.jar:/home/runner/.gradle/caches/modules-2/files-2.1/com.mojang/text2speech/1.18.11/e853a12cdd6ba4f4836e8f4bf3b37844a13482b6/text2speech-1.18.11.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-codec/commons-codec/1.19.0/8c0dbe3ae883fceda9b50a6c76e745e548073388/commons-codec-1.19.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/commons-io/commons-io/2.20.0/36f3474daec2849c149e877614e7f979b2082cd2/commons-io-2.20.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-buffer/4.2.7.Final/5555ff561643bf2f8430fb57c24403c0efe15994/netty-buffer-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-base/4.2.7.Final/915e381ebabcf115f1c7ff7032d55c48afb50210/netty-codec-base-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-compression/4.2.7.Final/572341bc1ca90fd9d6e47f1d2694aab5258566e9/netty-codec-compression-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-codec-http/4.2.7.Final/b734c108854099c421fd94d92d9f865e4d4da853/netty-codec-http-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.2.7.Final/11aa30df26af4fca3239ac1917f303a280f301e1/netty-common-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-handler/4.2.7.Final/7ad8a1f851e2e6fe93cdd091871fda2b81c03b5b/netty-handler-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-resolver/4.2.7.Final/5f3e5ef8de03992cd4fb46960dc0085ec1a12a12/netty-resolver-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-epoll/4.2.7.Final/1075c09f48a78eef9d819fbfd9096b903fdd362a/netty-transport-classes-epoll-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-classes-kqueue/4.2.7.Final/bdec7c23c75caabd848426d073c09568e8d5f94e/netty-transport-classes-kqueue-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.2.7.Final/98d02251c98c8f07a23ac5ea27657d9e0ef57614/netty-transport-native-epoll-4.2.7.Final-linux-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-epoll/4.2.7.Final/e83998bfc10b5289d9bcbe807c4079ef0eed8e6f/netty-transport-native-epoll-4.2.7.Final-linux-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-unix-common/4.2.7.Final/89953f04259ea7502cffb313630dd51e00e60669/netty-transport-native-unix-common-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport/4.2.7.Final/83ea548981d0d8c4a98027cc1a6f9624f902e142/netty-transport-4.2.7.Final.jar:/home/runner/.gradle/caches/modules-2/files-2.1/it.unimi.dsi/fastutil/8.5.18/a6cff377eecc19c2037bf31568a6d7106b50ba1f/fastutil-8.5.18.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna-platform/5.17.0/a4934c44d25a9d8c2ddf4203affd20330cb3426f/jna-platform-5.17.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.java.dev.jna/jna/5.17.0/33d12735bef894440780fce64f9758d420c7bae2/jna-5.17.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.sf.jopt-simple/jopt-simple/5.0.4/4fdac2fbe92dfad86aa6e9301736f6b4342a3f5c/jopt-simple-5.0.4.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-compress/1.28.0/e482f2c7a88dac3c497e96aa420b6a769f59c8d7/commons-compress-1.28.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.commons/commons-lang3/3.19.0/d6524b169a6574cd253760c472d419b47bfd37e6/commons-lang3-3.19.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-api/2.25.2/292c1a2b1702f1e1e3adb13e1c57e5bff60335ff/log4j-api-2.25.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-core/2.25.2/d4d0ad2e51e03e531f784891fbfff1bae1e13a12/log4j-core-2.25.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.apache.logging.log4j/log4j-slf4j2-impl/2.25.2/5eec0c392661dee8a366baec17e8896900dd978f/log4j-slf4j2-impl-2.25.2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jcraft/jorbis/0.0.17/8872d22b293e8f5d7d56ff92be966e6dc28ebdc6/jorbis-0.0.17.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.joml/joml/1.10.8/fc0a71dad90a2cf41d82a76156a0e700af8e4f8d/joml-1.10.8.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.jspecify/jspecify/1.0.0/7425a601c1c7ec76645a78d22b8c6a627edee507/jspecify-1.0.0.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/a0db6c84a8becc8ca05f9dbfa985edc348a824c7/lwjgl-freetype-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-freetype/3.3.3/149070a5480900347071b7074779531f25a6e3dc/lwjgl-freetype-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/efa1eb78c5ccd840e9f329717109b5e892d72f8e/lwjgl-glfw-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-glfw/3.3.3/a03684c5e4b1b1dbbe0d29dbbdc27b985b6840f2/lwjgl-glfw-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/b543467b7ff3c6920539a88ee602d34098628be5/lwjgl-jemalloc-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-jemalloc/3.3.3/4f86728bf449b1dd61251c4e0ac01df1389cb51e/lwjgl-jemalloc-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/daada81ceb5fc0c291fbfdd4433cb8d9423577f2/lwjgl-openal-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-openal/3.3.3/3037360cc4595079bea240af250b6d1a527e0905/lwjgl-openal-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/2f6b0147078396a58979125a4c947664e98293a/lwjgl-opengl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-opengl/3.3.3/62c70a4b00ca5391882b0f4b787c1588d24f1c86/lwjgl-opengl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/25dd6161988d7e65f71d5065c99902402ee32746/lwjgl-stb-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-stb/3.3.3/fd1271ccd9d85eff2fa31f3fd543e02ccfaf5041/lwjgl-stb-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/82d755ca94b102e9ca77283b9e2dc46d1b15fbe5/lwjgl-tinyfd-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl-tinyfd/3.3.3/d8d58daa0c3e5fd906fee96f5fddbcbc07cc308b/lwjgl-tinyfd-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/29589b5f87ed335a6c7e7ee6a5775f81f97ecb84/lwjgl-3.3.3.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.lwjgl/lwjgl/3.3.3/1713758e3660ba66e1e954396fd18126038b33c0/lwjgl-3.3.3-natives-linux.jar:/home/runner/.gradle/caches/modules-2/files-2.1/org.slf4j/slf4j-api/2.0.17/d9e58ac9c7779ba3bf8142aff6c830617a7fe60f/slf4j-api-2.0.17.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-merged-2ae02fda0f/1.21.11-net.fabricmc.yarn.1_21_11.1.21.11+build.6-v2/minecraft-merged-2ae02fda0f-1.21.11-net.fabricmc.yarn.1_21_11.1.21.11+build.6-v2.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-kqueue/4.2.7.Final/40868fd4e43bce2798245f790624b58803dc26b6/netty-transport-native-kqueue-4.2.7.Final-osx-x86_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/io.netty/netty-transport-native-kqueue/4.2.7.Final/e5a0feef41410c8a5ae00c6cb4e0c99bd0aded6a/netty-transport-native-kqueue-4.2.7.Final-osx-aarch_64.jar:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/fabric-loader/0.20.1/7c7f9831e9f27b303d5d08decb5f4258a9f03296/fabric-loader-0.20.1.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-api-16c8840d/0.141.7+1.21.11/fabric-api-16c8840d-0.141.7+1.21.11.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-transfer-api-v1-16c8840d/6.0.25+4fc5413f3e/fabric-transfer-api-v1-16c8840d-6.0.25+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-api-lookup-api-v1-16c8840d/1.6.114+20dc27073e/fabric-api-lookup-api-v1-16c8840d-1.6.114+20dc27073e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-command-api-v2-16c8840d/2.4.7+6b42a6003e/fabric-command-api-v2-16c8840d-2.4.7+6b42a6003e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-content-registries-v0-16c8840d/10.2.15+4fc5413f3e/fabric-content-registries-v0-16c8840d-10.2.15+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-data-generation-api-v1-16c8840d/23.5.1+88d7da613e/fabric-data-generation-api-v1-16c8840d-23.5.1+88d7da613e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-convention-tags-v1-16c8840d/2.1.55+7f945d5b3e/fabric-convention-tags-v1-16c8840d-2.1.55+7f945d5b3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-convention-tags-v2-16c8840d/2.17.3+8ef948ba3e/fabric-convention-tags-v2-16c8840d-2.17.3+8ef948ba3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-data-attachment-api-v1-16c8840d/1.8.49+eed0806f3e/fabric-data-attachment-api-v1-16c8840d-1.8.49+eed0806f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-entity-events-v1-16c8840d/3.1.1+1d0ab4303e/fabric-entity-events-v1-16c8840d-3.1.1+1d0ab4303e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-events-interaction-v0-16c8840d/4.1.1+3b89ecf63e/fabric-events-interaction-v0-16c8840d-4.1.1+3b89ecf63e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-game-rule-api-v1-16c8840d/2.0.3+4fc5413f3e/fabric-game-rule-api-v1-16c8840d-2.0.3+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-gametest-api-v1-16c8840d/3.1.28+4fc5413f3e/fabric-gametest-api-v1-16c8840d-3.1.28+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-item-api-v1-16c8840d/11.6.1+67f17bb43e/fabric-item-api-v1-16c8840d-11.6.1+67f17bb43e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-item-group-api-v1-16c8840d/4.2.37+4fc5413f3e/fabric-item-group-api-v1-16c8840d-4.2.37+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-recipe-api-v1-16c8840d/8.2.4+4ebb5c083e/fabric-recipe-api-v1-16c8840d-8.2.4+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-model-loading-api-v1-16c8840d/6.0.15+4fc5413f3e/fabric-model-loading-api-v1-16c8840d-6.0.15+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-renderer-indigo-16c8840d/5.0.3+f4ffd2e53e/fabric-renderer-indigo-16c8840d-5.0.3+f4ffd2e53e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-renderer-api-v1-16c8840d/8.0.3+f4ffd2e53e/fabric-renderer-api-v1-16c8840d-8.0.3+f4ffd2e53e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-rendering-v1-16c8840d/16.2.10+0290ad933e/fabric-rendering-v1-16c8840d-16.2.10+0290ad933e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-lifecycle-events-v1-16c8840d/2.6.15+4ebb5c083e/fabric-lifecycle-events-v1-16c8840d-2.6.15+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-loot-api-v2-16c8840d/3.0.74+3f89f5a53e/fabric-loot-api-v2-16c8840d-3.0.74+3f89f5a53e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-loot-api-v3-16c8840d/2.0.21+78c8b4663e/fabric-loot-api-v3-16c8840d-2.0.21+78c8b4663e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-message-api-v1-16c8840d/6.1.12+4ebb5c083e/fabric-message-api-v1-16c8840d-6.1.12+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-particles-v1-16c8840d/4.2.12+4fc5413f3e/fabric-particles-v1-16c8840d-4.2.12+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-object-builder-api-v1-16c8840d/21.1.41+4fc5413f3e/fabric-object-builder-api-v1-16c8840d-21.1.41+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-screen-handler-api-v1-16c8840d/1.3.162+4fc5413f3e/fabric-screen-handler-api-v1-16c8840d-1.3.162+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-registry-sync-v0-16c8840d/6.2.6+1718722b3e/fabric-registry-sync-v0-16c8840d-6.2.6+1718722b3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-networking-api-v1-16c8840d/5.1.6+6b6d71a53e/fabric-networking-api-v1-16c8840d-5.1.6+6b6d71a53e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-rendering-fluids-v1-16c8840d/3.1.43+4ebb5c083e/fabric-rendering-fluids-v1-16c8840d-3.1.43+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-tag-api-v1-16c8840d/1.3.1+88d7da613e/fabric-tag-api-v1-16c8840d-1.3.1+88d7da613e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-resource-loader-v0-16c8840d/3.3.5+4fc5413f3e/fabric-resource-loader-v0-16c8840d-3.3.5+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-resource-loader-v1-16c8840d/1.0.11+41ac47f03e/fabric-resource-loader-v1-16c8840d-1.0.11+41ac47f03e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-screen-api-v1-16c8840d/3.1.7+4ebb5c083e/fabric-screen-api-v1-16c8840d-3.1.7+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-api-base-16c8840d/1.0.5+4ebb5c083e/fabric-api-base-16c8840d-1.0.5+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-biome-api-v1-16c8840d/17.1.1+4fc5413f3e/fabric-biome-api-v1-16c8840d-17.1.1+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-block-api-v1-16c8840d/1.1.10+4ebb5c083e/fabric-block-api-v1-16c8840d-1.1.10+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-block-view-api-v2-16c8840d/1.0.39+4ebb5c083e/fabric-block-view-api-v2-16c8840d-1.0.39+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-client-gametest-api-v1-16c8840d/4.3.5+bfe9fcf43e/fabric-client-gametest-api-v1-16c8840d-4.3.5+bfe9fcf43e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-crash-report-info-v1-16c8840d/0.3.23+4ebb5c083e/fabric-crash-report-info-v1-16c8840d-0.3.23+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-dimensions-v1-16c8840d/4.0.28+4fc5413f3e/fabric-dimensions-v1-16c8840d-4.0.28+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-key-binding-api-v1-16c8840d/1.1.7+4fc5413f3e/fabric-key-binding-api-v1-16c8840d-1.1.7+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-resource-conditions-api-v1-16c8840d/5.0.35+4fc5413f3e/fabric-resource-conditions-api-v1-16c8840d-5.0.35+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-serialization-api-v1-16c8840d/1.0.5+4ebb5c083e/fabric-serialization-api-v1-16c8840d-1.0.5+4ebb5c083e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-sound-api-v1-16c8840d/1.0.51+4fc5413f3e/fabric-sound-api-v1-16c8840d-1.0.51+4fc5413f3e.jar:/home/runner/work/VEXX-Client/VEXX-Client/.gradle/loom-cache/remapped_mods/remapped/net/fabricmc/fabric-api/fabric-transitive-access-wideners-v1-16c8840d/7.1.0+014c8cec3e/fabric-transitive-access-wideners-v1-16c8840d-7.1.0+014c8cec3e.jar)
+		at knot//com.sun.jna.Native.extractFromResourcePath(Native.java:1141)
+		at knot//com.sun.jna.NativeLibrary.loadLibrary(NativeLibrary.java:297)
+		... 12 more
+[14:04:50] [Render thread/INFO] (Minecraft) Reloading ResourceManager: vanilla, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-client-gametest-api-v1, fabric-command-api-v2, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-gametest-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-rendering-fluids-v1, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-resource-loader-v1, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-serialization-api-v1, fabric-sound-api-v1, fabric-tag-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, vexxclient
+[14:04:51] [Render thread/ERROR] (Minecraft) Couldn't find source for VERTEX shader (minecraft:core/rendertype_text)
+[14:04:51] [Render thread/ERROR] (Minecraft) Couldn't find source for FRAGMENT shader (minecraft:core/rendertype_text)
+[14:04:51] [Render thread/ERROR] (Minecraft) Couldn't compile pipeline minecraft:pipeline/gui_text: vertex shader minecraft:core/rendertype_text was invalid
+[14:04:51] [Worker-Main-3/INFO] (Minecraft) Found unifont_all_no_pua-17.0.01.hex, loading
+[14:04:51] [Worker-Main-2/INFO] (Minecraft) Found unifont_pua-17.0.01.hex, loading
+[14:04:51] [Worker-Main-3/INFO] (Minecraft) Found unifont_jp_patch-17.0.01.hex, loading
+[14:04:53] [Render thread/ERROR] (Minecraft) Error starting SoundSystem. Turning off sounds & music
+java.lang.IllegalStateException: Failed to open OpenAL device
+	at knot//net.minecraft.client.sound.SoundEngine.openDeviceOrFallback(SoundEngine.java:292)
+	at knot//net.minecraft.client.sound.SoundEngine.init(SoundEngine.java:150)
+	at knot//net.minecraft.client.sound.SoundSystem.start(SoundSystem.java:119)
+	at knot//net.minecraft.client.sound.SoundSystem.reloadSounds(SoundSystem.java:109)
+	at knot//net.minecraft.client.sound.SoundManager.apply(SoundManager.java:122)
+	at knot//net.minecraft.client.sound.SoundManager.apply(SoundManager.java:41)
+	at knot//net.minecraft.resource.SinglePreparationResourceReloader.method_18790(SinglePreparationResourceReloader.java:15)
+	at java.base/java.util.concurrent.CompletableFuture$UniAccept.tryFire(CompletableFuture.java:718)
+	at java.base/java.util.concurrent.CompletableFuture$Completion.run(CompletableFuture.java:482)
+	at knot//net.minecraft.resource.SimpleResourceReload.method_67574(SimpleResourceReload.java:59)
+	at knot//net.minecraft.util.thread.ThreadExecutor.executeTask(ThreadExecutor.java:169)
+	at knot//net.minecraft.util.thread.ReentrantThreadExecutor.executeTask(ReentrantThreadExecutor.java:23)
+	at knot//net.minecraft.util.thread.ThreadExecutor.runTask(ThreadExecutor.java:143)
+	at knot//net.minecraft.util.thread.ThreadExecutor.runTasks(ThreadExecutor.java:124)
+	at knot//net.minecraft.client.MinecraftClient.render(MinecraftClient.java:1339)
+	at knot//net.minecraft.client.MinecraftClient.run$mixinextras$wrapped$282(MinecraftClient.java:966)
+	at knot//net.minecraft.client.MinecraftClient.mixinextras$bridge$run$mixinextras$wrapped$282$283(MinecraftClient.java)
+	at knot//net.minecraft.client.MinecraftClient.wrapMethod$zlf000$fabric-client-gametest-api-v1$onRun(MinecraftClient.java:6664)
+	at knot//net.minecraft.client.MinecraftClient.run(MinecraftClient.java)
+	at knot//net.minecraft.client.main.Main.main(Main.java:250)
+	at net.fabricmc.loader.impl.game.minecraft.MinecraftGameProvider.launch(MinecraftGameProvider.java:517)
+	at net.fabricmc.loader.impl.launch.knot.Knot.launch(Knot.java:72)
+	at net.fabricmc.loader.impl.launch.knot.KnotClient.main(KnotClient.java:23)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 128x128x0 minecraft:textures/atlas/decorated_pot.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 2048x1024x0 minecraft:textures/atlas/armor_trims.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/shield_patterns.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 2048x2048x4 minecraft:textures/atlas/blocks.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/chest.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 256x128x0 minecraft:textures/atlas/celestials.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/banner_patterns.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/beds.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 1024x512x0 minecraft:textures/atlas/items.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 1024x1024x0 minecraft:textures/atlas/gui.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 128x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 512x256x0 minecraft:textures/atlas/signs.png-atlas
+[14:04:53] [Render thread/INFO] (Minecraft) Created: 512x512x0 minecraft:textures/atlas/shulker_boxes.png-atlas
+[14:04:54] [IO-Worker-1/INFO] (Minecraft) Could not authorize you against Realms server: java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC
+[14:04:54] [IO-Worker-1/ERROR] (Minecraft) Couldn't connect to realms
+net.minecraft.client.realms.exception.RealmsServiceException: Realms authentication error with message 'java.lang.RuntimeException: Failed to parse into SignedJWT: FabricMC'
+	at knot//net.minecraft.client.realms.RealmsClient.execute(RealmsClient.java:526)
+	at knot//net.minecraft.client.realms.RealmsClient.clientCompatible(RealmsClient.java:307)
+	at knot//net.minecraft.client.realms.RealmsAvailability.method_52627(RealmsAvailability.java:48)
+	at java.base/java.util.concurrent.CompletableFuture$AsyncSupply.run(CompletableFuture.java:1768)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1144)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:642)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+[14:04:56] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- VEXX title screen
+[14:04:56] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the VEXX title screen is a real TitleScreen, so the game's own flow still works
+[14:04:58] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the four VEXX buttons are laid out on the real title screen
+[14:04:59] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS hovering a title button animates it (2.56% of the picture changed)
+[14:05:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS a click on empty space leaves the title screen alone
+[14:05:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS clicking Settings opens the real Minecraft options screen
+[14:05:01] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Escape in the options returns to the VEXX title screen
+[14:05:02] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS clicking Multiplayer opens the real multiplayer (or its warning) screen
+[14:05:02] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[14:05:04] [Render thread/INFO] (Minecraft) Loaded 1470 recipes
+[14:05:04] [Render thread/INFO] (Minecraft) Loaded 1584 advancements
+[14:05:04] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.MessageScreen@53ae82dd
+[14:05:04] [Render thread/INFO] (BiomeModificationImpl) Applied 0 biome modifications to 0 of 65 new biomes in 2.192 ms
+[14:05:04] [Server thread/INFO] (Minecraft) Starting integrated minecraft server version 1.21.11
+[14:05:04] [Server thread/INFO] (Minecraft) Generating keypair
+[14:05:05] [Server thread/INFO] (Minecraft) Selecting global world spawn...
+[14:05:05] [Server thread/INFO] (Minecraft) Loading 0 persistent chunks...
+[14:05:05] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[14:05:05] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:05] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:05] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:05] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:05] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Server thread/INFO] (Minecraft) Loading 47 chunks for player spawn...
+[14:05:06] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Server thread/INFO] (Minecraft) Preparing spawn area: 16%
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Server thread/INFO] (Minecraft) Time elapsed: 1258 ms
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Server thread/INFO] (Minecraft) Player0[local:E:17af1495] logged in with entity id 1 at (-0.5, -60.0, -6.5)
+[14:05:06] [Server thread/INFO] (Minecraft) Player0 joined the game
+[14:05:06] [Server thread/INFO] (Minecraft) Changing view distance to 4, from 10
+[14:05:06] [Server thread/INFO] (Minecraft) Changing simulation distance to 5, from 0
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: null screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:06] [Render thread/INFO] (Minecraft) Loaded 2 advancements
+[14:05:06] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 2 reached during a single frame. New capacity will be 4.
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 4 reached during a single frame. New capacity will be 8.
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:07] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:08] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[14:05:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: net.minecraft.client.gui.screen.world.LevelLoadingScreen@2745eab6
+[14:05:08] [Render thread/INFO] (fabric-client-gametest-api-v1) World loading finished: ClientLevel screen: null
+[14:05:08] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 16 reached during a single frame. New capacity will be 32.
+[14:05:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the Vexx registry exists once the game is running
+[14:05:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- boot
+[14:05:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS all 53 modules are registered (found 53)
+[14:05:09] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 32 reached during a single frame. New capacity will be 64.
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS hook 'sky' has been run by the game (state OK)
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS hook 'fov' has been run by the game (state OK)
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS hook 'time' has been run by the game (state OK)
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS hook 'crosshair' has been run by the game (state OK)
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- mixins
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: vexx$sky is present on SkyRendering
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: vexx$begin is present on FogRenderer
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: vexx$clearColour is present on FogRenderer
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: vexx$bufferColour is present on FogRenderer
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: vexx$cloudColour is present on WorldRenderer
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: vexx$replacePlayers is present on EntityRenderManager
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: vexx$fov is present on GameRenderer
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: vexx$crosshair is present on InGameHud
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS mixin applied: SkyRenderState implements SkyRenderStateAccessor
+[14:05:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- gui
+[14:05:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the menu opens as a VexxScreen
+[14:05:12] [Render thread/INFO] (Minecraft) Resizing Dynamic Transforms UBO, capacity limit of 8 reached during a single frame. New capacity will be 16.
+[14:05:12] [Render thread/INFO] (Minecraft) Resizing Chunk Sections UBO, capacity limit of 64 reached during a single frame. New capacity will be 128.
+[14:05:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Right Shift closes the menu
+[14:05:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the menu reports itself closed
+[14:05:14] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Escape closes the menu
+[14:05:16] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS 20 quick open/close cycles end closed with no crash
+[14:05:16] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- sky
+[14:05:26] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS sky preset Sunset changes the in-game sky vs vanilla (distance 198)
+[14:05:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS sky preset Aurora changes the in-game sky vs vanilla (distance 253)
+[14:05:46] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS sky preset Nebula changes the in-game sky vs vanilla (distance 270)
+[14:05:57] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS sky preset Lightning changes the in-game sky vs vanilla (distance 288)
+[14:05:57] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Aurora look different in-game (distance 105)
+[14:05:57] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Nebula look different in-game (distance 114)
+[14:05:57] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Lightning look different in-game (distance 90)
+[14:05:57] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aurora and Nebula look different in-game (distance 81)
+[14:05:57] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aurora and Lightning look different in-game (distance 53)
+[14:05:57] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Nebula and Lightning look different in-game (distance 62)
+[14:06:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: lightning sky brightness over 20 s ranged 213..277
+[14:06:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Lightning flashes are visible in the real sky (range 64)
+[14:06:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- time
+[14:06:18] [Server thread/INFO] (Minecraft) Set the time to 23000
+[14:06:18] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2013ms or 40 ticks behind
+[14:06:18] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:06:19] [Server thread/INFO] (Minecraft) Set the time to 12000
+[14:06:19] [Server thread/INFO] (Minecraft) Set the time to 18000
+[14:06:19] [Server thread/INFO] (Minecraft) Set the time to 3000
+[14:06:20] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Time Changer sunrise (23000): sun/moon/star 4.652/7.793/4.652 equal the game's own 4.651/7.792/4.651
+[14:06:20] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Time Changer noon (6000): sun/moon/star 0.000/3.142/0.000 equal the game's own 0.000/3.142/0.000
+[14:06:21] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Time Changer sunset (12000): sun/moon/star 1.354/4.496/1.354 equal the game's own 1.355/4.496/1.355
+[14:06:22] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Time Changer midnight (18000): sun/moon/star 3.142/6.283/3.142 equal the game's own 3.142/6.283/3.142
+[14:06:22] [Server thread/INFO] (Minecraft) Set the time to 1000
+[14:06:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Time Changer: sky at 6000 is brighter than at 18000 (539 vs 73)
+[14:06:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- sky follows time of day
+[14:06:25] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:06:29] [Server thread/INFO] (Minecraft) Set the time to 18000
+[14:06:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset looks different at noon and at midnight (colour distance 210)
+[14:06:33] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:06:38] [Server thread/INFO] (Minecraft) Set the time to 18000
+[14:06:42] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aurora looks different at noon and at midnight (colour distance 176)
+[14:06:42] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:06:46] [Server thread/INFO] (Minecraft) Set the time to 18000
+[14:06:50] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Nebula looks different at noon and at midnight (colour distance 148)
+[14:06:50] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:06:54] [Server thread/INFO] (Minecraft) Set the time to 18000
+[14:06:58] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Lightning looks different at noon and at midnight (colour distance 135)
+[14:06:58] [Server thread/INFO] (Minecraft) Set the time to 1000
+[14:06:58] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- fog, clouds, transitions
+[14:06:59] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: with Sky Mod off the fog update ran 2256 times and the cloud call 2255 times (colour hooks 4032 / 2016)
+[14:07:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: fog diagnostics: active=true overworld=true submersion=NONE/4
+[14:07:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: Sunset: fog update calls 2378, custom fog used 1, cloud call entered 2377
+[14:07:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS fog colour hook is called and changes the fog for Sunset (vanilla afccff -> db8b6e)
+[14:07:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the horizon band in the picture differs from vanilla for Sunset (distance 237)
+[14:07:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS cloud colour hook is called and changes the cloud colour for Sunset (ffffff -> f3c597, calls 2138)
+[14:07:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: fog diagnostics: active=true overworld=true submersion=NONE/4
+[14:07:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: Aurora: fog update calls 2500, custom fog used 1, cloud call entered 2499
+[14:07:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS fog colour hook is called and changes the fog for Aurora (vanilla afccff -> 7abcaa)
+[14:07:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the horizon band in the picture differs from vanilla for Aurora (distance 122)
+[14:07:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS cloud colour hook is called and changes the cloud colour for Aurora (ffffff -> 9ab7b4, calls 2260)
+[14:07:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: fog diagnostics: active=true overworld=true submersion=NONE/4
+[14:07:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: Nebula: fog update calls 2622, custom fog used 1, cloud call entered 2621
+[14:07:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS fog colour hook is called and changes the fog for Nebula (vanilla afccff -> 986bb1)
+[14:07:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the horizon band in the picture differs from vanilla for Nebula (distance 163)
+[14:07:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS cloud colour hook is called and changes the cloud colour for Nebula (ffffff -> a896c1, calls 2382)
+[14:07:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: fog diagnostics: active=true overworld=true submersion=NONE/4
+[14:07:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: Lightning: fog update calls 2744, custom fog used 1, cloud call entered 2743
+[14:07:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS fog colour hook is called and changes the fog for Lightning (vanilla afccff -> 707d8f)
+[14:07:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the horizon band in the picture differs from vanilla for Lightning (distance 219)
+[14:07:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS cloud colour hook is called and changes the cloud colour for Lightning (ffffff -> 98a3b5, calls 2504)
+[14:08:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: preset switch Lightning -> Sunset: colour distance 81, largest one-tick step 18, within 10% after 8 ticks
+[14:08:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the two most different presets (Sunset, Lightning) are far enough apart to judge a transition (81)
+[14:08:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the sky really moves to the new preset (moved 84 of 81)
+[14:08:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the switch glides: largest one-tick step 18 of 81
+[14:08:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Clear day preset + Time Changer + Fullbright together: the sky follows the chosen time (4e8fe0 vs 50914)
+[14:08:11] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- custom models
+[14:08:11] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Custom Models is active in singleplayer and replaces a nearby player
+[14:08:11] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS ...but not a player far outside its range
+[14:08:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS turned off, it replaces nothing
+[14:08:14] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Custom Models changes how another player looks in the real world (9.2% of the centre pixels differ)
+[14:08:14] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- cosmetics: aura, trail, weather, grading
+[14:08:15] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS baseline: almost no particles are alive with every cosmetic off (0)
+[14:08:17] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Aura (Orbit): the game now holds real particles (200 created, 115 alive)
+[14:08:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Aura (Halo): the game now holds real particles (200 created, 101 alive)
+[14:08:19] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Aura (Helix): the game now holds real particles (200 created, 110 alive)
+[14:08:21] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Aura (Embers): the game now holds real particles (200 created, 192 alive)
+[14:08:22] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Aura: stops creating particles when switched off
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to -0.200000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.100000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.400000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.700000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.000000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.300000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.600000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.900000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.200000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.500000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.800000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.100000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.400000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.700000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 4.000000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 4.300000, -60.000000, -6.500000
+[14:08:22] [Server thread/INFO] (Minecraft) Teleported Player0 to 4.600000, -60.000000, -6.500000
+[14:08:23] [Server thread/INFO] (Minecraft) Teleported Player0 to 4.900000, -60.000000, -6.500000
+[14:08:23] [Server thread/INFO] (Minecraft) Teleported Player0 to 5.200000, -60.000000, -6.500000
+[14:08:23] [Server thread/INFO] (Minecraft) Teleported Player0 to 5.500000, -60.000000, -6.500000
+[14:08:23] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the test really walks the player (6.0 blocks)
+[14:08:23] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Trail (Sparkle): walking 6 blocks leaves particles in the game (22 created, 21 alive)
+[14:08:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Trail (Sparkle): nothing is left behind while standing still
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to -0.500000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to -0.200000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.100000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.400000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.700000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.000000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.300000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.600000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.900000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.200000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.500000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.800000, -60.000000, -6.500000
+[14:08:24] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.100000, -60.000000, -6.500000
+[14:08:25] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.400000, -60.000000, -6.500000
+[14:08:25] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.700000, -60.000000, -6.500000
+[14:08:25] [Server thread/INFO] (Minecraft) Teleported Player0 to 4.000000, -60.000000, -6.500000
+[14:08:25] [Server thread/INFO] (Minecraft) Teleported Player0 to 4.300000, -60.000000, -6.500000
+[14:08:25] [Server thread/INFO] (Minecraft) Teleported Player0 to 4.600000, -60.000000, -6.500000
+[14:08:25] [Server thread/INFO] (Minecraft) Teleported Player0 to 4.900000, -60.000000, -6.500000
+[14:08:25] [Server thread/INFO] (Minecraft) Teleported Player0 to 5.200000, -60.000000, -6.500000
+[14:08:25] [Server thread/INFO] (Minecraft) Teleported Player0 to 5.500000, -60.000000, -6.500000
+[14:08:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the test really walks the player (6.0 blocks)
+[14:08:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Trail (Footsteps): walking 6 blocks leaves particles in the game (19 created, 16 alive)
+[14:08:26] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Trail (Footsteps): nothing is left behind while standing still
+[14:08:26] [Server thread/INFO] (Minecraft) Teleported Player0 to -0.500000, -60.000000, -6.500000
+[14:08:28] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Snow: the game is full of falling snow particles (1191 alive)
+[14:08:30] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Rain: the game is full of falling rain particles (912 alive)
+[14:08:30] [Server thread/INFO] (Minecraft) Successfully filled 841 block(s)
+[14:08:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Weather: no snow is made under a roof (0 alive under a stone ceiling)
+[14:08:33] [Server thread/INFO] (Minecraft) Successfully filled 841 block(s)
+[14:08:33] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2015ms or 40 ticks behind
+[14:08:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Colour Grading Warm moves the picture toward red/orange (red minus blue +42.9)
+[14:08:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Colour Grading Cool moves the picture toward blue (red minus blue -33.6)
+[14:08:35] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Colour Grading Noir drains colour (chroma 59.5 -> 20.4)
+[14:08:35] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Colour Grading Vintage changes the picture (31.1)
+[14:08:35] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Colour Grading Midnight darkens the picture (brightness -35.2)
+[14:08:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Colour Grading Custom changes the picture (11.6)
+[14:08:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Colour Grading vignette darkens the corners and leaves the centre (corner 169 -> 25, centre 200 -> 200)
+[14:08:38] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Colour Grading brightness slider lightens and darkens (+40: 208, -40: 134)
+[14:08:38] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- wings, cape, afterimages, ribbon
+[14:08:39] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS no cosmetic faces with every cosmetic off
+[14:08:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Wings (Feathered) have finished unfolding before the picture is judged
+[14:08:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Wings (Feathered) are visible in the world (220 faces, 3.2% of the picture changed)
+[14:08:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Wings (Blade) have finished unfolding before the picture is judged
+[14:08:41] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Wings (Blade) are visible in the world (60 faces, 2.7% of the picture changed)
+[14:08:46] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Custom Cape (Gradient) is visible on the back (10.4%)
+[14:08:47] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Custom Cape (Striped) is visible on the back (10.2%)
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to -0.150000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.200000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.550000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.900000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.250000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.600000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.950000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.300000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.650000, -60.000000, -6.500000
+[14:08:47] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.000000, -60.000000, -6.500000
+[14:08:48] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.350000, -60.000000, -6.500000
+[14:08:48] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.700000, -60.000000, -6.500000
+[14:08:48] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Afterimages draws behind a moving player (50 faces)
+[14:08:52] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Afterimages is gone after standing still
+[14:08:52] [Server thread/INFO] (Minecraft) Teleported Player0 to -0.500000, -60.000000, -6.500000
+[14:08:52] [Server thread/INFO] (Minecraft) Teleported Player0 to -0.150000, -60.000000, -6.500000
+[14:08:52] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.200000, -60.000000, -6.500000
+[14:08:52] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.550000, -60.000000, -6.500000
+[14:08:52] [Server thread/INFO] (Minecraft) Teleported Player0 to 0.900000, -60.000000, -6.500000
+[14:08:52] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.250000, -60.000000, -6.500000
+[14:08:52] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.600000, -60.000000, -6.500000
+[14:08:53] [Server thread/INFO] (Minecraft) Teleported Player0 to 1.950000, -60.000000, -6.500000
+[14:08:53] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.300000, -60.000000, -6.500000
+[14:08:53] [Server thread/INFO] (Minecraft) Teleported Player0 to 2.650000, -60.000000, -6.500000
+[14:08:53] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.000000, -60.000000, -6.500000
+[14:08:53] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.350000, -60.000000, -6.500000
+[14:08:53] [Server thread/INFO] (Minecraft) Teleported Player0 to 3.700000, -60.000000, -6.500000
+[14:08:53] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Trail draws behind a moving player (22 faces)
+[14:08:57] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Particle Trail is gone after standing still
+[14:08:57] [Server thread/INFO] (Minecraft) Teleported Player0 to -0.500000, -60.000000, -6.500000
+[14:08:58] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- atmosphere, aura rings, haze
+[14:08:58] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:09:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Atmosphere sends sky faces to the game at 6000
+[14:09:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Atmosphere visibly changes the sky at 6000 (31.5%)
+[14:09:00] [Server thread/INFO] (Minecraft) Set the time to 12300
+[14:09:02] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Atmosphere sends sky faces to the game at 12300
+[14:09:02] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Atmosphere visibly changes the sky at 12300 (22.1%)
+[14:09:02] [Server thread/INFO] (Minecraft) Set the time to 18000
+[14:09:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Atmosphere sends sky faces to the game at 18000
+[14:09:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Atmosphere visibly changes the sky at 18000 (31.6%)
+[14:09:06] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:09:07] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2002ms or 40 ticks behind
+[14:09:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hide block clouds removes the square clouds (35.7%)
+[14:09:09] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:09:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the sky layers stay behind the ground (0.0% differs)
+[14:09:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Distance haze changes the far terrain (3.5%)
+[14:09:13] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aura Rings (Ground) are visible (1.9%)
+[14:09:14] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aura Rings (Orbit) are visible (0.8%)
+[14:09:15] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aura Rings (Pulse) are visible (2.8%)
+[14:09:15] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- cinematic grading
+[14:09:17] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Cinematic softens colour (chroma 61.9 -> 32.4)
+[14:09:17] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Cinematic darkens the corners (186 -> 63)
+[14:09:17] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the hotbar is drawn on top of the cinema bars (48)
+[14:09:17] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Cinema bars are black at the top and bottom (0, 0)
+[14:09:18] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- atmosphere looks are distinct
+[14:09:18] [Server thread/INFO] (Minecraft) Set the time to 18000
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Natural and Sunset look different in game, facing 180 (83.72%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Natural and Aurora look different in game, facing 180 (71.57%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Natural and Nebula look different in game, facing 180 (73.53%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Natural and Overcast look different in game, facing 180 (84.45%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Aurora look different in game, facing 180 (86.56%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Nebula look different in game, facing 180 (81.24%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Overcast look different in game, facing 180 (82.86%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aurora and Nebula look different in game, facing 180 (67.41%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aurora and Overcast look different in game, facing 180 (75.95%)
+[14:09:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Nebula and Overcast look different in game, facing 180 (73.82%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Natural and Sunset look different in game, facing 90 (86.05%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Natural and Aurora look different in game, facing 90 (62.82%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Natural and Nebula look different in game, facing 90 (64.68%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Natural and Overcast look different in game, facing 90 (83.36%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Aurora look different in game, facing 90 (86.58%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Nebula look different in game, facing 90 (84.94%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Sunset and Overcast look different in game, facing 90 (79.87%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aurora and Nebula look different in game, facing 90 (52.76%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aurora and Overcast look different in game, facing 90 (75.65%)
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Nebula and Overcast look different in game, facing 90 (73.50%)
+[14:09:32] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:09:32] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2229ms or 44 ticks behind
+[14:09:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- hit effects
+[14:09:32] [Server thread/INFO] (Minecraft) No entity was found
+[14:09:33] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:09:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS with Hit Effects off an attack records nothing
+[14:09:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hit Effects Burst appears when you hit (66 faces, 8.31%)
+[14:09:39] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hit Effects Burst is gone afterwards
+[14:09:41] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hit Effects Ring appears when you hit (112 faces, 9.55%)
+[14:09:43] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hit Effects Ring is gone afterwards
+[14:09:45] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hit Effects Slash appears when you hit (2 faces, 5.03%)
+[14:09:47] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hit Effects Slash is gone afterwards
+[14:09:50] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hit Effects Sparks appears when you hit (32 faces, 11.63%)
+[14:09:52] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Hit Effects Sparks is gone afterwards
+[14:09:52] [Server thread/INFO] (Minecraft) Killed Husk
+[14:09:53] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- emotes
+[14:10:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Emote Wave changes how your character stands (0.39%, idle noise 0.07%)
+[14:10:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Emote Salute changes how your character stands (0.40%, idle noise 0.07%)
+[14:10:06] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Emote Cheer changes how your character stands (1.11%, idle noise 0.07%)
+[14:10:07] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Emote Clap changes how your character stands (1.04%, idle noise 0.07%)
+[14:10:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Emote Dab changes how your character stands (1.36%, idle noise 0.07%)
+[14:10:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the emote hook is run by the game's player model
+[14:10:11] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS turning Emotes off returns the normal pose (0.02%)
+[14:10:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- menu animations
+[14:10:13] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS a module with settings has a row in the menu
+[14:10:14] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS hovering a module row highlights it (3.69%)
+[14:10:16] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS clicking a module unfolds its settings (6.45%)
+[14:10:16] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the tooltip does not cover the unfolded settings
+[14:10:24] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2099ms or 41 ticks behind
+[14:10:30] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS preview galleries for hit effects, emotes and atmosphere open and close
+[14:10:30] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- all visuals together
+[14:10:30] [Server thread/INFO] (Minecraft) Set the time to 12300
+[14:10:30] [Server thread/INFO] (Minecraft) No entity was found
+[14:10:31] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:10:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS sky, soft effects and cosmetics all draw in the same frame
+[14:10:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE ---- visuals together
+[14:10:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: overlays + HUD              calls    100  avg    239.5 us  max     553.9 us  alloc     38204 B/call
+[14:10:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud:all elements                       calls    100  avg    213.3 us  max     378.8 us  alloc     37127 B/call
+[14:10:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE client tick (all of Vexx)              calls    100  avg     99.6 us  max     218.6 us  alloc      4512 B/call
+[14:10:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: world snapshot              calls    100  avg     45.5 us  max     148.2 us  alloc      1464 B/call
+[14:10:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:hit_effects                    calls    100  avg     11.8 us  max     216.2 us  alloc       883 B/call
+[14:10:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: sky colours and angles           calls    100  avg      4.9 us  max      25.8 us  alloc         0 B/call
+[14:10:37] [Server thread/INFO] (Minecraft) Killed Husk
+[14:10:37] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:10:38] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- wings unfold
+[14:10:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Wings unfold from folded to open (0.00 0.01 0.03 0.07 0.13 0.19 0.26 0.34 0.42 0.50 0.58 0.66 0.74 0.81 0.87 0.93 0.97 0.99 1.00)
+[14:10:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS switching Wings on again replays the unfold
+[14:10:41] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- emotes stop when moving
+[14:10:43] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS standing still, the emote is fully raised (1.0)
+[14:10:43] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 3749ms or 74 ticks behind
+[14:10:44] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS walking lowers the emote (0.0)
+[14:10:46] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS it comes back after you stop (1.0)
+[14:10:46] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS jumping lowers it too (0.01802492)
+[14:10:49] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS with the setting off the emote continues while walking (1.0)
+[14:10:50] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- menu open animations
+[14:10:52] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the settings card opens over several frames ([0.18861452, 0.55845857, 0.911637, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+[14:10:54] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the preview gallery opens over several frames ([0.110723786, 0.47704625, 0.85754216, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+[14:10:56] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- every visual module at once
+[14:10:56] [Server thread/INFO] (Minecraft) Set the time to 12300
+[14:10:56] [Server thread/INFO] (Minecraft) No entity was found
+[14:10:58] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:11:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS 41 visual and HUD modules run together and none fails while drawing []
+[14:11:00] [Server thread/INFO] (Minecraft) Killed Husk
+[14:11:00] [Server thread/INFO] (Minecraft) Set the time to 6000
+[14:11:00] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2426ms or 48 ticks behind
+[14:11:01] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- donut smp modules
+[14:11:01] [Server thread/INFO] (Minecraft) No items were found on player Player0
+[14:11:01] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Totem Counter starts at zero with an empty inventory (Totems=0)
+[14:11:01] [Server thread/INFO] (Minecraft) Gave 3 [Totem of Undying] to Player0
+[14:11:01] [Server thread/INFO] (Minecraft) Gave 1 [Stone] to Player0
+[14:11:01] [Render thread/INFO] (Minecraft) Loaded 16 advancements
+[14:11:02] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Totem Counter shows 3 after three totems are given (Totems=3)
+[14:11:02] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Inventory Counter changes when items are added (Inventory=0/36 -> Inventory=4/36)
+[14:11:02] [Server thread/INFO] (Minecraft) Removed 2 item(s) from player Player0
+[14:11:02] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Totem Counter drops to 1 when two are removed (Totems=1)
+[14:11:02] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Armour HUD shows nothing with no armour worn ()
+[14:11:02] [Server thread/INFO] (Minecraft) Player0 has made the advancement [Suit Up]
+[14:11:02] [Server thread/INFO] (Minecraft) Replaced a slot on Player0 with [Iron Helmet]
+[14:11:02] [Server thread/INFO] (Minecraft) Player0 has made the advancement [Cover Me with Diamonds]
+[14:11:02] [Server thread/INFO] (Minecraft) Replaced a slot on Player0 with [Diamond Chestplate]
+[14:11:03] [Render thread/INFO] (Minecraft) [System] [CHAT] Player0 has made the advancement [Suit Up]
+[14:11:03] [Render thread/INFO] (Minecraft) [System] [CHAT] Player0 has made the advancement [Cover Me with Diamonds]
+[14:11:03] [Render thread/INFO] (Minecraft) Loaded 27 advancements
+[14:11:03] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Armour HUD lists the worn pieces at 100% (Helmet=100% Chest=100%)
+[14:11:03] [Server thread/INFO] (Minecraft) Replaced a slot on Player0 with [Iron Helmet]
+[14:11:03] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Armour HUD shows lower durability for a damaged helmet (Helmet=24% Chest=100%)
+[14:11:03] [Server thread/INFO] (Minecraft) Removed 4 item(s) from player Player0
+[14:11:03] [Server thread/INFO] (Minecraft) Replaced a slot on Player0 with [Air]
+[14:11:03] [Server thread/INFO] (Minecraft) Replaced a slot on Player0 with [Air]
+[14:11:03] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Nearby Player Display is empty with nobody around ()
+[14:11:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Nearby Player Display lists the player with the right distance (VexxDummy=6m)
+[14:11:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Logout Spots records where the player vanished (1 spot(s), VexxDummy)
+[14:11:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Nearby Player Display is empty again afterwards ()
+[14:11:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- combat modules
+[14:11:05] [Server thread/INFO] (Minecraft) No entity was found
+[14:11:05] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:11:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS a real husk exists in the world (health 20.0)
+[14:11:08] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS control: with combat modules off the husk is not damaged
+[14:11:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Kill Aura turns to face the husk (yaw -90.0, wanted about -90)
+[14:11:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Kill Aura damages the husk (health 20.0 -> 16.676373)
+[14:11:11] [Server thread/INFO] (Minecraft) Player0 has made the advancement [Monster Hunter]
+[14:11:11] [Server thread/INFO] (Minecraft) Killed Husk
+[14:11:11] [Render thread/INFO] (Minecraft) [System] [CHAT] Player0 has made the advancement [Monster Hunter]
+[14:11:11] [Render thread/INFO] (Minecraft) Loaded 69 advancements
+[14:11:11] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:11:14] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Trigger Bot hits what is under the crosshair (health 20.0 -> 15.88183)
+[14:11:14] [Server thread/INFO] (Minecraft) Killed Husk
+[14:11:14] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:11:17] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Trigger Bot leaves a husk alone when it is not under the crosshair
+[14:11:17] [Server thread/INFO] (Minecraft) Killed Husk
+[14:11:17] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:11:19] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aim Assist turns the view toward the husk (yaw -30.0, wanted about -30)
+[14:11:19] [Server thread/INFO] (Minecraft) Killed Husk
+[14:11:19] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:11:20] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Aim Assist ignores a husk behind you (yaw stays 0.0)
+[14:11:20] [Server thread/INFO] (Minecraft) Killed Husk
+[14:11:20] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:11:23] [Server thread/INFO] (Minecraft) Killed Husk
+[14:11:24] [Server thread/INFO] (Minecraft) Summoned new Husk
+[14:11:27] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] INFO Auto Clicker: husk health after 60 ticks of holding attack: vanilla 19.06, with Auto Clicker 18.143997 (start 20.0)
+[14:11:27] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Auto Clicker damages the husk while attack is held (health 20.0 -> 18.143997)
+[14:11:27] [Server thread/INFO] (Minecraft) Killed Husk
+[14:11:27] [Server thread/INFO] (Minecraft) Killed 6 entities
+[14:11:29] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- menu mouse and search
+[14:11:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the menu reports where 'aim_assist' is drawn
+[14:11:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS a real mouse click on the switch toggles 'aim_assist'
+[14:11:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS a second click toggles it back
+[14:11:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS scrolling the menu with the mouse wheel does not throw
+[14:11:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS typing in the search box reaches it (text is 'fly')
+[14:11:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS searching 'fly' finds 1 module(s)
+[14:11:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- categories and layouts
+[14:11:38] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS category Combat opens in the panel menu
+[14:11:39] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS category Crystals & Anchors opens in the panel menu
+[14:11:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS category Movement opens in the panel menu
+[14:11:42] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS category Visuals opens in the panel menu
+[14:11:43] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS category Donut SMP opens in the panel menu
+[14:11:44] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS category Animations & Camera opens in the panel menu
+[14:11:46] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS category HUD opens in the panel menu
+[14:11:47] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- resolutions
+[14:11:48] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[14:11:52] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS menu renders at 854x480 in both layouts without an exception
+[14:11:53] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 1280x720, framebuffer is 1280x720
+[14:11:58] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS menu renders at 1280x720 in both layouts without an exception
+[14:11:58] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2044ms or 40 ticks behind
+[14:11:59] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 1920x1080, framebuffer is 1920x1080
+[14:12:10] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS menu renders at 1920x1080 in both layouts without an exception
+[14:12:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 2560x1440, framebuffer is 2560x1440
+[14:12:29] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS menu renders at 2560x1440 in both layouts without an exception
+[14:12:29] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[14:12:30] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- hud editor
+[14:12:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the HUD editor opens
+[14:12:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS every one of the 18 HUD elements is drawn in the editor (18)
+[14:12:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[14:12:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS default HUD layout has no overlapping elements at 854x480
+[14:12:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 1280x720, framebuffer is 1280x720
+[14:12:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS default HUD layout has no overlapping elements at 1280x720
+[14:12:36] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 23137ms or 462 ticks behind
+[14:12:37] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 1920x1080, framebuffer is 1920x1080
+[14:12:38] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS default HUD layout has no overlapping elements at 1920x1080
+[14:12:39] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[14:12:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS clicking an element in the HUD editor selects it
+[14:12:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS four real Left-arrow presses move the selected element 2% (99.0 -> 97.0)
+[14:12:41] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS R puts the selected element back at its default position
+[14:12:41] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS dragging with the real mouse moves the element (X is now 58.0%)
+[14:12:41] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS HUD config file is read back
+[14:12:41] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS HUD positions survive a save and load
+[14:12:42] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS Escape closes the HUD editor
+[14:12:42] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- sliders, colour picker, every setting
+[14:12:44] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the menu reports where the GUI scale slider is drawn
+[14:12:44] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS a real click in the middle of the slider sets the middle value (1.15, middle is 1.15)
+[14:12:46] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS dragging the slider past its right end sets the maximum (1.60)
+[14:12:47] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS dragging it past the left end sets the minimum (0.70)
+[14:12:51] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the menu reports where the Accent colour row is drawn
+[14:12:52] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS clicking the colour row opens the picker
+[14:12:53] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS dragging to the top right of the picker gives a fully saturated, bright colour (S 0.99, B 0.98)
+[14:12:53] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2002ms or 40 ticks behind
+[14:12:53] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS a click a third along the hue bar gives green (#02FB0C)
+[14:12:54] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS dragging to the bottom of the picker gives black (brightness 0.00)
+[14:12:54] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the menu theme takes the chosen accent colour (#D0D0D8)
+[14:13:03] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS all 277 settings of all modules were set to their minimum and maximum with every module on, in both menu layouts, without an exception
+[14:13:04] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS every number setting at its maximum survives a save and load (0 differ)
+[14:13:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- config
+[14:13:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS the config file was written and read back
+[14:13:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS settings and enabled state survive a save and load (intensity 37.0, preset Aurora)
+[14:13:05] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- animations
+[14:13:06] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[14:13:08] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: menu open progress per tick at 854x480: 0.25 0.63 0.82 0.91 0.95 0.98 0.99 0.99 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 
+[14:13:08] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS opening only moves forward: no flicker or going backwards at 854x480
+[14:13:08] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS opening ends settled at fully open (peak 1.0, end 1.0)
+[14:13:08] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS opening takes several frames rather than popping or dragging: 5 ticks to 95%
+[14:13:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: menu close progress per tick at 854x480: 0.59 0.30 0.15 0.07 0.04 0.02 0.01 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 
+[14:13:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS closing only moves back and ends fully closed at 854x480 (lowest 5.462624E-4)
+[14:13:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS after closing, the world is back with no menu left over at 854x480 (1.0% still different)
+[14:13:11] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 1920x1080, framebuffer is 1920x1080
+[14:13:12] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2173ms or 43 ticks behind
+[14:13:16] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: menu open progress per tick at 1920x1080: 0.55 0.89 0.97 0.99 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 
+[14:13:16] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS opening only moves forward: no flicker or going backwards at 1920x1080
+[14:13:16] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS opening ends settled at fully open (peak 1.0, end 1.0)
+[14:13:16] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS opening takes several frames rather than popping or dragging: 3 ticks to 95%
+[14:13:20] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: menu close progress per tick at 1920x1080: 0.25 0.06 0.01 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 
+[14:13:20] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS closing only moves back and ends fully closed at 1920x1080 (lowest 9.118826E-4)
+[14:13:20] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS after closing, the world is back with no menu left over at 1920x1080 (1.0% still different)
+[14:13:21] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: window set to 854x480, framebuffer is 854x480
+[14:13:22] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- modules
+[14:13:22] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'aim_assist' enables, runs 4 frames and disables (ok)
+[14:13:22] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'trigger_bot' enables, runs 4 frames and disables (ok)
+[14:13:22] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'auto_clicker' enables, runs 4 frames and disables (ok)
+[14:13:23] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'kill_aura' enables, runs 4 frames and disables (ok)
+[14:13:23] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'hitbox_visualiser' enables, runs 4 frames and disables (ok)
+[14:13:23] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'attack_indicator' enables, runs 4 frames and disables (ok)
+[14:13:23] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'sprint' enables, runs 4 frames and disables (ok)
+[14:13:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'step' enables, runs 4 frames and disables (ok)
+[14:13:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'flight' enables, runs 4 frames and disables (ok)
+[14:13:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'storage_esp' enables, runs 4 frames and disables (ok)
+[14:13:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'chest_esp' enables, runs 4 frames and disables (ok)
+[14:13:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'radar' enables, runs 4 frames and disables (ok)
+[14:13:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'logout_spots' enables, runs 4 frames and disables (ok)
+[14:13:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'hole_esp' enables, runs 4 frames and disables (ok)
+[14:13:25] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'custom_crosshair' enables, runs 4 frames and disables (ok)
+[14:13:26] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'custom_models' enables, runs 4 frames and disables (ok)
+[14:13:26] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'particle_aura' enables, runs 4 frames and disables (ok)
+[14:13:26] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'particle_trail' enables, runs 4 frames and disables (ok)
+[14:13:26] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'weather_effects' enables, runs 4 frames and disables (ok)
+[14:13:27] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'colour_grading' enables, runs 4 frames and disables (ok)
+[14:13:27] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'wings' enables, runs 4 frames and disables (ok)
+[14:13:27] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'custom_cape' enables, runs 4 frames and disables (ok)
+[14:13:27] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'afterimages' enables, runs 4 frames and disables (ok)
+[14:13:28] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'sky_atmosphere' enables, runs 4 frames and disables (ok)
+[14:13:28] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'aura_rings' enables, runs 4 frames and disables (ok)
+[14:13:28] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'hit_effects' enables, runs 4 frames and disables (ok)
+[14:13:28] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'emotes' enables, runs 4 frames and disables (ok)
+[14:13:29] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'time_changer' enables, runs 4 frames and disables (ok)
+[14:13:29] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'obsidian_counter' enables, runs 4 frames and disables (ok)
+[14:13:29] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'anchor_counter' enables, runs 4 frames and disables (ok)
+[14:13:29] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'zoom' enables, runs 4 frames and disables (ok)
+[14:13:30] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'custom_fov' enables, runs 4 frames and disables (ok)
+[14:13:30] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'speed_display' enables, runs 4 frames and disables (ok)
+[14:13:30] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'armour_hud' enables, runs 4 frames and disables (ok)
+[14:13:30] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'potion_hud' enables, runs 4 frames and disables (ok)
+[14:13:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'keystrokes' enables, runs 4 frames and disables (ok)
+[14:13:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'target_hud' enables, runs 4 frames and disables (ok)
+[14:13:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'totem_counter' enables, runs 4 frames and disables (ok)
+[14:13:31] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'crystal_counter' enables, runs 4 frames and disables (ok)
+[14:13:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'inventory_counter' enables, runs 4 frames and disables (ok)
+[14:13:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'nearby_players' enables, runs 4 frames and disables (ok)
+[14:13:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'fullbright' enables, runs 4 frames and disables (ok)
+[14:13:32] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 4842ms or 96 ticks behind
+[14:13:32] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'custom_skies' enables, runs 4 frames and disables (ok)
+[14:13:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'player_esp' enables, runs 4 frames and disables (ok)
+[14:13:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'entity_esp' enables, runs 4 frames and disables (ok)
+[14:13:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'tracers' enables, runs 4 frames and disables (ok)
+[14:13:33] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'nametags' enables, runs 4 frames and disables (ok)
+[14:13:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'watermark' enables, runs 4 frames and disables (ok)
+[14:13:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'fps_counter' enables, runs 4 frames and disables (ok)
+[14:13:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'cps_counter' enables, runs 4 frames and disables (ok)
+[14:13:34] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'ping_display' enables, runs 4 frames and disables (ok)
+[14:13:35] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'coordinates' enables, runs 4 frames and disables (ok)
+[14:13:35] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS module 'direction_hud' enables, runs 4 frames and disables (ok)
+[14:13:35] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- all modules at once
+[14:13:47] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: fps (software OpenGL, so only relative): all modules off 20, all on 20, menu open 20
+[14:13:47] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS all modules enabled together for 120 frames, with the menu open, without a crash
+[14:13:47] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- performance
+[14:14:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE ---- A: Vexx idle (no module on, menu closed)
+[14:14:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE client tick (all of Vexx)              calls    200  avg     34.2 us  max      68.5 us  alloc      1168 B/call
+[14:14:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: world snapshot              calls    200  avg     33.4 us  max      62.8 us  alloc      1112 B/call
+[14:14:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: overlays + HUD              calls    200  avg      4.3 us  max      68.5 us  alloc       200 B/call
+[14:14:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: sky colours and angles           calls    200  avg      2.4 us  max       7.5 us  alloc         0 B/call
+[14:14:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud:all elements                       calls    200  avg      1.1 us  max      38.6 us  alloc        32 B/call
+[14:14:00] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, A: Vexx idle (no module on, menu closed): 72 us
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE ---- B: every module on, menu closed
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: overlays + HUD              calls    200  avg    507.3 us  max     747.9 us  alloc    154172 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud:all elements                       calls    200  avg    464.7 us  max     689.2 us  alloc    151505 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE client tick (all of Vexx)              calls    200  avg    130.3 us  max     482.0 us  alloc     11384 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: world snapshot              calls    200  avg     57.5 us  max     477.3 us  alloc      2291 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: sky colours and angles           calls    200  avg     10.5 us  max      30.2 us  alloc         0 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: fog colour                       calls    400  avg      4.9 us  max      19.9 us  alloc         0 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE tick:aim_assist                        calls    200  avg      9.8 us  max     249.6 us  alloc        62 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:custom_models                  calls    200  avg      7.6 us  max      21.8 us  alloc       336 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:logout_spots                   calls    200  avg      6.4 us  max      31.9 us  alloc       280 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE tick:step                              calls    200  avg      6.4 us  max      38.0 us  alloc        72 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:custom_crosshair               calls    200  avg      5.4 us  max      17.9 us  alloc       944 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:hitbox_visualiser              calls    200  avg      2.2 us  max      40.4 us  alloc       104 B/call
+[14:14:12] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, B: every module on, menu closed: 695 us
+[14:14:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE ---- C: menu open, no module on
+[14:14:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE menu frame (open)                      calls    200  avg   1093.2 us  max    7391.8 us  alloc    428768 B/call
+[14:14:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE client tick (all of Vexx)              calls    200  avg     65.5 us  max     192.1 us  alloc      1160 B/call
+[14:14:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: world snapshot              calls    200  avg     25.4 us  max      85.9 us  alloc      1088 B/call
+[14:14:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: overlays + HUD              calls    200  avg      4.5 us  max      11.3 us  alloc       200 B/call
+[14:14:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: sky colours and angles           calls    200  avg      3.0 us  max      38.0 us  alloc         0 B/call
+[14:14:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud:all elements                       calls    200  avg      1.0 us  max       8.4 us  alloc        32 B/call
+[14:14:24] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, C: menu open, no module on: 1189 us
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE ---- D: every module on and the menu open
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE menu frame (open)                      calls    200  avg   1018.2 us  max    2582.8 us  alloc    430280 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: overlays + HUD              calls    200  avg    560.5 us  max    7503.3 us  alloc    154167 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud:all elements                       calls    200  avg    517.8 us  max    7454.0 us  alloc    151505 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE client tick (all of Vexx)              calls    200  avg    127.0 us  max     205.3 us  alloc     11092 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: world snapshot              calls    200  avg     58.7 us  max     475.3 us  alloc      2175 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: sky colours and angles           calls    200  avg     11.0 us  max      30.4 us  alloc         0 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: fog colour                       calls    400  avg      5.1 us  max      40.7 us  alloc         0 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE tick:aim_assist                        calls    200  avg      8.5 us  max      21.1 us  alloc        56 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:custom_models                  calls    200  avg      8.0 us  max      34.8 us  alloc       336 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:logout_spots                   calls    200  avg      6.7 us  max      26.3 us  alloc       280 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE tick:step                              calls    200  avg      6.3 us  max      11.8 us  alloc        72 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:custom_crosshair               calls    200  avg      5.4 us  max      20.9 us  alloc       944 B/call
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE total Vexx CPU per tick/frame pair, D: every module on and the menu open: 1764 us
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS every module on costs under 5 ms of Vexx CPU per tick+frame (measured 695 us)
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS every module on with the menu open costs under 8 ms of Vexx CPU (measured 1764 us)
+[14:14:36] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- long session
+[14:15:28] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: long session block 1/6 done, heap after GC 309 MB
+[14:16:19] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: long session block 2/6 done, heap after GC 310 MB
+[14:17:09] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: long session block 3/6 done, heap after GC 310 MB
+[14:17:59] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: long session block 4/6 done, heap after GC 309 MB
+[14:18:49] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: long session block 5/6 done, heap after GC 310 MB
+[14:18:49] [Server thread/WARN] (Minecraft) Can't keep up! Is the server overloaded? Running 2060ms or 41 ticks behind
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: long session block 6/6 done, heap after GC 309 MB
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE ---- long session, everything on, menu opening and closing, sky cycling
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: overlays + HUD              calls   6000  avg    490.5 us  max    5271.6 us  alloc    153809 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud:all elements                       calls   6000  avg    451.0 us  max    5186.0 us  alloc    151465 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE menu frame (open)                      calls   1200  avg   1014.2 us  max    4694.7 us  alloc    429591 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE client tick (all of Vexx)              calls   6000  avg     88.9 us  max    1141.3 us  alloc     10702 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE menu frame (closing animation)         calls    601  avg    682.5 us  max    1502.8 us  alloc    272166 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hud frame: world snapshot              calls   6000  avg     53.0 us  max     562.0 us  alloc      2014 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: fog colour                       calls  12000  avg      5.9 us  max     145.1 us  alloc         0 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE hook: sky colours and angles           calls   6000  avg     10.6 us  max     270.0 us  alloc         0 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:logout_spots                   calls   6000  avg      6.8 us  max     138.8 us  alloc       239 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:custom_models                  calls   6000  avg      6.5 us  max      59.1 us  alloc       291 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE tick:step                              calls   6000  avg      6.4 us  max      59.8 us  alloc        68 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PROFILE overlay:custom_crosshair               calls   6000  avg      5.0 us  max      52.0 us  alloc       944 B/call
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: long session ran 6000 ticks in 301 s, GC time 1322 ms, heap after GC: [310, 309, 310, 310, 309, 310, 309] MB
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS no memory leak over the session: heap after GC went 309 -> 309 MB
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] info: slowest single Vexx tick or frame section in the session: 5.3 ms
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS no lag spike from Vexx code over the session: slowest section 5.3 ms
+[14:19:40] [Server thread/INFO] (Minecraft) Player0 lost connection: Disconnected
+[14:19:40] [Server thread/INFO] (Minecraft) Player0 left the game
+[14:19:40] [Server thread/INFO] (Minecraft) Stopping singleplayer server as player logged out
+[14:19:40] [Server thread/INFO] (Minecraft) Stopping server
+[14:19:40] [Server thread/INFO] (Minecraft) Saving players
+[14:19:40] [Server thread/INFO] (Minecraft) Saving worlds
+[14:19:40] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:overworld
+[14:19:40] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_nether
+[14:19:40] [Server thread/INFO] (Minecraft) Saving chunks for level 'ServerLevel[New World]'/minecraft:the_end
+[14:19:40] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (New World): All chunks are saved
+[14:19:40] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[14:19:40] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[14:19:40] [Server thread/INFO] (Minecraft) ThreadedAnvilChunkStorage: All dimensions are saved
+[14:19:40] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] --- title screen after leaving the world
+[14:19:41] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] PASS leaving a world returns to the VEXX title screen
+[14:19:42] [Test thread/INFO] (Minecraft) [STDOUT]: [VexxGameTest] SUMMARY all checks passed
+[14:19:42] [Render thread/INFO] (Minecraft) Stopping!
