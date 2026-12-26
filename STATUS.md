@@ -1,9 +1,11 @@
 # VEXX Client: status (latest)
 
-## Visual polish pass (branch `visual-polish`, commit 7923481, run 51553993620: SUMMARY all checks passed)
+## Visual polish pass (branch `visual-polish`, not merged into main, run 51958293662: 301 in-game PASS lines, 0 failures)
+Latest: Wings rebuilt (layered feathered style and a blade style); Wings and Custom Cape have preview galleries in the menu; the emote-off test now compares against the whole idle sway cycle instead of one frame. Screenshots reviewed: both wing styles from behind, wings from the front, both new galleries. The preview cards are flat drawings, not live 3D renders.
 Tested in game: Cinematic grading and cinema bars; Atmosphere looks Natural, Sunset, Aurora, Nebula, Overcast differ pairwise in two directions; Hit Effects Burst/Ring/Slash/Sparks appear on a hit, expire, and record nothing while off; Emotes Wave/Salute/Cheer/Clap/Dab change the pose and switch off; menu hover and module expansion; visuals drawing together; default HUD does not overlap. The build job checks the emote hook is remapped in the JAR.
-Not tested in game: wing unfold, dropdown / colour picker / settings card / gallery animation smoothness, emote "Stop when moving" (unit test only), shaders, real-hardware FPS, the release JAR in a normal launcher.
-Limits: emotes are only visible on your own client. No Knives module is in the source.
+Also tested in game since: wing unfold and its replay, emote "Stop when moving", gallery opening animation.
+Not tested in game: clicking a wing or cape preview card to apply it (unit test for wings only), Obsidian/Frost/Custom wing colours and Plain/Checker capes in the world, dropdown / colour picker / settings card / gallery animation smoothness, shaders, real-hardware FPS, the release JAR in a normal launcher.
+Limits: emotes are only visible on your own client. No Knives module is in the source. Particle Trail and Particle Aura have no preview galleries.
 CPU inside Vexx code, per tick/frame: every module on 718 us, plus menu open 1901 us (CI runner; varies run to run).
 One earlier run (51550231286, attempt 1) crashed inside Fabric's gametest network synchroniser; the retry got past it.
 
