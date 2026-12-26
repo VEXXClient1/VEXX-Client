@@ -8,12 +8,29 @@ import dev.vexx.client.gui.Renderer;
 import dev.vexx.client.hud.HudManager;
 import dev.vexx.client.visual.Overlay;
 import dev.vexx.client.visual.Projector;
+import dev.vexx.client.visual.UnderHud;
 
 /** Draws everything that sits on top of the game each frame: overlays first, then the HUD. */
 public final class FrameRenderer {
     private static final System.Logger LOG = System.getLogger("VexxClient");
     private final ModuleManager modules;
     private final HudManager hud;
+
+    /** Set by the game wiring when it draws {@link UnderHud} overlays itself, beneath the game's HUD. */
+    public boolean underHudSeparately;
+
+    /** Draws the overlays that belong beneath the game's HUD. */
+    public void renderUnderHud(Renderer r, int screenW, int screenH) {
+        for (Module m : modules.all()) {
+            if (!(m instanceof UnderHud o) || !m.isEnabled()) continue;
+            try {
+                o.renderOverlay(r, null, null, screenW, screenH);
+            } catch (RuntimeException ex) {
+                LOG.log(System.Logger.Level.ERROR, "Module " + m.id + " failed while drawing and was disabled", ex);
+                m.setEnabled(false);
+            }
+        }
+    }
 
     public FrameRenderer(ModuleManager modules, HudManager hud) {
         this.modules = modules;
@@ -24,7 +41,7 @@ public final class FrameRenderer {
         if (!game.inWorld()) return;
         Projector p = new Projector(game.camX(), game.camY(), game.camZ(), game.yaw(), game.pitch(), game.fov(), screenW, screenH);
         for (Module m : modules.all()) {
-            if (!(m instanceof Overlay o) || !m.isActive(game)) continue;
+            if (!(m instanceof Overlay o) || !m.isActive(game) || underHudSeparately && m instanceof UnderHud) continue;
             long p0 = Profiler.begin(), a0 = p0 != 0L ? Profiler.beginAlloc() : 0L;
             try {
                 o.renderOverlay(r, game, p, screenW, screenH);

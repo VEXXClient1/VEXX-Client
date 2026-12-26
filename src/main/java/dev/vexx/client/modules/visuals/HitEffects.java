@@ -110,11 +110,17 @@ public final class HitEffects extends Module implements SoftCosmetic, Overlay, P
                 }
             }
             case "Sparks" -> {
-                for (int i = 0; i < 16; i++) {
-                    double a = r.nextDouble() * Math.PI * 2, v = 0.45 + r.nextDouble() * 0.65;
-                    double x = Math.cos(a) * v * ease, y = Math.sin(a) * v * ease - 0.5 * k * k;
-                    streak(out, x - Math.cos(a) * 0.12 * (1 - k), y - Math.sin(a) * 0.12 * (1 - k), x, y, 0.022, fade);
+                for (int i = 0; i < 30; i++) {
+                    // already thrown a little way out on the first frame, so a short effect still reads
+                    double a = i * Math.PI * 2 / 30 + r.nextDouble() * 0.35, v = (0.55 + r.nextDouble() * 0.6) * (0.4 + 0.6 * ease);
+                    double x = Math.cos(a) * v, y = Math.sin(a) * v - 0.45 * k * k;
+                    double tail = 0.34 * (1 - 0.6 * k);
+                    streak(out, x - Math.cos(a) * tail, y - Math.sin(a) * tail, x + Math.cos(a) * 0.05, y + Math.sin(a) * 0.05, 0.05 * (1 - 0.5 * k), fade);
                 }
+                // a four-pointed flash where the blow landed
+                double flash = 0.42 * (1 - k) + 0.05;
+                streak(out, -flash, 0, flash, 0, 0.09 * (1 - k) + 0.01, fade);
+                streak(out, 0, -flash, 0, flash, 0.09 * (1 - k) + 0.01, fade);
             }
             default -> {
                 for (int i = 0; i < 10; i++) {

@@ -65,6 +65,10 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("emotes", () -> emotes(ctx, reg));
             phase("menu animations", () -> menuMotion(ctx, reg));
             phase("all visuals together", () -> visualsTogether(ctx, reg, sp));
+            phase("wings unfold", () -> wingsUnfold(ctx, reg));
+            phase("emotes stop when moving", () -> emotesMoving(ctx, reg));
+            phase("menu open animations", () -> openAnimations(ctx, reg));
+            phase("every visual module at once", () -> everyVisual(ctx, reg, sp));
             phase("donut smp modules", () -> donut(ctx, reg, sp));
             phase("combat modules", () -> combat(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
@@ -1247,6 +1251,8 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> setting(grade, "Cinema bars", true));
         ctx.waitTicks(10);
         Path bars = ctx.takeScreenshot("cinematic_bars");
+        double hotbar = regionLuma(bars, 0.31, 0.92, 0.69, 0.99);
+        check(hotbar > 25, "the hotbar is drawn on top of the cinema bars (" + String.format("%.0f", hotbar) + ")");
         double top = regionLuma(bars, 0.3, 0.0, 0.7, 0.04), bottom = regionLuma(bars, 0.02, 0.97, 0.15, 1.0);
         check(top < 8 && bottom < 8, "Cinema bars are black at the top and bottom (" + String.format("%.0f, %.0f", top, bottom) + ")");
         ctx.runOnClient(mc -> { setting(grade, "Cinema bars", false); setting(grade, "Intensity", 60); grade.setEnabled(false); });
@@ -1380,6 +1386,17 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.waitTicks(30);
         Path open = ctx.takeScreenshot("menu_expanded");
         check(changed(hover, open) > 0.01, "clicking a module unfolds its settings (" + pct(changed(hover, open)) + ")");
+        float[] rowAt = realPos(ctx, new float[]{g[0] - 40, g[1]});
+        ctx.getInput().setCursorPos(rowAt[0], rowAt[1]);
+        ctx.waitTicks(3);
+        check(ctx.computeOnClient(mc -> {
+            float[] t = VexxClient.gui().tooltipRect();
+            if (t == null) return true;
+            for (float[] k : VexxClient.gui().keepClearAreas())
+                if (t[0] < k[0] + k[2] && t[0] + t[2] > k[0] && t[1] < k[1] + k[3] && t[1] + t[3] > k[1]) return false;
+            return !VexxClient.gui().keepClearAreas().isEmpty();
+        }), "the tooltip does not cover the unfolded settings");
+        ctx.takeScreenshot("menu_tooltip_beside");
         ctx.getInput().scroll(0, -4);
         ctx.waitTicks(3);
         ctx.takeScreenshot("menu_scrolling");
@@ -1435,6 +1452,123 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> dev.vexx.client.util.Profiler.ON = false);
         printProfile("visuals together");
         ctx.runOnClient(mc -> { setting(reg.hitEffects, "Duration", 0.35); reg.manager.resetAll(); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        sp.getServer().runCommand("time set 6000");
+        ctx.waitTicks(20);
+    }
+
+    private void wingsUnfold(ClientGameTestContext ctx, ModuleRegistry reg) {
+        var wings = (dev.vexx.client.modules.visuals.Wings) reg.manager.get("wings").orElseThrow();
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); mc.player.setYaw(0f); mc.player.setPitch(10f);
+        });
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> wings.setEnabled(true));
+        java.util.List<Double> seen = new java.util.ArrayList<>();
+        ctx.waitTick();
+        seen.add(wings.lastUnfold);
+        for (int i = 0; i < 40 && wings.lastUnfold < 1; i++) { ctx.waitTick(); seen.add(wings.lastUnfold); }
+        boolean rising = true;
+        for (int i = 1; i < seen.size(); i++) rising &= seen.get(i) >= seen.get(i - 1);
+        String path = seen.stream().map(v -> String.format("%.2f", v)).collect(java.util.stream.Collectors.joining(" "));
+        check(seen.get(0) < 0.5 && rising && wings.lastUnfold == 1.0 && seen.size() >= 3, "Wings unfold from folded to open (" + path + ")");
+        ctx.takeScreenshot("wings_open");
+        ctx.runOnClient(mc -> wings.setEnabled(false));
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> wings.setEnabled(true));
+        ctx.waitTick();
+        ctx.takeScreenshot("wings_unfolding");
+        check(wings.lastUnfold < 1.0, "switching Wings on again replays the unfold");
+        ctx.runOnClient(mc -> { wings.setEnabled(false); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
+        ctx.waitTicks(5);
+    }
+
+    private void emotesMoving(ClientGameTestContext ctx, ModuleRegistry reg) {
+        var em = reg.emotes;
+        ctx.runOnClient(mc -> {
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); mc.player.setYaw(0f); mc.player.setPitch(15f);
+            setting(em, "Emote", "Cheer"); setting(em, "Stop when moving", true); em.setEnabled(true);
+        });
+        ctx.waitTicks(40);
+        check(em.currentWeight() > 0.95f, "standing still, the emote is fully raised (" + em.currentWeight() + ")");
+        ctx.takeScreenshot("emote_standing");
+        ctx.getInput().holdKey(o -> o.forwardKey);
+        ctx.waitTicks(15);
+        float walking = em.currentWeight();
+        ctx.takeScreenshot("emote_walking");
+        ctx.getInput().releaseKey(o -> o.forwardKey);
+        check(walking < 0.05f, "walking lowers the emote (" + walking + ")");
+        ctx.waitTicks(50);
+        check(em.currentWeight() > 0.95f, "it comes back after you stop (" + em.currentWeight() + ")");
+        ctx.getInput().holdKey(o -> o.jumpKey);
+        ctx.waitTicks(5);
+        float jumping = em.currentWeight();
+        ctx.getInput().releaseKey(o -> o.jumpKey);
+        check(jumping < 0.5f, "jumping lowers it too (" + jumping + ")");
+        ctx.waitTicks(40);
+        ctx.runOnClient(mc -> setting(em, "Stop when moving", false));
+        ctx.getInput().holdKey(o -> o.forwardKey);
+        ctx.waitTicks(15);
+        float kept = em.currentWeight();
+        ctx.getInput().releaseKey(o -> o.forwardKey);
+        check(kept > 0.95f, "with the setting off the emote continues while walking (" + kept + ")");
+        ctx.runOnClient(mc -> { setting(em, "Stop when moving", true); setting(em, "Emote", "Wave"); em.setEnabled(false); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
+        ctx.waitTicks(20);
+    }
+
+    private void openAnimations(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); VexxClient.openMenu(mc); });
+        ctx.waitTicks(30);
+        java.util.List<Float> card = new java.util.ArrayList<>(), gallery = new java.util.ArrayList<>();
+        ctx.runOnClient(mc -> VexxClient.gui().openInterfacePanel());
+        for (int i = 0; i < 12; i++) { ctx.waitTick(); card.add(ctx.computeOnClient(mc -> VexxClient.gui().cardOpenAmount())); }
+        ctx.takeScreenshot("settings_card");
+        check(card.stream().anyMatch(v -> v > 0.01f && v < 0.99f) && card.get(card.size() - 1) == 1f, "the settings card opens over several frames (" + card + ")");
+        ctx.runOnClient(mc -> VexxClient.gui().openGallery(reg.manager.get("sky_atmosphere").orElseThrow()));
+        for (int i = 0; i < 12; i++) { ctx.waitTick(); gallery.add(ctx.computeOnClient(mc -> VexxClient.gui().galleryOpenAmount())); }
+        ctx.takeScreenshot("gallery_sky_smooth");
+        check(gallery.stream().anyMatch(v -> v > 0.01f && v < 0.99f) && gallery.get(gallery.size() - 1) == 1f, "the preview gallery opens over several frames (" + gallery + ")");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(10);
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        ctx.waitTicks(10);
+    }
+
+    private void everyVisual(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("time set 12300");
+        sp.getServer().runCommand("kill @e[type=minecraft:husk]");
+        java.util.List<Module> on = new java.util.ArrayList<>();
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            for (Module m : reg.manager.all()) {
+                String c = m.category.name();
+                if (c.equals("VISUALS") || c.equals("HUD")) { m.setEnabled(true); if (m.isEnabled()) on.add(m); }
+            }
+            setting(reg.manager.get("sky_atmosphere").orElseThrow(), "Look", "Aurora");
+            var grade = reg.manager.get("colour_grading").orElseThrow();
+            setting(grade, "Look", "Cinematic"); setting(grade, "Cinema bars", true);
+            setting(reg.hitEffects, "Duration", 1.2); setting(reg.hitEffects, "Style", "Sparks");
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK); mc.player.setYaw(90f); mc.player.setPitch(0f);
+        });
+        ctx.waitTicks(20);
+        double[] p = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT,
+                "summon minecraft:husk %.3f %.3f %.3f {NoAI:1b,Invulnerable:1b,Silent:1b,PersistenceRequired:1b}", p[0] - 2.5, p[1], p[2]));
+        ctx.waitTicks(40);
+        attackHusk(ctx);
+        ctx.waitTick();
+        ctx.takeScreenshot("every_visual_sparks");
+        java.util.List<String> dropped = on.stream().filter(m -> !m.isEnabled()).map(m -> m.id).toList();
+        check(on.size() > 20 && dropped.isEmpty(), on.size() + " visual and HUD modules run together and none fails while drawing " + dropped);
+        ctx.runOnClient(mc -> {
+            var grade = reg.manager.get("colour_grading").orElseThrow();
+            setting(grade, "Cinema bars", false); setting(reg.hitEffects, "Duration", 0.35); setting(reg.hitEffects, "Style", "Burst");
+            setting(reg.manager.get("sky_atmosphere").orElseThrow(), "Look", "Natural");
+            reg.manager.resetAll(); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setYaw(0f);
+        });
         sp.getServer().runCommand("kill @e[type=minecraft:husk]");
         sp.getServer().runCommand("time set 6000");
         ctx.waitTicks(20);

@@ -57,7 +57,11 @@ public final class ClickGui {
     private Previewable gallery;
     /** The gallery just closed, still drawn while it fades out. */
     private Previewable leaving;
-    private final Smooth galleryAnim = new Smooth(0f);
+    private float galleryProgress;
+    /** How long dropdowns, the colour picker, the settings card and the gallery take to open or close, in seconds. */
+    public static final float OPEN_SECONDS = 0.18f;
+    private final java.util.HashMap<AnimKey, float[]> tweens = new java.util.HashMap<>();
+    private final java.util.HashMap<AnimKey, Integer> animFrames = new java.util.HashMap<>();
     private float galleryScroll, galleryMax;
     private boolean open;
     private final Smooth openAnim = new Smooth(0f);
@@ -74,6 +78,10 @@ public final class ClickGui {
     private final List<Hit> hits = new ArrayList<>();
     private BiConsumer<Float, Float> drag;
     private String tooltip;
+    /** Settings areas on screen this frame; a tooltip is never drawn on top of one. */
+    private final List<float[]> keepClear = new ArrayList<>();
+    private float[] tooltipRect;
+    private int frameNo;
     private float time;
     /** Which game hooks have run; replaced in tests. */
     public HookStatus hooks = HookStatus.GLOBAL;
@@ -197,6 +205,9 @@ public final class ClickGui {
         if (Math.abs(midScroll - midScrollVis) < 0.05f) midScrollVis = midScroll;
         if (Math.abs(rightScroll - rightScrollVis) < 0.05f) rightScrollVis = rightScroll;
         tooltip = null;
+        tooltipRect = null;
+        keepClear.clear();
+        frameNo++;
         clipX = ox;
         clipY = oy;
         clipW = curW;
@@ -353,6 +364,7 @@ public final class ClickGui {
     private void drawSettings(Renderer r, float by, float ch) {
         float x = ox + NAV_W + MID_W + 3, w = W - NAV_W - MID_W - PAD - 3;
         card(r, x, by, w, ch);
+        keepClear.add(new float[]{x, by, w, ch});
         float pa = panelAnim.get();
         if (pa < 0.995f) r = new Fade(r, pa);
         pushClip(r, x, by + 2, w, ch - 4);
@@ -552,6 +564,7 @@ public final class ClickGui {
                     moduleSettings(et < 0.995f ? new Fade(r, ease) : r, m, ix, y + 6 - (1f - ease) * 5f, iw);
                     if (et < 0.95f) while (hits.size() > hs2) hits.remove(hits.size() - 1); // not clickable mid-animation
                     r.popClip();
+                    keepClear.add(new float[]{x, y, colW, h * et});
                     y += (h + 4) * et;
                 }
             }
@@ -586,8 +599,9 @@ public final class ClickGui {
         r.drawText(cnt, lw - 24 - r.textWidth(cnt, 0.72f), by + (bh - r.lineHeight(0.72f)) / 2f, theme.textDim(), 0.72f);
 
         // settings card
-        float card = anim("ui-card", "open", uiPanel ? 1f : 0f, Motion.LIST);
-        if (uiPanel) {
+        float card = tween("ui-card", "open", uiPanel);
+        if (uiPanel || card > 0.001f) {
+            int firstHit = hits.size();
             if (card < 0.995f) r = new Fade(r, card);
             float cw = 320, cx = (lw - cw) / 2f, cy = colTop + 4 + (1f - card) * 2f * Motion.SLIDE, chh = by - 10 - cy;
             r.fillRoundRect(cx, cy, cw, chh, 10, theme.panel());
@@ -599,6 +613,9 @@ public final class ClickGui {
             rightMax = Math.max(0, (y - start) + 16 - (chh - 4));
             rightScroll = Math.max(0, Math.min(rightScroll, rightMax));
             popClip(r);
+            // a card on its way out catches no clicks and raises no tooltips
+            if (!uiPanel) { while (hits.size() > firstHit) hits.remove(hits.size() - 1); tooltip = null; }
+            else keepClear.add(new float[]{cx, cy, cw, chh});
         }
     }
 
@@ -616,7 +633,7 @@ public final class ClickGui {
         if (!(m instanceof Previewable p)) return;
         gallery = p;
         galleryScroll = 0;
-        galleryAnim.snap(0f);
+        galleryProgress = 0f;
         expanded = null;
         listening = null;
         searchFocus = false;
@@ -624,16 +641,16 @@ public final class ClickGui {
 
     private void drawGallery(Renderer r) {
         if (gallery != null) leaving = gallery;
-        galleryAnim.setTarget(gallery != null ? 1f : 0f);
-        galleryAnim.update(dt, Motion.LIST);
-        float ga = galleryAnim.get();
-        if (gallery == null && (ga < 0.01f || leaving == null)) { leaving = null; return; }
+        float step = Math.min(dt, 0.05f) / OPEN_SECONDS;
+        galleryProgress = gallery != null ? Math.min(1f, galleryProgress + step) : Math.max(0f, galleryProgress - step);
+        float ga = smooth(galleryProgress);
+        if (gallery == null && (ga <= 0f || leaving == null)) { leaving = null; return; }
         Previewable g = leaving;
         boolean live = gallery != null;
         int firstHit = hits.size();
         if (ga < 0.995f) r = new Fade(r, ga);
         // the rows behind the gallery must not keep showing their tooltips over it
-        if (live) tooltip = null;
+        if (live) { tooltip = null; keepClear.clear(); }
         List<Previewable.Item> items = g.previewItems();
         r.fillRoundRect(ox, oy, curW, curH, layout.get().equals(COLUMNS) ? 0 : 10, 0xC0000000);
         addHit(ox, oy, curW, curH, (mx, my) -> gallery = null, null); // clicking outside the card closes it
@@ -718,6 +735,7 @@ public final class ClickGui {
     private float modeRow(Renderer r, Setting.Mode md, float x, float y, float w) {
         boolean open = expanded == md;
         r.drawText(md.name, x, y + (24 - r.lineHeight(0.85f)) / 2f, theme.text(), 0.85f);
+        recordWidget(md, x + w / 2f, y + 12, w, 24);
         float bw = Math.max(70, r.textWidth(md.get(), 0.8f) + 26);
         r.fillRoundRect(x + w - bw, y + 2, bw, 20, 6, theme.panelAlt());
         r.strokeRoundRect(x + w - bw, y + 2, bw, 20, 6, 1f, open ? theme.accent() : theme.outline());
@@ -726,7 +744,7 @@ public final class ClickGui {
         addHit(x, y, w, 24, (mx, my) -> expanded = open ? null : md, null);
         if (hov(x, y, w, 24)) tooltip = md.description;
         y += 28;
-        float t = anim(md, "drop", open ? 1f : 0f, Motion.EXPAND);
+        float t = tween(md, "drop", open);
         if (open || t > 0.01f) {
             float oh = md.options.size() * 22 + 6;
             int firstHit = hits.size();
@@ -770,7 +788,12 @@ public final class ClickGui {
         }, null);
         if (hov(x, y, w, 24)) tooltip = c.description;
         y += 28;
-        if (open) {
+        float t = tween(c, "pick", open);
+        if (open || t > 0.001f) {
+            float full = 72 + 8 + 12 + 8 + 18, top = y;
+            int firstHit = hits.size();
+            r.pushClip(x - 5, y - 5, w + 10, Math.max(1f, (full + 5) * t));
+            if (t < 0.995f) r = new Fade(r, t);
             float[] hv = hsv.computeIfAbsent(c, k -> ColorUtil.toHsv(k.get()));
             float sh = 72, sw = w;
             int hue = ColorUtil.fromHsv(hv[0], 1f, 1f, 255);
@@ -818,7 +841,9 @@ public final class ClickGui {
             y += hh + 8;
             String hex = String.format("#%06X", c.get() & 0xFFFFFF);
             r.drawText(hex, x, y, theme.textDim(), 0.78f);
-            y += 18;
+            r.popClip();
+            if (!open || t < 0.6f) while (hits.size() > firstHit) hits.remove(hits.size() - 1);
+            y = top + full * t;
         }
         return y;
     }
@@ -936,6 +961,11 @@ public final class ClickGui {
         if (hov(x, y, w, 34) && desc != null) tooltip = desc;
     }
 
+    private boolean covers(float x, float y, float w, float h) {
+        for (float[] a : keepClear) if (x < a[0] + a[2] && x + w > a[0] && y < a[1] + a[3] && y + h > a[1]) return true;
+        return false;
+    }
+
     private void drawTooltip(Renderer r) {
         if (tooltip == null || tooltip.isEmpty()) return;
         float maxW = 200;
@@ -945,6 +975,19 @@ public final class ClickGui {
         for (String l : lines) tw = Math.max(tw, r.textWidth(l, 0.78f));
         float bw = tw + 16, bh = lines.size() * lh + 12;
         float bx = Math.min(lmx + 14, ox + curW - bw - 4), by = Math.min(lmy + 14, oy + curH - bh - 4);
+        if (covers(bx, by, bw, bh)) {
+            // move it beside the settings it would hide; if there is no room on either side, leave it out
+            float sideY = Math.max(oy + 4, Math.min(lmy - bh / 2f, oy + curH - bh - 4));
+            boolean placed = false;
+            for (float[] a : keepClear) {
+                for (float cand : new float[]{a[0] + a[2] + 6, a[0] - bw - 6}) {
+                    if (cand >= ox + 4 && cand + bw <= ox + curW - 4 && !covers(cand, sideY, bw, bh)) { bx = cand; by = sideY; placed = true; break; }
+                }
+                if (placed) break;
+            }
+            if (!placed) return;
+        }
+        tooltipRect = new float[]{bx, by, bw, bh};
         r.fillRoundRect(bx, by, bw, bh, 6, theme.background());
         r.strokeRoundRect(bx, by, bw, bh, 6, 1f, theme.accent());
         float ty = by + 6;
@@ -1056,9 +1099,32 @@ public final class ClickGui {
             anims.put(key, sm);
         }
         sm.setTarget(target);
-        sm.update(dt, speed);
+        Integer seen = animFrames.put(key, frameNo);
+        if (seen == null || seen != frameNo) sm.update(dt, speed);
         return sm.get();
     }
+
+    private static float smooth(float t) { return t * t * (3f - 2f * t); }
+
+    /** A timed open/close: eases away from rest and into place, the same length at any frame rate. */
+    private float tween(Object owner, String kind, boolean open) {
+        float[] s = tweens.computeIfAbsent(new AnimKey(owner, kind), k -> new float[]{open ? 1f : 0f, -1f});
+        if (s[1] != frameNo) {
+            s[1] = frameNo;
+            float step = Math.min(dt, 0.05f) / OPEN_SECONDS;
+            s[0] = open ? Math.min(1f, s[0] + step) : Math.max(0f, s[0] - step);
+        }
+        return smooth(s[0]);
+    }
+
+    /** Where the tooltip was last drawn (x, y, w, h), or null. */
+    public float[] tooltipRect() { return tooltipRect; }
+    /** The settings areas a tooltip must stay off, as drawn in the last frame. */
+    public List<float[]> keepClearAreas() { return keepClear; }
+    /** Progress of the gallery's open animation, 0 to 1. */
+    public float galleryOpenAmount() { return smooth(galleryProgress); }
+    /** Progress of the settings card's open animation in the column menu, 0 to 1. */
+    public float cardOpenAmount() { float[] s = tweens.get(new AnimKey("ui-card", "open")); return s == null ? 0f : smooth(s[0]); }
 
     // ---------------------------------------------------------------- selection
 

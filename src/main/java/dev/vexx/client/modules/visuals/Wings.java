@@ -37,12 +37,15 @@ public final class Wings extends Module implements WorldCosmetic {
     /** What the last frame drew, for tests. */
     public volatile int lastQuadCount;
     public volatile double lastFlapDeg;
+    /** How far the wings had opened on the last drawn frame, 0 to 1. */
+    public volatile double lastUnfold;
+    public static final double UNFOLD_MS = 900;
 
     public Wings() {
         super("wings", "Wings", "Flapping 3D wings on your back. Visible to you in third person. Client side only.", Restriction.NONE, Category.VISUALS);
     }
 
-    @Override protected void onEnable() { unfoldStart = -1; }
+    @Override protected void onEnable() { unfoldStart = -1; lastUnfold = 0; }
 
     static int[] palette(String scheme, int custom) {
         return switch (scheme) {
@@ -86,8 +89,9 @@ public final class Wings extends Module implements WorldCosmetic {
         // a quicker downstroke and a slower lift reads like a real wing beat
         double flap = flapRange.get() * (1.0 + 0.7 * moving) * Math.sin(phase + 0.35 * Math.sin(phase));
         if (unfoldStart == -1) unfoldStart = g.nowMs();
-        double u = unfoldStart == 0 ? 1 : Math.min(1.0, (g.nowMs() - unfoldStart) / 600.0);
-        double unfold = 1 - (1 - u) * (1 - u) * (1 - u);
+        double u = unfoldStart == 0 ? 1 : Math.min(1.0, (g.nowMs() - unfoldStart) / UNFOLD_MS);
+        double unfold = u * u * (3 - 2 * u); // eases out of the folded pose and settles into the open one
+        lastUnfold = unfold;
         lastFlapDeg = flap;
         var quads = ModelDraw.quads(model(), g.playerX(), g.playerY() + (g.player().sneaking() ? -0.12 : 0), g.playerZ(), g.player().bodyYaw(),
                 size.get() * (0.35 + 0.65 * unfold) / 16.0, 0, flap + 45 * (1 - unfold), ModelFaces.eye(g.camX(), g.camY(), g.camZ()));

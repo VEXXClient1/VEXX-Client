@@ -34,10 +34,14 @@ public final class Emotes extends Module implements Previewable {
         float target = isEnabled() && !(moving && stopWhenMoving.get()) ? 1f : 0f;
         double dt = lastMs == 0 ? 0 : Math.max(0, Math.min(0.25, (nowMs - lastMs) / 1000.0));
         lastMs = nowMs;
-        weight += (target - weight) * (float) (1 - Math.exp(-9 * dt));
+        // lowering to walk is quicker than raising, so the arms are out of the way when you set off
+        weight += (target - weight) * (float) (1 - Math.exp(-(target < weight ? 16 : 9) * dt));
         if (Math.abs(target - weight) < 0.002f) weight = target;
         return weight;
     }
+
+    /** How much of the emote was applied on the last drawn frame, for tests. */
+    public float currentWeight() { return weight; }
 
     public EmotePose pose(long nowMs) {
         return EmotePose.at(emote.get(), (nowMs % 3_600_000L) / 1000.0 * speed.get());

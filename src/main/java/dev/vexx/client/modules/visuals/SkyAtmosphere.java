@@ -97,6 +97,15 @@ public final class SkyAtmosphere extends Module implements Previewable {
 
     @Override public void previewChoose(String id) { look.set(id); }
 
+    /**
+     * Preview sample spacing in menu units. Each piece is one GPU vertical gradient, so narrow columns with a
+     * colour stop every few units give a smooth picture for a few hundred draws per tile.
+     */
+    private static final float ACROSS = 2f, DOWN = 5f;
+    private static final class Picture { int cols, rows; int[] px; float seconds; }
+    private final java.util.HashMap<String, Picture> pictures = new java.util.HashMap<>();
+    private float refreshedAt = -1;
+
     @Override
     public void drawPreview(Renderer r, Previewable.Item item, float x, float y, float w, float h, float seconds) {
         boolean natural = item.id().equals("Natural");
@@ -104,33 +113,79 @@ public final class SkyAtmosphere extends Module implements Previewable {
         long ticks = natural ? 6000 : item.id().equals("Overcast") ? 5000 : sunset ? 12250 : 18000;
         int top = natural ? 0xFF5C86C4 : sunset ? 0xFF34456E : ticks == 18000 ? 0xFF060A14 : 0xFF525C6C;
         int bottom = natural ? 0xFFBFD4EC : sunset ? 0xFFC98A6A : ticks == 18000 ? 0xFF17202E : 0xFF8A93A2;
-        float sky = h * 0.82f;
-        r.fillGradientV(x, y, w, sky, top, bottom);
+        float sky = (float) Math.floor(h * 0.82f);
+        int cols = Math.max(2, (int) Math.ceil(w / ACROSS) + 1), rows = Math.max(2, (int) Math.ceil(sky / DOWN) + 1);
+        Picture p = pictures.get(item.id());
+        boolean missing = p == null || p.cols != cols || p.rows != rows;
+        // drawn once, then redrawn now and again, at most one picture per frame
+        if (missing || Math.abs(seconds - p.seconds) > 1f && seconds != refreshedAt) {
+            if (p == null || p.cols != cols || p.rows != rows) { p = new Picture(); p.cols = cols; p.rows = rows; pictures.put(item.id(), p); }
+            else refreshedAt = seconds;
+            double yaw = sunset ? Math.PI : -Math.PI / 2; // west for the sunset, north for the others
+            p.px = picture(SkyScape.build(params(item.id(), ticks, seconds), 96, 28), yaw, w, sky, cols, rows, top, bottom);
+            p.seconds = seconds;
+        }
+        float cw = w / (cols - 1), rh = sky / (rows - 1);
+        for (int j = 0; j + 1 < rows; j++) {
+            for (int i = 0; i + 1 < cols; i++) {
+                r.fillGradientV(x + i * cw, y + j * rh, cw, rh, ColorUtil.lerp(p.px[j * cols + i], p.px[j * cols + i + 1], 0.5f),
+                        ColorUtil.lerp(p.px[(j + 1) * cols + i], p.px[(j + 1) * cols + i + 1], 0.5f));
+            }
+        }
         r.fillRoundRect(x, y + sky, w, h - sky, 0, 0xFF08080A);
-        double yaw = sunset ? Math.PI : -Math.PI / 2; // west for the sunset, north for the others
-        r.pushClip(x, y, w, sky);
-        preview(r, SkyScape.build(params(item.id(), ticks, seconds), 40, 12), yaw, x, y, w, sky);
-        r.popClip();
     }
 
-    /** A simple wide-angle view of the dome: horizon near the bottom of the box, looking toward yaw. */
-    public static void preview(Renderer r, List<SoftQuad> quads, double yaw, float x, float y, float w, float h) {
+    /**
+     * Samples a wide-angle view of the dome (horizon near the bottom, looking toward yaw) on a grid, blending the
+     * corner colours across each piece of sky so there are no visible facets.
+     */
+    public static int[] picture(List<SoftQuad> quads, double yaw, float w, float h, int cols, int rows, int top, int bottom) {
+        int[] out = new int[cols * rows];
+        for (int j = 0; j < rows; j++) {
+            int c = ColorUtil.lerp(top, bottom, j / (float) (rows - 1));
+            for (int i = 0; i < cols; i++) out[j * cols + i] = c;
+        }
         double fx = Math.cos(yaw), fz = Math.sin(yaw), focal = w * 0.55;
-        float[] px = new float[4], py = new float[4];
+        double sx = w / (cols - 1), sy = h / (rows - 1);
+        double[] px = new double[4], py = new double[4];
         for (SoftQuad q : quads) {
-            boolean ok = true, seen = false;
+            boolean ok = true;
             for (int i = 0; i < 4 && ok; i++) {
                 double[] v = q.v()[i];
                 double depth = v[0] * fx + v[2] * fz, side = v[0] * -fz + v[2] * fx;
-                if (depth < 0.15) { ok = false; break; }
-                px[i] = (float) (x + w / 2 + side / depth * focal);
-                py[i] = (float) (y + h * 0.95 - v[1] / depth * focal);
-                seen |= px[i] >= x && px[i] <= x + w && py[i] >= y && py[i] <= y + h;
+                if (depth < 0.15) ok = false;
+                else {
+                    px[i] = (w / 2 + side / depth * focal) / sx;
+                    py[i] = (h * 0.95 - v[1] / depth * focal) / sy;
+                }
             }
-            if (!ok || !seen) continue;
-            int a = 0, red = 0, g = 0, b = 0;
-            for (int c : q.argb()) { a += ColorUtil.a(c); red += ColorUtil.r(c); g += ColorUtil.g(c); b += ColorUtil.b(c); }
-            if (a >= 8) r.fillQuad(px[0], py[0], px[1], py[1], px[2], py[2], px[3], py[3], ColorUtil.argb(a / 4, red / 4, g / 4, b / 4));
+            if (!ok) continue;
+            triangle(out, cols, rows, px, py, q.argb(), 0, 1, 2);
+            triangle(out, cols, rows, px, py, q.argb(), 0, 2, 3);
+        }
+        return out;
+    }
+
+    private static void triangle(int[] out, int cols, int rows, double[] px, double[] py, int[] argb, int a, int b, int c) {
+        double area = (px[b] - px[a]) * (py[c] - py[a]) - (px[c] - px[a]) * (py[b] - py[a]);
+        if (Math.abs(area) < 1e-9) return;
+        int x0 = Math.max(0, (int) Math.ceil(Math.min(px[a], Math.min(px[b], px[c])))), x1 = Math.min(cols - 1, (int) Math.floor(Math.max(px[a], Math.max(px[b], px[c]))));
+        int y0 = Math.max(0, (int) Math.ceil(Math.min(py[a], Math.min(py[b], py[c])))), y1 = Math.min(rows - 1, (int) Math.floor(Math.max(py[a], Math.max(py[b], py[c]))));
+        for (int y = y0; y <= y1; y++) {
+            for (int x = x0; x <= x1; x++) {
+                double wb = ((x - px[a]) * (py[c] - py[a]) - (px[c] - px[a]) * (y - py[a])) / area;
+                double wc = ((px[b] - px[a]) * (y - py[a]) - (x - px[a]) * (py[b] - py[a])) / area;
+                double wa = 1 - wb - wc;
+                if (wa < -1e-9 || wb < -1e-9 || wc < -1e-9) continue;
+                double al = (wa * (argb[a] >>> 24) + wb * (argb[b] >>> 24) + wc * (argb[c] >>> 24)) / 255.0;
+                if (al <= 0.003) continue;
+                int old = out[y * cols + x], mixed = 0xFF000000;
+                for (int shift = 16; shift >= 0; shift -= 8) {
+                    double v = wa * ((argb[a] >> shift) & 255) + wb * ((argb[b] >> shift) & 255) + wc * ((argb[c] >> shift) & 255);
+                    mixed |= (int) Math.min(255, Math.round(((old >> shift) & 255) * (1 - al) + v * al)) << shift;
+                }
+                out[y * cols + x] = mixed;
+            }
         }
     }
 }

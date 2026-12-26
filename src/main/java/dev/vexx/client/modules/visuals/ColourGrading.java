@@ -6,12 +6,12 @@ import dev.vexx.client.core.Setting;
 import dev.vexx.client.game.GameSnapshot;
 import dev.vexx.client.gui.Renderer;
 import dev.vexx.client.visual.ColourGrade;
-import dev.vexx.client.visual.Overlay;
+import dev.vexx.client.visual.UnderHud;
 import dev.vexx.client.visual.Projector;
 
 /** World colour grading: warm, cool, noir, vintage, midnight or your own tint, with a vignette and brightness control. */
 @SuppressWarnings("this-escape")
-public final class ColourGrading extends Module implements Overlay {
+public final class ColourGrading extends Module implements UnderHud {
     private final Setting.Mode preset = add(new Setting.Mode("Look", "The colour grade.", "Warm", ColourGrade.PRESETS));
     private final Setting.Num intensity = add(new Setting.Num("Intensity", "Strength of the grade, in percent.", 60, 0, 100, 5));
     private final Setting.Num vignette = add(new Setting.Num("Vignette", "Darkening toward the screen edges, in percent.", 25, 0, 100, 5));

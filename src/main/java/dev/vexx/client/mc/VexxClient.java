@@ -71,6 +71,14 @@ public final class VexxClient implements ClientModInitializer {
             return net.minecraft.util.ActionResult.PASS;
         });
         HudRenderCallback.EVENT.register(this::onHud);
+        // Colour grading goes first in the HUD stack, so the hotbar and hearts are drawn on top of it.
+        registry.frame.underHudSeparately = true;
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addFirst(net.minecraft.util.Identifier.of("vexxclient", "colour_grade"),
+                (context, tickCounter) -> {
+                    MinecraftClient mc = MinecraftClient.getInstance();
+                    if (mc.options.hudHidden || mc.world == null) return;
+                    registry.frame.renderUnderHud(new McRenderer(context), context.getScaledWindowWidth(), context.getScaledWindowHeight());
+                });
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_TRANSLUCENT.register(c -> WorldCosmeticRenderer.render(c, registry));
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> saveConfig());
         LOG.log(System.Logger.Level.INFO, "VEXX Client " + Watermark.VERSION + " loaded with " + registry.manager.all().size() + " modules");
@@ -125,7 +133,10 @@ public final class VexxClient implements ClientModInitializer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (registry == null || mc.player == null || state.id != mc.player.getId()) return;
         long now = System.currentTimeMillis();
-        float w = registry.emotes.weight(now, state.limbSwingAmplitude > 0.15f);
+        // the player's own motion, not the eased limb swing, so the arms drop as soon as you set off or jump
+        boolean moving = Math.hypot(mc.player.getX() - mc.player.lastX, mc.player.getZ() - mc.player.lastZ) > 0.02
+                || Math.abs(mc.player.getY() - mc.player.lastY) > 0.02;
+        float w = registry.emotes.weight(now, moving);
         if (w <= 0f) return;
         var p = registry.emotes.pose(now);
         model.rightArm.pitch += (p.rightPitch() - model.rightArm.pitch) * w;
