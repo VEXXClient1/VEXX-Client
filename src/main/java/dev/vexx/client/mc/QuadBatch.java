@@ -8,10 +8,7 @@ import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.texture.TextureSetup;
 import org.joml.Matrix3x2f;
 
-/**
- * Many coloured quads submitted to the GUI as a single element. The comp_ method names are the ones these interface
- * methods have in Minecraft 1.21.11, where Yarn gives them no name of their own.
- */
+/** Many coloured quads submitted to the GUI as a single element. */
 record QuadBatch(Matrix3x2f pose, float[] xy, int[] colors, int count, ScreenRect scissor, ScreenRect area) implements SimpleGuiElementRenderState {
     @Override public void setupVertices(VertexConsumer out) {
         for (int i = 0; i < count; i++) {
@@ -29,8 +26,8 @@ record QuadBatch(Matrix3x2f pose, float[] xy, int[] colors, int count, ScreenRec
         }
     }
 
-    @Override public RenderPipeline comp_4055() { return RenderPipelines.GUI; }
-    @Override public TextureSetup comp_4056() { return TextureSetup.empty(); }
-    @Override public ScreenRect comp_4069() { return scissor; }
-    @Override public ScreenRect comp_4274() { return area; }
+    @Override public RenderPipeline pipeline() { return RenderPipelines.GUI; }
+    @Override public TextureSetup textureSetup() { return TextureSetup.empty(); }
+    @Override public ScreenRect scissorArea() { return scissor; }
+    @Override public ScreenRect bounds() { return area; }
 }
