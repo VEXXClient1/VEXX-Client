@@ -1,13 +1,32 @@
 # VEXX Client: status (latest)
 
-## Visual polish pass (branch `visual-polish`, not merged into main, run 51958293662: 301 in-game PASS lines, 0 failures)
-Latest: Wings rebuilt (layered feathered style and a blade style); Wings and Custom Cape have preview galleries in the menu; the emote-off test now compares against the whole idle sway cycle instead of one frame. Screenshots reviewed: both wing styles from behind, wings from the front, both new galleries. The preview cards are flat drawings, not live 3D renders.
-Tested in game: Cinematic grading and cinema bars; Atmosphere looks Natural, Sunset, Aurora, Nebula, Overcast differ pairwise in two directions; Hit Effects Burst/Ring/Slash/Sparks appear on a hit, expire, and record nothing while off; Emotes Wave/Salute/Cheer/Clap/Dab change the pose and switch off; menu hover and module expansion; visuals drawing together; default HUD does not overlap. The build job checks the emote hook is remapped in the JAR.
-Also tested in game since: wing unfold and its replay, emote "Stop when moving", gallery opening animation.
-Not tested in game: clicking a wing or cape preview card to apply it (unit test for wings only), Obsidian/Frost/Custom wing colours and Plain/Checker capes in the world, dropdown / colour picker / settings card / gallery animation smoothness, shaders, real-hardware FPS, the release JAR in a normal launcher.
-Limits: emotes are only visible on your own client. No Knives module is in the source. Particle Trail and Particle Aura have no preview galleries.
-CPU inside Vexx code, per tick/frame: every module on 718 us, plus menu open 1901 us (CI runner; varies run to run).
-One earlier run (51550231286, attempt 1) crashed inside Fabric's gametest network synchroniser; the retry got past it.
+## Visual quality update (branch `visual-polish`, not merged into main)
+Final tested commit: 7c37b98, CI run 52041584235: build, checks and in-game jobs passed, 386 in-game PASS lines, 0 FAIL. Local unit tests: 636 PASS, 0 FAIL.
+
+Added:
+- Live 3D previews (mannequin with the real cosmetic geometry) for Wings, Custom Cape, Particle Trail, Particle Aura, Aura Rings, Hit Effects and Visual Theme.
+- Custom Cape: patterns Plain, Striped, Gradient, Checker, Chevron, Emblem and colour themes. It hides your account cape while on.
+- Particle Trail: Ribbon, Twin, Comet, Sparkle, Shards, Footsteps, with colour, size, spacing, height, time and opacity settings.
+- Particle Aura: Orbit, Halo, Helix, Embers, Constellation, Vortex.
+- Wings: Feathered or Blade, colours, size, flap, unfold speed, when to show, opacity, front view. Smooth unfold and fold.
+- Visual Theme module: one card sets the colours of six cosmetics and picks a sky look. It switches nothing on.
+
+Tested in game: every card of the cape, wings, trail, aura, aura rings, hit effects and theme galleries is clicked with the real mouse and checked. Trail and aura colour cards each give different paint in the world (6 of 6). Screenshots reviewed.
+
+History: run 52038075870 had 162 PASS and 30 FAIL and was cut short by a Fabric gametest network-synchroniser crash. The card failures were the test clicking the wrong place (the menu reported card positions before GUI scaling to the test). Fixed in 0e33f1d.
+
+Known weak spots:
+- A gallery that is open costs much more CPU than the normal menu: Wings about 9.8 ms per frame (1.9 MB allocated per frame), Trail about 7.2 ms (1.4 MB), against about 1.1 ms for the menu alone. Not optimised yet.
+- Obsidian and Graphite auras are faint against grass. Sparkle, Shards and Footsteps trails are small and sparse. Cape colour themes look similar from a distance.
+- The trail colour screenshots were taken after the trail had gone, so they do not show it. The trail colour check rests on the recorded world geometry.
+- Elytra is not handled by the cape or wings. Cosmetics are visible only on your own client.
+- Not tested: real GPU frame rate (CI renders in software), shaders, multiplayer, the release JAR in a normal launcher.
+
+CPU time inside Vexx code per tick/frame (CI runner): idle 51 us, every module on 648 us. World cosmetics drawn together: about 0.2 to 0.9 ms per frame.
+
+CI changes on this branch: the workflow reports compile errors as annotations and publishes the JAR with the screenshots to the `ci-screenshots` branch.
+
+# Earlier rounds (historical; the section above supersedes anything that conflicts)
 
 Everything below was measured on GitHub Actions in the real Minecraft 1.21.11 client (Fabric client gametest, software OpenGL under xvfb). Screenshots: branch `ci-screenshots`.
 
