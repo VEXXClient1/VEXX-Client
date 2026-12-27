@@ -688,7 +688,7 @@ public final class ClickGui {
             float x = cx + gap + (i % cols) * (cw + gap), y = vy + gap - galleryScroll + (i / cols) * (ch + gap);
             if (y + ch < vy || y > vy + vh) continue; // not on screen: skip the expensive 3D picture
             boolean sel = g.isSelected(it.id());
-            if (live && y + ch * 0.4f > vy && y + ch * 0.4f < vy + vh) cardPos.put(it.id(), new float[]{x + cw / 2f, y + ch * 0.4f});
+            if (live && y + ch * 0.4f > vy && y + ch * 0.4f < vy + vh) cardPos.put(it.id(), new float[]{toScreenX(x + cw / 2f), toScreenY(y + ch * 0.4f)});
             boolean hv = hov(x, y, cw, ch);
             float t = anim(it, "cell", sel ? 1f : hv ? 0.6f : 0f, Motion.HOVER);
             r.fillRoundRect(x, y, cw, ch, 8, ColorUtil.lerp(theme.panelAlt(), theme.hover(), t));

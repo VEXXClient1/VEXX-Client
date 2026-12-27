@@ -1224,7 +1224,7 @@ public class VexxGameTest implements FabricClientGameTest {
             Path shot = ctx.takeScreenshot("cape_card_" + id.replace(':', '_'));
             double d = changed(previousShot, shot);
             check(clicked && selected && !now.equals(previous) && d > 0.0005,
-                    "clicking cape card " + id + " selects it, switches the cape on and repaints it in the world (" + now + ", " + pct(d) + " of the picture changed)");
+                    "clicking cape card " + id + " selects it, switches the cape on and repaints it in the world (clicked=" + clicked + " selected=" + selected + ", " + now + ", " + pct(d) + " of the picture changed)");
             previous = now;
             previousShot = shot;
         }
@@ -1248,7 +1248,7 @@ public class VexxGameTest implements FabricClientGameTest {
             Path shot = ctx.takeScreenshot("wings_card_" + id.replace(':', '_'));
             double d = changed(previousShot, shot);
             check(clicked && selected && !now.equals(previous) && d > 0.001,
-                    "clicking wing card " + id + " changes the wings in the world (" + now + ", " + pct(d) + " changed)");
+                    "clicking wing card " + id + " changes the wings in the world (clicked=" + clicked + " selected=" + selected + ", " + now + ", " + pct(d) + " changed)");
             previous = now;
             previousShot = shot;
         }
