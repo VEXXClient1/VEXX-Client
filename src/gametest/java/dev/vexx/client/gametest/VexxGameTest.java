@@ -101,7 +101,7 @@ public class VexxGameTest implements FabricClientGameTest {
     // ---------------------------------------------------------------- phases
 
     private void boot(ClientGameTestContext ctx, ModuleRegistry reg) {
-        check(reg.manager.all().size() == 53, "all 53 modules are registered (found " + reg.manager.all().size() + ")");
+        check(reg.manager.all().size() == 54, "all 54 modules are registered (found " + reg.manager.all().size() + ")");
         ctx.runOnClient(mc -> { mc.player.setPitch(-40f); mc.player.setYaw(0f); });
         ctx.waitTicks(20);
         for (String hook : new String[]{HookStatus.SKY, HookStatus.FOV, HookStatus.TIME, HookStatus.CROSSHAIR})
