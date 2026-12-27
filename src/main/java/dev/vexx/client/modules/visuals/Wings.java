@@ -134,26 +134,63 @@ public final class Wings extends Module implements WorldCosmetic, Previewable {
         return new double[]{side * (ROOT_X + rx), ROOT_Y + ry, -2.6 + (p[2] + 2.6) * scale - sweep};
     }
 
-    /** Builds both wings for a player standing at (x, y, z) facing {@code yawDeg}. */
-    private static void build(List<WorldCosmetic.Face> out, String style, Tones tones, double openness, double flapDeg, double scale,
-                              double alpha, double x, double y, double z, double yawDeg) {
-        int[] colours = {tones.primary(), tones.secondary(), tones.highlight()};
+    /** The shape of both wings without their colours, so that cards differing only in colour can share it. */
+    private record Mesh(List<double[][]> quads, int[] colour, double[] shade) {}
+
+    private static Mesh mesh(String style, double openness, double flapDeg, double scale, double x, double y, double z, double yawDeg) {
         double unit = scale / 16.0, grow = 0.6 + 0.4 * smooth(openness), flapRad = Math.toRadians(flapDeg);
         double yaw = Math.toRadians(yawDeg), cy = Math.cos(yaw), sy = Math.sin(yaw);
-        int a = (int) Math.round(255 * Math.max(0, Math.min(1, alpha))) << 24;
+        List<Piece> pieces = shape(style, openness);
+        List<double[][]> quads = new ArrayList<>(pieces.size() * 2);
+        int[] colour = new int[pieces.size() * 2];
+        double[] shade = new double[pieces.size() * 2];
+        int n = 0;
         for (int side = -1; side <= 1; side += 2) {
-            for (Piece piece : shape(style, openness)) {
+            for (Piece piece : pieces) {
                 double[][] w = new double[4][];
                 for (int i = 0; i < 4; i++) {
                     double[] m = pose(piece.v()[i], side, flapRad, grow);
                     w[i] = new double[]{x + m[0] * unit * cy - m[2] * unit * sy, y + m[1] * unit, z + m[0] * unit * sy + m[2] * unit * cy};
                 }
-                int argb = a | (ModelDraw.shade(colours[piece.colour()], piece.shade()) & 0xFFFFFF);
-                out.add(new WorldCosmetic.Face(w, argb));
-                out.add(new WorldCosmetic.Face(new double[][]{w[3], w[2], w[1], w[0]}, argb)); // seen from the front too
+                colour[n] = piece.colour();
+                shade[n++] = piece.shade();
+                quads.add(w);
             }
         }
+        return new Mesh(quads, colour, shade);
     }
+
+    private static void paint(List<WorldCosmetic.Face> out, Mesh mesh, Tones tones, double alpha) {
+        int[] colours = {tones.primary(), tones.secondary(), tones.highlight()};
+        int a = (int) Math.round(255 * Math.max(0, Math.min(1, alpha))) << 24;
+        for (int i = 0; i < mesh.quads().size(); i++) {
+            double[][] w = mesh.quads().get(i);
+            int argb = a | (ModelDraw.shade(colours[mesh.colour()[i]], mesh.shade()[i]) & 0xFFFFFF);
+            out.add(new WorldCosmetic.Face(w, argb));
+            out.add(new WorldCosmetic.Face(new double[][]{w[3], w[2], w[1], w[0]}, argb)); // seen from the front too
+        }
+    }
+
+    /** Builds both wings for a player standing at (x, y, z) facing {@code yawDeg}. */
+    private static void build(List<WorldCosmetic.Face> out, String style, Tones tones, double openness, double flapDeg, double scale,
+                              double alpha, double x, double y, double z, double yawDeg) {
+        paint(out, mesh(style, openness, flapDeg, scale, x, y, z, yawDeg), tones, alpha);
+    }
+
+    // one mesh per style: all the cards of one frame pose their wings the same way
+    private final java.util.HashMap<String, Mesh> cardMeshes = new java.util.HashMap<>();
+    private double cardFlap, cardScale;
+
+    private Mesh cardMesh(String st, double flapDeg, double scale) {
+        if (flapDeg != cardFlap || scale != cardScale) {
+            cardMeshes.clear();
+            cardFlap = flapDeg;
+            cardScale = scale;
+        }
+        return cardMeshes.computeIfAbsent(st, k -> mesh(k, 1.0, flapDeg, scale, 0, 0, 0, 0));
+    }
+
+    @Override public void releasePreviews() { cardMeshes.clear(); }
 
     /** Open feathered wings on a player at the origin, for the theme preview. */
     static void preview(List<WorldCosmetic.Face> out, Tones tones, float seconds) {
@@ -241,7 +278,7 @@ public final class Wings extends Module implements WorldCosmetic, Previewable {
         String st = shapeCard ? item.id().substring(2) : style.get();
         Tones t = shapeCard ? tones() : Tones.of(item.id().substring(2), custom.get(), custom2.get());
         List<WorldCosmetic.Face> faces = new ArrayList<>();
-        build(faces, st, t, 1.0, flapRange.get() * Math.sin(seconds * Math.PI * 2 * flapSpeed.get()), size.get(), opacity.get() / 100.0, 0, 0, 0, 0);
+        paint(faces, cardMesh(st, flapRange.get() * Math.sin(seconds * Math.PI * 2 * flapSpeed.get()), size.get()), t, opacity.get() / 100.0);
         Scene3D.camera(Scene3D.swing(seconds), 0.12, 1.3, 3.8 * Math.max(1.0, 0.4 + 0.6 * size.get())).draw(r, x, y, w, h, faces, null);
     }
 }

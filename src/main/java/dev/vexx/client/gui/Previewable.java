@@ -20,6 +20,9 @@ public interface Previewable {
     /** True when picking a card should also switch the module on, so the choice is visible straight away. */
     default boolean enableOnChoose() { return false; }
 
+    /** Forgets anything kept between frames to draw the cards. Called when the gallery has closed. */
+    default void releasePreviews() { }
+
     /** Draws one item inside the given box. {@code seconds} keeps counting up, for spinning previews. */
     void drawPreview(Renderer r, Item item, float x, float y, float w, float h, float seconds);
 }

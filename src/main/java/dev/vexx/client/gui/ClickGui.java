@@ -133,11 +133,20 @@ public final class ClickGui {
             drag = null;
             expanded = null;
             gallery = null;
-            leaving = null;
+            releaseGallery();
         }
     }
 
     public boolean galleryOpen() { return gallery != null; }
+
+    /** Lets go of the preview data once no gallery is on screen. */
+    private void releaseGallery() {
+        if (leaving == null) return;
+        leaving.releasePreviews();
+        leaving = null;
+        cardPos.clear();
+        dev.vexx.client.visual.Scene3D.release();
+    }
 
     /** Everything the menu itself stores (for the config file). */
     public List<Setting<?>> guiSettings() { return List.of(guiScale, themeSetting, layout, customAccent, customBackground, customPanel); }
@@ -633,6 +642,7 @@ public final class ClickGui {
     /** Opens a module's moving preview pictures (what right-clicking its row does). */
     public void openGallery(Module m) {
         if (!(m instanceof Previewable p)) return;
+        if (leaving != null && leaving != p) releaseGallery();
         gallery = p;
         galleryScroll = 0;
         galleryProgress = 0f;
@@ -646,7 +656,7 @@ public final class ClickGui {
         float step = Math.min(dt, 0.05f) / OPEN_SECONDS;
         galleryProgress = gallery != null ? Math.min(1f, galleryProgress + step) : Math.max(0f, galleryProgress - step);
         float ga = smooth(galleryProgress);
-        if (gallery == null && (ga <= 0f || leaving == null)) { leaving = null; return; }
+        if (gallery == null && (ga <= 0f || leaving == null)) { releaseGallery(); return; }
         Previewable g = leaving;
         boolean live = gallery != null;
         int firstHit = hits.size();
@@ -1316,6 +1326,17 @@ public final class ClickGui {
         }
         @Override public void fillQuad(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, int col) {
             d.fillQuad(sx(x1), sy(y1), sx(x2), sy(y2), sx(x3), sy(y3), sx(x4), sy(y4), c(col));
+        }
+        /** Keeps a batch a batch. Without this every quad of a preview reaches the game as its own element. */
+        @Override public void fillQuads(float[] xy, int[] colors, int count) {
+            float[] moved = new float[count * 8];
+            int[] faded = new int[count];
+            for (int i = 0; i < count * 8; i += 2) {
+                moved[i] = sx(xy[i]);
+                moved[i + 1] = sy(xy[i + 1]);
+            }
+            for (int i = 0; i < count; i++) faded[i] = c(colors[i]);
+            d.fillQuads(moved, faded, count);
         }
         @Override public void fillGradientH(float x, float y, float w, float h, int l, int rr) {
             d.fillGradientH(sx(x), sy(y), w * f, h * f, c(l), c(rr));
