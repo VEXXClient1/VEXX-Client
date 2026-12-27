@@ -69,6 +69,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("preview cards change the game", () -> previewCards(ctx, reg, sp));
             phase("trail and aura styles in the world", () -> trailAndAura(ctx, reg, sp));
             phase("wing folding and settings", () -> wingSettings(ctx, reg, sp));
+            phase("every remaining gallery card", () -> remainingCards(ctx, reg, sp));
             phase("cosmetic cost", () -> cosmeticCost(ctx, reg, sp));
             phase("emotes stop when moving", () -> emotesMoving(ctx, reg));
             phase("menu open animations", () -> openAnimations(ctx, reg));
@@ -1399,6 +1400,53 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> { reg.manager.resetAll(); setting(wings, "Size", 1.0); setting(wings, "Flap range", 14.0); setting(wings, "Unfold speed", 1.0); setting(wings, "Show", "Always");
             mc.player.setPitch(0f); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
         ctx.waitTicks(40);
+    }
+
+    /** Clicks every card of the galleries the earlier phases only sampled. */
+    private void remainingCards(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        for (String moduleId : new String[]{"particle_trail", "particle_aura", "aura_rings", "hit_effects"}) {
+            Module m = reg.manager.get(moduleId).orElseThrow();
+            var gallery = (dev.vexx.client.gui.Previewable) m;
+            ctx.runOnClient(mc -> {
+                reg.manager.resetAll();
+                mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+                mc.player.setYaw(-90f); mc.player.setPitch(20f);
+                dev.vexx.client.mc.WorldCosmeticRenderer.record = true;
+            });
+            ctx.waitTicks(10);
+            java.util.List<String> ids = ctx.computeOnClient(mc -> gallery.previewItems().stream().map(i -> i.id()).toList());
+            java.util.Set<String> paints = new java.util.HashSet<>();
+            int colourCards = 0;
+            for (String id : ids) {
+                openCards(ctx, m);
+                boolean clicked = clickCard(ctx, id);
+                boolean selected = ctx.computeOnClient(mc -> gallery.isSelected(id) && m.isEnabled());
+                closeMenu(ctx);
+                String now = "";
+                if (id.startsWith("c:")) {
+                    colourCards++;
+                    if (moduleId.equals("particle_trail")) {
+                        ctx.runOnClient(mc -> setting(m, "Ribbon time", 3.0));
+                        for (int i = 0; i < 18; i++) { sp.getServer().runCommand("execute as @a at @s run tp @s ~0.3 ~ ~"); ctx.waitTick(); }
+                        ctx.waitTick();
+                        now = drawn(ctx);
+                        sp.getServer().runCommand("execute as @a at @s run tp @s ~-5.4 ~ ~");
+                        ctx.waitTicks(5);
+                    } else {
+                        ctx.waitTicks(10);
+                        now = drawn(ctx);
+                    }
+                    paints.add(now);
+                    ctx.takeScreenshot(moduleId + "_colour_" + id.substring(2));
+                }
+                check(clicked && selected, "card " + id + " of " + moduleId + " selects its choice and switches the module on (clicked=" + clicked + " selected=" + selected + (now.isEmpty() ? "" : ", " + now) + ")");
+                ctx.runOnClient(mc -> m.setEnabled(false));
+                ctx.waitTicks(5);
+            }
+            if (colourCards > 0) check(paints.size() == colourCards, moduleId + " colour cards each paint the world differently (" + paints.size() + " of " + colourCards + ")");
+        }
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); mc.player.setYaw(0f); mc.player.setPitch(0f); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
+        ctx.waitTicks(10);
     }
 
     private void cosmeticCost(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
