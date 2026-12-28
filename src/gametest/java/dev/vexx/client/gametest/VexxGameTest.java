@@ -1476,6 +1476,8 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> {
             reg.manager.resetAll();
             mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+            // moving clouds would count as changed pixels when comparing before and after
+            mc.options.getCloudRenderMode().setValue(net.minecraft.client.option.CloudRenderMode.values()[0]);
         });
         ctx.waitTicks(60);
         int[] me = ctx.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
@@ -1510,11 +1512,15 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> { base.layers.set(48.0); base.tint.set("Block colours"); base.mirror.set(false); base.keys.set(true); base.heightOffset.set(0.0); });
         ctx.waitTicks(5);
         int[] k = base.anchor();
-        ctx.getInput().pressKey(GLFW.GLFW_KEY_UP);
-        ctx.waitTicks(4);
+        ctx.getInput().holdKey(GLFW.GLFW_KEY_UP);
+        ctx.waitTicks(3);
+        ctx.getInput().releaseKey(GLFW.GLFW_KEY_UP);
+        ctx.waitTicks(3);
         check(base.anchor()[0] != k[0] || base.anchor()[2] != k[2], "the arrow keys move the preview when switched on");
-        ctx.getInput().pressKey(GLFW.GLFW_KEY_PAGE_UP);
-        ctx.waitTicks(4);
+        ctx.getInput().holdKey(GLFW.GLFW_KEY_PAGE_UP);
+        ctx.waitTicks(3);
+        ctx.getInput().releaseKey(GLFW.GLFW_KEY_PAGE_UP);
+        ctx.waitTicks(3);
         check(base.heightOffset.getInt() == 1, "Page Up raises it");
 
         // it is not solid: walking forward goes straight through where the walls are drawn
@@ -1550,6 +1556,8 @@ public class VexxGameTest implements FabricClientGameTest {
 
         // saving a real structure: build one with commands, mark its corners, show the copy
         int x = me[0] + 8, y = me[1], z = me[2] + 4;
+        // dirt underneath first: grass covered by a floor turns to dirt by itself, which is not a change Fake Base made
+        sp.getServer().runCommand("fill " + x + " " + (y - 1) + " " + z + " " + (x + 3) + " " + (y - 1) + " " + (z + 3) + " minecraft:dirt");
         sp.getServer().runCommand("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + y + " " + (z + 3) + " minecraft:stone_bricks");
         sp.getServer().runCommand("fill " + x + " " + (y + 1) + " " + z + " " + (x + 3) + " " + (y + 2) + " " + z + " minecraft:red_wool");
         sp.getServer().runCommand("setblock " + x + " " + (y + 3) + " " + z + " minecraft:oak_stairs[facing=east]");
@@ -1557,6 +1565,7 @@ public class VexxGameTest implements FabricClientGameTest {
         String built = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], me[1], me[2], 24));
         // stand in the air just outside each end and look straight up, so each corner is where you stand
         sp.getServer().runCommand("gamemode creative @a");
+        sp.getServer().runCommand("attribute @p minecraft:gravity base set 0");
         ctx.waitTicks(5);
         ctx.runOnClient(mc -> { mc.player.getAbilities().flying = true; mc.player.sendAbilitiesUpdate(); });
         sp.getServer().runCommand("execute as @a at @s run tp @s " + (x - 0.5) + " " + y + " " + (z - 0.5) + " 0 -90");
@@ -1570,6 +1579,7 @@ public class VexxGameTest implements FabricClientGameTest {
         check(saved != null && saved.name.startsWith("My base") && saved.blocks.size() == 16 + 8 + 1
                         && saved.blocks.stream().anyMatch(b -> b.state().contains("oak_stairs") && b.state().contains("facing=east")),
                 "a structure in the world is saved as a layout (" + base.status() + ", " + (saved == null ? 0 : saved.blocks.size()) + " blocks)");
+        sp.getServer().runCommand("attribute @p minecraft:gravity base reset");
         sp.getServer().runCommand("gamemode survival @a");
         sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + me[1] + " " + (me[2] + 0.5) + " -55 8");
         ctx.waitTicks(30);
@@ -1589,6 +1599,8 @@ public class VexxGameTest implements FabricClientGameTest {
         closeMenu(ctx);
         ctx.runOnClient(mc -> { base.keys.set(false); reg.manager.resetAll(); mc.player.setYaw(0f); mc.player.setPitch(0f); });
         sp.getServer().runCommand("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + (y + 3) + " " + (z + 3) + " minecraft:air");
+        ctx.runOnClient(mc -> mc.options.getCloudRenderMode().setValue(
+                net.minecraft.client.option.CloudRenderMode.values()[net.minecraft.client.option.CloudRenderMode.values().length - 1]));
         ctx.waitTicks(10);
     }
 

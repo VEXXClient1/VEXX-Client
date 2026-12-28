@@ -340,7 +340,8 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
 
     private record Card(BaseLayout layout, int turn, float w, float h, float[] xy, int[] argb) {}
 
-    private final java.util.HashMap<String, Card> cards = new java.util.HashMap<>();
+    private static final int STEPS = 120, KEPT_QUADS = 200_000;
+    private final java.util.HashMap<String, Card[]> cards = new java.util.HashMap<>();
     private final java.util.HashMap<String, BaseMesh> cardMeshes = new java.util.HashMap<>();
 
     @Override public String previewTitle() { return "Fake Base layouts"; }
@@ -368,12 +369,14 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
         r.fillGradientV(x, y, w, h, 0xFF1C1D22, 0xFF08080A);
         BaseLayout b = store.get(item.id());
         if (b == null) return;
-        int turn = Math.floorMod((int) (seconds * 20), 120); // 3 degree steps
-        Card c = cards.get(item.id());
-        if (c == null || c.layout() != b || c.turn() != turn || c.w() != w || c.h() != h) {
-            c = picture(b, cardMeshes.computeIfAbsent(item.id(), k -> BaseMesh.build(b, looks, 0, false, BaseLayout.MAX_SIDE, false)), turn, w, h);
-            cards.put(item.id(), c);
-        }
+        int turn = Math.floorMod((int) (seconds * 20), STEPS); // 3 degree steps
+        BaseMesh mesh = cardMeshes.computeIfAbsent(item.id(), k -> BaseMesh.build(b, looks, 0, false, BaseLayout.MAX_SIDE, false));
+        // one whole turn is 120 pictures; small models keep them all, so after the first turn nothing is rebuilt
+        int keep = mesh.quads.size() * STEPS <= KEPT_QUADS ? STEPS : 1;
+        Card[] steps = cards.get(item.id());
+        if (steps == null || steps.length != keep) cards.put(item.id(), steps = new Card[keep]);
+        Card c = steps[turn % keep];
+        if (c == null || c.layout() != b || c.turn() != turn || c.w() != w || c.h() != h) steps[turn % keep] = c = picture(b, mesh, turn, w, h);
         float[] xy = c.xy().clone();
         for (int i = 0; i < xy.length; i += 2) {
             xy[i] += x;
@@ -385,33 +388,36 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
     }
 
     private static Card picture(BaseLayout b, BaseMesh m, int turn, float w, float h) {
-        double yaw = turn * Math.PI / 60, cos = Math.cos(yaw), sin = Math.sin(yaw), pc = Math.cos(0.6), ps = Math.sin(0.6);
+        double yaw = turn * 2 * Math.PI / STEPS, cos = Math.cos(yaw), sin = Math.sin(yaw), pc = Math.cos(0.6), ps = Math.sin(0.6);
         double radius = Math.hypot(m.width, m.depth) / 2.0;
         double scale = Math.min(w / (radius * 2.1), h / (radius * 2 * ps + m.height * pc + 1));
-        record Item(float[] xy, int argb, double depth) {}
-        List<Item> seen = new ArrayList<>();
+        int total = m.quads.size(), seen = 0;
+        float[] pts = new float[total * 8];
+        int[] colours = new int[total];
+        long[] order = new long[total]; // depth in the high half, quad number in the low half: sorts without objects
         for (BaseMesh.Quad q : m.quads) {
             double nz = q.nx() * sin + q.nz() * cos;
             if (-nz * pc + q.ny() * ps <= 0) continue; // turned away
-            float[] xy = new float[8];
             double depth = 0;
             for (int i = 0; i < 4; i++) {
                 double px = q.v()[i][0] - m.width / 2.0, py = q.v()[i][1] - m.height / 2.0, pz = q.v()[i][2] - m.depth / 2.0;
                 double rx = px * cos - pz * sin, rz = px * sin + pz * cos;
-                xy[i * 2] = (float) (w / 2 + rx * scale);
-                xy[i * 2 + 1] = (float) (h / 2 - (py * pc + rz * ps) * scale);
+                pts[seen * 8 + i * 2] = (float) (w / 2 + rx * scale);
+                pts[seen * 8 + i * 2 + 1] = (float) (h / 2 - (py * pc + rz * ps) * scale);
                 depth += rz * pc - py * ps;
             }
             int rgb = q.rgb();
-            int argb = 0xFF000000 | (int) (((rgb >> 16) & 255) * q.shade()) << 16 | (int) (((rgb >> 8) & 255) * q.shade()) << 8 | (int) ((rgb & 255) * q.shade());
-            seen.add(new Item(xy, argb, depth));
+            colours[seen] = 0xFF000000 | (int) (((rgb >> 16) & 255) * q.shade()) << 16 | (int) (((rgb >> 8) & 255) * q.shade()) << 8 | (int) ((rgb & 255) * q.shade());
+            order[seen] = ((long) (int) Math.round(-depth * 4096) << 32) | seen;
+            seen++;
         }
-        seen.sort(java.util.Comparator.comparingDouble(Item::depth).reversed());
-        float[] xy = new float[seen.size() * 8];
-        int[] argb = new int[seen.size()];
-        for (int i = 0; i < argb.length; i++) {
-            System.arraycopy(seen.get(i).xy(), 0, xy, i * 8, 8);
-            argb[i] = seen.get(i).argb();
+        java.util.Arrays.sort(order, 0, seen);
+        float[] xy = new float[seen * 8];
+        int[] argb = new int[seen];
+        for (int i = 0; i < seen; i++) {
+            int from = (int) order[i];
+            System.arraycopy(pts, from * 8, xy, i * 8, 8);
+            argb[i] = colours[from];
         }
         return new Card(b, turn, w, h, xy, argb);
     }

@@ -187,11 +187,11 @@ public final class VexxClient implements ClientModInitializer {
     private final boolean[] baseKeyWasDown = new boolean[BASE_KEYS.length];
 
     /** Fake Base's optional movement keys: one step per press, only while playing. */
-    private void baseKeys(long window, boolean playing) {
+    private void baseKeys(MinecraftClient mc, boolean playing) {
         var base = registry.fakeBase;
         boolean use = playing && base.isEnabled() && base.keys.get();
         for (int i = 0; i < BASE_KEYS.length; i++) {
-            boolean now = use && down(window, BASE_KEYS[i]);
+            boolean now = use && net.minecraft.client.util.InputUtil.isKeyPressed(mc.getWindow(), BASE_KEYS[i]);
             if (now && !baseKeyWasDown[i]) {
                 switch (i) {
                     case 0 -> base.move(1, 0);
@@ -231,7 +231,7 @@ public final class VexxClient implements ClientModInitializer {
                 moduleKeyWasDown.put(m.id, now);
             }
         }
-        baseKeys(window, mc.currentScreen == null && mc.player != null);
+        baseKeys(mc, mc.currentScreen == null && mc.player != null);
 
         if (mc.player != null && mc.world != null) {
             GameSnapshot g = McGameView.snapshot(mc, 1f, false, false);
