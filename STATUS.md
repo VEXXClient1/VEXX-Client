@@ -1,5 +1,8 @@
 # VEXX Client: status (latest)
 
+## Final quality pass (branch `visual-polish`, not merged into main)
+Tested commit 3c51647, CI run 52298673480: 428 in-game PASS, 0 FAIL; 697 unit PASS. Large-base stress test 33.6 -> 4.7 to 7.0 ms of CPU per frame. Module descriptions dock outside the lists. Third-party schematics have not been rendered in a running game; real hardware FPS not measured.
+
 ## Performance pass, redesign and Fake Base (branch `visual-polish`, not merged into main)
 Final tested commit: 01cdef4, CI run 52210079921: all jobs passed, 407 in-game PASS, 0 FAIL. Unit tests 687 PASS, 0 FAIL.
 
