@@ -1714,7 +1714,10 @@ public class VexxGameTest implements FabricClientGameTest {
             return bad;
         });
         for (String s : unknown) System.out.println("[VexxGameTest] info: not a 1.21.11 block state: " + s);
-        check(unknown.size() < states.size() / 20, "1.21.11 understands the schematics' block states (" + (states.size() - unknown.size()) + " of " + states.size() + ")");
+        check(ctx.computeOnClient(mc -> reg.fakeBase.looks().look("minecraft:purple_stained_glass_pane").rgb()) != 0xC8D4DE,
+                "a stained glass pane keeps its colour");
+        check(ctx.computeOnClient(mc -> reg.fakeBase.looks().look("minecraft:barrier")) == null, "barrier blocks, invisible in game, are not drawn");
+        check(unknown.isEmpty(), "1.21.11 understands the schematics' block states (" + (states.size() - unknown.size()) + " of " + states.size() + ")");
     }
 
     private void guiScales(ClientGameTestContext ctx, ModuleRegistry reg) {

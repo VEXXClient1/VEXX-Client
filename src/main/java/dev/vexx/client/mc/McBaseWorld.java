@@ -57,15 +57,25 @@ final class McBaseWorld implements FakeBase.World, BlockLooks {
     private Look resolve(String text) {
         try {
             BlockState state = BlockArgumentParser.block(Registries.BLOCK, text, false).blockState();
-            if (state.isAir()) return null;
+            var block = state.getBlock();
+            // invisible in the game, so invisible in the preview
+            if (state.isAir() || block == net.minecraft.block.Blocks.BARRIER || block == net.minecraft.block.Blocks.LIGHT) return null;
             int rgb = state.getMapColor(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).color;
-            if (rgb == 0) rgb = 0xC8D4DE; // glass and the like have no map colour
+            if (rgb == 0) { // no map colour: panes keep their dye, a few others get the obvious one
+                String id = Registries.BLOCK.getId(block).getPath();
+                if (block instanceof net.minecraft.block.Stainable stained) rgb = stained.getColor().getMapColor().color;
+                else if (id.equals("redstone_wire")) rgb = 0xB01818;
+                else if (id.startsWith("potted_")) rgb = 0x8A4A35;
+                else rgb = 0xC8D4DE;
+            }
             List<Box> shape = state.getOutlineShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN).getBoundingBoxes();
             double[][] boxes = shape.isEmpty() ? new double[][]{{0, 0, 0, 1, 0.875, 1}} : new double[shape.size()][];
             for (int i = 0; i < shape.size(); i++) {
                 Box b = shape.get(i);
                 boxes[i] = new double[]{b.minX, b.minY, b.minZ, b.maxX, b.maxY, b.maxZ};
             }
+            // the outline of loose tripwire is half a block tall, far more than what is seen
+            if (block == net.minecraft.block.Blocks.TRIPWIRE) boxes = new double[][]{{0, 0, 0, 1, 0.09, 1}};
             return new Look(rgb, boxes, state.isOpaqueFullCube());
         } catch (Exception ex) { // a block from another version: show it as a plain cube
             return PLAIN.look(text);

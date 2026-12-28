@@ -38,6 +38,9 @@ public class FakeBaseTest {
             BaseLayout again = BaseLayout.fromJson(b.toJson());
             check("Base: " + b.name + " survives saving (" + b.blocks.size() + " blocks)", again.blocks.equals(b.blocks) && again.name.equals(b.name));
         }
+        check("Base: the old name of the chain block is translated",
+                Litematic.read("old", schematic(new int[]{1, 1, 1}, new int[]{0, 0, 0}, new int[]{1, 1, 1}, new int[]{2, 0, 0}, "minecraft:chain")).blocks.stream()
+                        .anyMatch(b -> b.state().startsWith("minecraft:iron_chain")));
         boolean refused = false;
         try { new BaseLayout("big", List.of(new BaseLayout.Block(0, 0, 0, "a"), new BaseLayout.Block(200, 0, 0, "a"))); }
         catch (IllegalArgumentException e) { refused = true; }
@@ -140,6 +143,9 @@ public class FakeBaseTest {
                 read.blocks.size() == 3 && read.sizeX == 4 && read.sizeY == 2
                         && read.blocks.stream().anyMatch(b -> b.state().equals("minecraft:oak_stairs[facing=east,half=top]") && b.x() == 0 && b.y() == 0)
                         && read.blocks.stream().filter(b -> b.x() == 3).count() == 2);
+        check("Base: the old name of the chain block is translated",
+                Litematic.read("old", schematic(new int[]{1, 1, 1}, new int[]{0, 0, 0}, new int[]{1, 1, 1}, new int[]{2, 0, 0}, "minecraft:chain")).blocks.stream()
+                        .anyMatch(b -> b.state().startsWith("minecraft:iron_chain")));
         boolean refused = false;
         try { Litematic.read("junk", new byte[]{1, 2, 3}); } catch (java.io.IOException e) { refused = true; }
         check("Base: a file that is not a schematic is refused", refused);
@@ -158,13 +164,13 @@ public class FakeBaseTest {
     }
 
     /** A two-region schematic: a 2x1x1 row of a stair and air, and a one-wide, two-tall pillar of stone. */
-    private static byte[] schematic(int[] sizeA, int[] posA, int[] sizeB, int[] posB) throws Exception {
+    private static byte[] schematic(int[] sizeA, int[] posA, int[] sizeB, int[] posB, String... pillar) throws Exception {
         java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
         try (java.io.DataOutputStream o = new java.io.DataOutputStream(new java.util.zip.GZIPOutputStream(bytes))) {
             tag(o, 10, "");
             tag(o, 10, "Regions");
             region(o, "a", sizeA, posA, new String[]{"minecraft:air", "minecraft:oak_stairs"}, 0b0001L);
-            region(o, "b", sizeB, posB, new String[]{"minecraft:air", "minecraft:stone"}, 0b0101L);
+            region(o, "b", sizeB, posB, new String[]{"minecraft:air", pillar.length == 0 ? "minecraft:stone" : pillar[0]}, 0b0101L);
             o.writeByte(0);
             o.writeByte(0);
         }

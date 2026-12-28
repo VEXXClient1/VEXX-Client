@@ -74,6 +74,7 @@ public final class Litematic {
         if (!(entry.get("Name") instanceof String name)) throw new IOException("palette entry without a name");
         if (name.equals("minecraft:air") || name.equals("minecraft:cave_air") || name.equals("minecraft:void_air")
                 || name.equals("minecraft:structure_void")) return null;
+        if (name.equals("minecraft:chain")) name = "minecraft:iron_chain"; // renamed in 1.21.9
         if (!(entry.get("Properties") instanceof Map<?, ?> p) || p.isEmpty()) return name;
         TreeMap<String, String> sorted = new TreeMap<>();
         p.forEach((k, v) -> sorted.put(String.valueOf(k), String.valueOf(v)));
