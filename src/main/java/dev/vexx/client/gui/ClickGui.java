@@ -83,6 +83,10 @@ public final class ClickGui {
     /** Settings areas on screen this frame; a tooltip is never drawn on top of one. */
     private final List<float[]> keepClear = new ArrayList<>();
     private float[] tooltipRect;
+    /** Set for a module's description: it is docked clear of the module lists, never floated over them. */
+    private float[] dockUnder;
+    private float viewW, viewH;
+    private final java.util.ArrayList<float[]> moduleLists = new java.util.ArrayList<>();
     private int frameNo;
     private float time;
     /** Which game hooks have run; replaced in tests. */
@@ -220,7 +224,11 @@ public final class ClickGui {
         if (Math.abs(rightScroll - rightScrollVis) < 0.05f) rightScrollVis = rightScroll;
         tooltip = null;
         tooltipRect = null;
+        dockUnder = null;
+        viewW = lw;
+        viewH = lh;
         keepClear.clear();
+        moduleLists.clear();
         frameNo++;
         clipX = ox;
         clipY = oy;
@@ -306,7 +314,7 @@ public final class ClickGui {
             if (t > 0.01f) r.fillRoundRect(x + 6, y, w - 12, 24, 7, ColorUtil.mulAlpha(theme.hover(), t));
             Ui.icon(r, c, x + 14, y + 7, 10, sel ? theme.text() : theme.textDim());
             float lh = r.lineHeight(0.88f);
-            r.drawText(fit(r, c.displayName, w - 12 - 20 - 22, 0.88f), x + 29 + 2 * t, y + (24 - lh) / 2f, sel ? theme.text() : theme.textDim(), 0.88f);
+            drawFitted(r, c.displayName, x + 29 + 2 * t, y + (24 - lh) / 2f, w - 12 - 20 - 22, 0.88f, sel ? theme.text() : theme.textDim());
             String n = String.valueOf(modules.inCategory(c).size());
             r.drawText(n, x + w - 12 - r.textWidth(n, 0.72f), y + (24 - r.lineHeight(0.72f)) / 2f, theme.textDim(), 0.72f);
             addHit(x + 6, y, w - 12, 24, (mx, my) -> selectCategory(c), null);
@@ -334,6 +342,7 @@ public final class ClickGui {
     private void drawModules(Renderer r, float by, float ch) {
         float x = ox + NAV_W + 3, w = MID_W - 6;
         card(r, x, by, w, ch);
+        moduleLists.add(new float[]{x, by, w, ch});
         boolean searching = search.length() > 0;
         List<Module> list = searching ? modules.search(search.toString()) : modules.inCategory(category);
         float la = listAnim.get();
@@ -377,9 +386,14 @@ public final class ClickGui {
             }
             float sx = rx + rw - 38, sy = y + (MOD_ROW_H - 14) / 2f;
             drawSwitch(r, sx, sy, on);
+            float[] sp = switchPos.computeIfAbsent(m, k -> new float[2]);
+            sp[0] = toScreenX(sx + 12); sp[1] = toScreenY(sy + 7);
             addHit(sx - 4, y, rw - (sx - 4 - rx), MOD_ROW_H, (mx, my) -> m.toggle(), null);
             addHit(rx, y, sx - 4 - rx, MOD_ROW_H, (mx, my) -> select(m), () -> { select(m); openGallery(m); });
-            if (hov) tooltip = m.description;
+            if (hov) {
+                tooltip = m.description;
+                dockUnder = new float[]{ox, oy, W, H};
+            }
             y += MOD_ROW_H + MOD_GAP;
         }
         popClip(r);
@@ -537,8 +551,9 @@ public final class ClickGui {
             int on = 0;
             for (Module m : all) if (m.isEnabled()) on++;
             Ui.panel(r, x - 6, colTop - 8 + sl, colW + 12, colBottom - colTop + 12, 9, ColorUtil.mulAlpha(theme.panel(), 0.80f), ColorUtil.mulAlpha(theme.outline(), 0.75f));
+            moduleLists.add(new float[]{x - 6, colTop - 8 + sl, colW + 12, colBottom - colTop + 12});
             Ui.icon(r, c, x + colW - 11, colTop + sl + 1, 10, theme.textDim());
-            r.drawText(fit(r, c.displayName, colW - 16, 1.0f), x + 2, colTop + sl, theme.text(), 1.0f);
+            drawFitted(r, c.displayName, x + 2, colTop + sl, colW - 16, 1.0f, theme.text());
             String sub = on + " of " + all.size() + " on";
             r.drawText(sub, x + 2, colTop + sl + r.lineHeight(1.0f) + 1, theme.textDim(), 0.62f);
             float ly = colTop + 34 + sl;
@@ -576,8 +591,12 @@ public final class ClickGui {
                 sp[0] = toScreenX(swx + 12); sp[1] = toScreenY(y + 9.5f);
                 addHit(swx - 4, y, colW - (swx - 4 - x), 19, (mx, my) -> m.toggle(), null);
                 addHit(x, y, swx - 4 - x, 19, (mx, my) -> toggleOpen(m), () -> { if (m instanceof Previewable) openGallery(m); else toggleOpen(m); });
-                if (hv) tooltip = m.description + (m.restriction == Module.Restriction.NONE ? ""
-                        : m.restriction == Module.Restriction.SINGLEPLAYER_ONLY ? " (Singleplayer only)" : " (Permitted worlds only)");
+                if (hv) {
+                    tooltip = m.description + (m.restriction == Module.Restriction.NONE ? ""
+                            : m.restriction == Module.Restriction.SINGLEPLAYER_ONLY ? " (Singleplayer only)" : " (Permitted worlds only)");
+                    // below the columns, over the footer: every list stays readable
+                    dockUnder = new float[]{(viewW - Math.min(560, viewW - 40)) / 2f, 0, Math.min(560, viewW - 40), colBottom + 6};
+                }
                 y += 21;
                 if (open) {
                     float ix = x + 6, iw = colW - 12;
@@ -1026,6 +1045,10 @@ public final class ClickGui {
 
     private void drawTooltip(Renderer r) {
         if (tooltip == null || tooltip.isEmpty()) return;
+        if (dockUnder != null) {
+            drawDocked(r, dockUnder);
+            return;
+        }
         float maxW = 200;
         List<String> lines = wrap(r, tooltip, maxW - 16, 0.78f);
         float lh = r.lineHeight(0.78f) + 1;
@@ -1053,6 +1076,31 @@ public final class ClickGui {
             r.drawText(l, bx + 8, ty, theme.text(), 0.78f);
             ty += lh;
         }
+    }
+
+    /** A description bar as wide as {@code at}, below it, or above it, or not at all if neither fits. */
+    private void drawDocked(Renderer r, float[] at) {
+        float bw = at[2];
+        List<String> lines = wrap(r, tooltip, bw - 20, 0.78f);
+        float lh = r.lineHeight(0.78f) + 1, bh = lines.size() * lh + 10;
+        float below = at[1] + at[3] + 4, above = at[1] - bh - 4;
+        float by = below + bh <= viewH - 2 ? below : above;
+        if (by < 2 || lines.isEmpty()) return;
+        tooltipRect = new float[]{at[0], by, bw, bh};
+        r.fillRoundRect(at[0], by, bw, bh, 6, theme.background());
+        r.strokeRoundRect(at[0], by, bw, bh, 6, 1f, theme.outline());
+        float ty = by + 5;
+        for (String l : lines) {
+            r.drawText(l, at[0] + 10, ty, theme.text(), 0.78f);
+            ty += lh;
+        }
+    }
+
+    /** Text shrunk a little, down to 0.7, before it is ever cut short. */
+    private void drawFitted(Renderer r, String text, float x, float y, float room, float scale, int colour) {
+        float w = r.textWidth(text, scale);
+        float s = w <= room ? scale : Math.max(0.7f, scale * room / w);
+        r.drawText(fit(r, text, room, s), x, y + (r.lineHeight(scale) - r.lineHeight(s)) / 2f, colour, s);
     }
 
     /** Remembers the last answer for one string, so text that is drawn every frame is measured once, not every frame. */
@@ -1177,6 +1225,9 @@ public final class ClickGui {
 
     /** Where the tooltip was last drawn (x, y, w, h), or null. */
     public float[] tooltipRect() { return tooltipRect; }
+    /** True if the last tooltip was a module's description, which must stay off the module lists. */
+    public boolean moduleTooltip() { return tooltipRect != null && dockUnder != null; }
+    public java.util.List<float[]> moduleListAreas() { return moduleLists; }
     /** The settings areas a tooltip must stay off, as drawn in the last frame. */
     public List<float[]> keepClearAreas() { return keepClear; }
     /** Progress of the gallery's open animation, 0 to 1. */

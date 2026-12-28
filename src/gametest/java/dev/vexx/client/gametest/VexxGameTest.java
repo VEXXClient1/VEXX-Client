@@ -72,6 +72,8 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("every remaining gallery card", () -> remainingCards(ctx, reg, sp));
             phase("fake base", () -> fakeBase(ctx, reg, sp));
             phase("redesigned menu", () -> redesign(ctx, reg));
+            phase("gui scales", () -> guiScales(ctx, reg));
+            phase("schematic block types", () -> blockTypes(ctx, reg));
             phase("cosmetic cost", () -> cosmeticCost(ctx, reg, sp));
             phase("emotes stop when moving", () -> emotesMoving(ctx, reg));
             phase("menu open animations", () -> openAnimations(ctx, reg));
@@ -1631,6 +1633,14 @@ public class VexxGameTest implements FabricClientGameTest {
         });
         ctx.waitTicks(20);
         ctx.takeScreenshot("fakebase_overview_large");
+        ctx.runOnClient(mc -> { dev.vexx.client.mc.WorldCosmeticRenderer.record = false; base.turn(1); base.mirror.set(true); });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("fakebase_large_turned_mirrored");
+        ctx.runOnClient(mc -> { base.move(-28, 0); base.layers.set(25.0); });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("fakebase_large_inside_sliced");
+        ctx.runOnClient(mc -> { base.move(28, 0); base.layers.set(128.0); base.mirror.set(false); base.turn(-1); });
+        ctx.waitTicks(10);
         check(base.lastFaces > 2000, "a build of " + many.size() + " blocks is shown (" + base.lastFaces + " faces after joining)");
         measure(ctx, "fake base preview on (large)");
         ctx.runOnClient(mc -> base.choose("Bunker"));
@@ -1668,6 +1678,90 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.waitTicks(30);
         ctx.takeScreenshot("redesign_columns");
         closeMenu(ctx);
+    }
+
+    /** Every block state used by the supplied schematics (types only), resolved by the real game. */
+    private void blockTypes(ClientGameTestContext ctx, ModuleRegistry reg) {
+        java.util.List<String> states;
+        try (var in = VexxGameTest.class.getResourceAsStream("/block_states.txt")) {
+            states = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().filter(l -> !l.isBlank()).toList();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        java.util.List<String> unknown = ctx.computeOnClient(mc -> {
+            java.util.List<String> bad = new java.util.ArrayList<>();
+            StringBuilder all = new StringBuilder();
+            for (String s : states) {
+                try {
+                    net.minecraft.command.argument.BlockArgumentParser.block(net.minecraft.registry.Registries.BLOCK, s, false);
+                } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                    bad.add(s);
+                }
+                var look = reg.fakeBase.looks().look(s);
+                if (look == null) continue;
+                all.append(s).append('\t').append(look.rgb()).append('\t').append(look.full());
+                for (double[] b : look.boxes()) {
+                    all.append('\t');
+                    for (double v : b) all.append((float) v).append(',');
+                }
+                all.append('\n');
+            }
+            try {
+                java.nio.file.Files.writeString(mc.runDirectory.toPath().resolve("screenshots/block_looks.tsv"), all.toString());
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            return bad;
+        });
+        for (String s : unknown) System.out.println("[VexxGameTest] info: not a 1.21.11 block state: " + s);
+        check(unknown.size() < states.size() / 20, "1.21.11 understands the schematics' block states (" + (states.size() - unknown.size()) + " of " + states.size() + ")");
+    }
+
+    private void guiScales(ClientGameTestContext ctx, ModuleRegistry reg) {
+        int before = ctx.computeOnClient(mc -> mc.options.getGuiScale().getValue());
+        for (int[] sz : new int[][]{{854, 480}, {1280, 720}, {1920, 1080}}) {
+            setSize(ctx, sz[0], sz[1]);
+            for (int scale = 1; scale <= 4; scale++) {
+                int wanted = scale;
+                ctx.runOnClient(mc -> { mc.options.getGuiScale().setValue(wanted); mc.onResolutionChanged(); });
+                ctx.waitTicks(5);
+                int real = ctx.computeOnClient(mc -> (int) mc.getWindow().getScaleFactor());
+                if (real != scale) continue; // the game caps the scale in small windows
+                for (boolean panels : new boolean[]{true, false}) {
+                    String name = "scale_" + sz[0] + "x" + sz[1] + "_x" + scale + (panels ? "_panels" : "_columns");
+                    ctx.runOnClient(mc -> {
+                        VexxClient.gui().layout.set(panels ? dev.vexx.client.gui.ClickGui.PANELS : dev.vexx.client.gui.ClickGui.COLUMNS);
+                        VexxClient.openMenu(mc);
+                        if (panels) VexxClient.gui().selectCategory(dev.vexx.client.core.Category.VISUALS);
+                    });
+                    ctx.waitTicks(30);
+                    float[] at = ctx.computeOnClient(mc -> VexxClient.gui().switchPos.get(reg.manager.get("storage_esp").orElseThrow()));
+                    if (at != null) {
+                        float[] p = realPos(ctx, new float[]{at[0] - 40, at[1]});
+                        ctx.getInput().setCursorPos(p[0], p[1]);
+                        ctx.waitTicks(5);
+                    }
+                    ctx.takeScreenshot(name);
+                    boolean clear = ctx.computeOnClient(mc -> {
+                        var gui = VexxClient.gui();
+                        float[] t = gui.tooltipRect();
+                        if (!gui.moduleTooltip()) return true;
+                        for (float[] k : gui.moduleListAreas())
+                            if (t[0] < k[0] + k[2] - 1 && t[0] + t[2] > k[0] + 1 && t[1] < k[1] + k[3] - 1 && t[1] + t[3] > k[1] + 1) return false;
+                        return true;
+                    });
+                    check(at != null && clear, "menu at " + name.substring(6) + ": opens and no description covers a module list");
+                    ctx.runOnClient(mc -> mc.setScreen(null));
+                    ctx.waitTicks(10);
+                }
+            }
+        }
+        ctx.runOnClient(mc -> {
+            mc.options.getGuiScale().setValue(before);
+            mc.onResolutionChanged();
+            VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS);
+        });
+        setSize(ctx, 854, 480);
     }
 
     private void cosmeticCost(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {

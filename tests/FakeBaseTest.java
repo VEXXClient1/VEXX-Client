@@ -64,7 +64,7 @@ public class FakeBaseTest {
 
         List<WorldCosmetic.Face> out = new ArrayList<>();
         base.setEnabled(true);
-        base.emitWorld(at(w.me[0], 66, w.me[2]), out);
+        emit(base, at(w.me[0], 66, w.me[2]), out);
         int[] a0 = base.anchor();
         check("Base: switching on places it ahead of you (" + Arrays.toString(a0) + ")", base.placed() && a0[0] == 100 && a0[1] == 64 && a0[2] > 200);
         check("Base: draws faces (" + base.lastFaces + ")", base.lastFaces > 50 && out.size() == base.lastFaces);
@@ -82,11 +82,11 @@ public class FakeBaseTest {
         check("Base: Turn left wraps to 270", base.rotation.get().equals("270"));
         base.setEnabled(false);
         out.clear();
-        base.emitWorld(at(w.me[0], 66, w.me[2]), out);
+        emit(base, at(w.me[0], 66, w.me[2]), out);
         check("Base: nothing is drawn while off", out.isEmpty());
         base.setEnabled(true);
         w.id = "two";
-        base.emitWorld(at(w.me[0], 66, w.me[2]), out);
+        emit(base, at(w.me[0], 66, w.me[2]), out);
         check("Base: a preview placed in another world is not drawn here", out.isEmpty());
         w.id = "one";
 
@@ -120,6 +120,7 @@ public class FakeBaseTest {
         cfg.load();
         check("Base: settings are saved, buttons hold nothing", base.opacity.get() == 60.0);
         litematics();
+        sections();
         System.out.println(fails == 0 ? "ALL PASSED" : fails + " FAILED");
         if (fails > 0) System.exit(1);
 
@@ -201,6 +202,34 @@ public class FakeBaseTest {
         o.writeInt(1);
         o.writeLong(data);
         o.writeByte(0);
+    }
+
+
+    /** Collects what the preview sends to the game, as faces in world space. */
+    private static void emit(FakeBase base, GameSnapshot g, List<WorldCosmetic.Face> out) {
+        base.emitBulk(g, null, (xyz, at, dx, dy, dz, argb) -> {
+            double[][] v = new double[4][];
+            for (int c = 0; c < 4; c++)
+                v[c] = new double[]{xyz[at + c * 3] + dx + g.camX(), xyz[at + c * 3 + 1] + dy + g.camY(), xyz[at + c * 3 + 2] + dz + g.camZ()};
+            out.add(new WorldCosmetic.Face(v, argb));
+        });
+    }
+
+    private static void sections() {
+        java.util.List<BaseLayout.Block> row = new java.util.ArrayList<>();
+        for (int x = 0; x < 100; x += 2) row.add(new BaseLayout.Block(x, 0, 0, "minecraft:stone"));
+        BaseMesh mesh = BaseMesh.build(new BaseLayout("row", row), BlockLooks.PLAIN, 0, false, 128, false);
+        dev.vexx.client.fakebase.BaseSections cut = new dev.vexx.client.fakebase.BaseSections(mesh, q -> 0x80FFFFFF);
+        java.util.List<Double> xs = new java.util.ArrayList<>();
+        dev.vexx.client.visual.BulkCosmetic.QuadSink sink = (xyz, at, dx, dy, dz, c) -> xs.add((double) (xyz[at] + dx));
+        int all = cut.draw(50, 5, 20, null, sink);
+        xs.clear();
+        // from the middle of the row, looking along +x: what is behind is skipped
+        int ahead = cut.draw(50, 2, 0.5, new dev.vexx.client.visual.BulkCosmetic.View(1, 0, 0, Math.toRadians(50)), sink);
+        check("Base: a long build is cut into pieces (" + cut.count() + ")", cut.count() == 7);
+        check("Base: pieces behind the camera are not drawn (" + ahead + " of " + all + ")", ahead > 0 && ahead < all * 0.7
+                && xs.stream().allMatch(x -> x > -20));
+        check("Base: the far pieces are drawn before the near ones", xs.get(0) > xs.get(xs.size() - 1));
     }
 
 }

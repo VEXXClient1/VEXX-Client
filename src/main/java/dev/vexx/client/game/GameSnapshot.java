@@ -21,6 +21,11 @@ public record GameSnapshot(boolean inWorld, boolean singleplayer,
                 fps, ping, dayTime, leftDown, rightDown, nowMs, targets, PlayerState.EMPTY);
     }
 
+    public GameSnapshot withCamera(double x, double y, double z) {
+        return new GameSnapshot(inWorld, singleplayer, x, y, z, yaw, pitch, fov, playerX, playerY, playerZ,
+                fps, ping, dayTime, leftDown, rightDown, nowMs, targets, player);
+    }
+
     public GameSnapshot withPlayer(PlayerState p) {
         return new GameSnapshot(inWorld, singleplayer, camX, camY, camZ, yaw, pitch, fov, playerX, playerY, playerZ,
                 fps, ping, dayTime, leftDown, rightDown, nowMs, targets, p);

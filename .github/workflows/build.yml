@@ -145,7 +145,7 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/shots
-          find build/run run -path '*screenshots*' -name '*.png' -exec cp {} /tmp/shots/ \; 2>/dev/null || true
+          find build/run run -path '*screenshots*' \( -name '*.png' -o -name '*.tsv' \) -exec cp {} /tmp/shots/ \; 2>/dev/null || true
           cp build/run/*/logs/latest.log /tmp/shots/game.log 2>/dev/null || true
           cp cpu.log threads.log /tmp/shots/ 2>/dev/null || true
           cp /tmp/jar/*.jar /tmp/shots/ 2>/dev/null || true

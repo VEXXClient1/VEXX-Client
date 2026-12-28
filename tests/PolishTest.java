@@ -131,7 +131,7 @@ public class PolishTest {
     /** Sweeps the pointer over the whole menu; wherever a tooltip appears it must not cover any settings. */
     static void tooltipsStayClear(String what) {
         float keepX = mx, keepY = my;
-        int shown = 0, covering = 0;
+        int shown = 0, covering = 0, onList = 0;
         for (float y = 60; y < 760; y += 13) {
             for (float x = 20; x < SW - 20; x += 23) {
                 mx = x; my = y;
@@ -139,6 +139,9 @@ public class PolishTest {
                 float[] t = gui.tooltipRect();
                 if (t == null) continue;
                 shown++;
+                if (gui.moduleTooltip())
+                    for (float[] k : gui.moduleListAreas())
+                        if (t[0] < k[0] + k[2] - 1 && t[0] + t[2] > k[0] + 1 && t[1] < k[1] + k[3] - 1 && t[1] + t[3] > k[1] + 1) onList++;
                 for (float[] k : gui.keepClearAreas())
                     if (t[0] < k[0] + k[2] && t[0] + t[2] > k[0] && t[1] < k[1] + k[3] && t[1] + t[3] > k[1]) covering++;
             }
@@ -146,5 +149,6 @@ public class PolishTest {
         mx = keepX; my = keepY;
         frame();
         check("tooltips never cover settings with " + what + " (" + shown + " tooltips tried)", shown > 0 && covering == 0);
+        check("module descriptions never cover a module list with " + what + " (" + onList + " overlaps)", onList == 0);
     }
 }

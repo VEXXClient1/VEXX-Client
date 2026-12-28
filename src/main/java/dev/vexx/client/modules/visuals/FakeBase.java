@@ -14,7 +14,8 @@ import dev.vexx.client.gui.Previewable;
 import dev.vexx.client.gui.Renderer;
 import dev.vexx.client.visual.Overlay;
 import dev.vexx.client.visual.Projector;
-import dev.vexx.client.visual.WorldCosmetic;
+import dev.vexx.client.fakebase.BaseSections;
+import dev.vexx.client.visual.BulkCosmetic;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,7 +27,7 @@ import java.util.List;
  * Shows a saved structure in the world as a see-through picture. It only ever reads the world (to save a layout);
  * nothing is placed, broken or sent to the server, so nobody else can see it.
  */
-public final class FakeBase extends Module implements WorldCosmetic, Overlay, Previewable {
+public final class FakeBase extends Module implements BulkCosmetic, Overlay, Previewable {
     /** What the module needs to know from the game. Every method only reads. */
     public interface World {
         /** {x, y, z, yaw} of your player, or null outside a world. */
@@ -81,8 +82,7 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
 
     private BaseMesh mesh;
     private String meshKey = "";
-    private final List<WorldCosmetic.Face> faces = new ArrayList<>();
-    private Face[] front, back;
+    private BaseSections sections;
     /** Faces of the preview drawn in the last frame, for the tests. */
     public volatile int lastFaces;
 
@@ -104,6 +104,9 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
     }
 
     // ---- placement ----
+
+    /** How block states are being drawn: the game's own shapes and colours once connected. */
+    public BlockLooks looks() { return looks; }
 
     public String layout() { return layoutName; }
     public boolean placed() { return placed; }
@@ -263,36 +266,29 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
         if (mesh == null || !key.equals(meshKey)) {
             mesh = BaseMesh.build(b, looks, turns(), mirror.get(), layers.getInt(), edges.get());
             meshKey = key;
-            front = back = null;
+            sections = null;
         }
         return mesh;
     }
 
     private String faceKey = "";
 
-    private void buildFaces(BaseMesh m, int[] o) {
-        String key = meshKey + " " + o[0] + " " + o[1] + " " + o[2] + " " + opacity.get() + " " + tint.get();
-        if (front != null && key.equals(faceKey)) return;
+    private void buildSections(BaseMesh m) {
+        String key = meshKey + " " + opacity.get() + " " + tint.get();
+        if (sections != null && key.equals(faceKey)) return;
         faceKey = key;
-        front = new Face[m.quads.size()];
-        back = new Face[m.quads.size()];
         double alpha = opacity.get() / 100.0;
         boolean silver = tint.get().equals("Silver hologram");
-        for (int i = 0; i < m.quads.size(); i++) {
-            BaseMesh.Quad q = m.quads.get(i);
-            double[][] v = new double[4][];
-            for (int c = 0; c < 4; c++) v[c] = new double[]{o[0] + q.v()[c][0], o[1] + q.v()[c][1], o[2] + q.v()[c][2]};
+        sections = new BaseSections(m, q -> {
             int rgb = silver && !q.edge() ? 0xAEB4C2 : q.rgb();
             int r = (int) (((rgb >> 16) & 255) * q.shade()), g = (int) (((rgb >> 8) & 255) * q.shade()), bl = (int) ((rgb & 255) * q.shade());
             int a = (int) Math.round(255 * (q.edge() ? Math.min(0.9, alpha + 0.35) : alpha));
-            int argb = a << 24 | r << 16 | g << 8 | bl;
-            front[i] = new Face(v, argb);
-            back[i] = new Face(new double[][]{v[3], v[2], v[1], v[0]}, argb);
-        }
+            return a << 24 | r << 16 | g << 8 | bl;
+        });
     }
 
     @Override
-    public void emitWorld(GameSnapshot g, List<WorldCosmetic.Face> out) {
+    public void emitBulk(GameSnapshot g, BulkCosmetic.View view, BulkCosmetic.QuadSink out) {
         lastFaces = 0;
         if (!g.inWorld() || !isEnabled()) return;
         if (!placed) placeHere();
@@ -301,17 +297,8 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
         BaseMesh m = mesh();
         double dx = g.camX() - (o[0] + m.width / 2.0), dz = g.camZ() - (o[2] + m.depth / 2.0);
         if (dx * dx + dz * dz > 256 * 256) return;
-        buildFaces(m, o);
-        int before = out.size();
-        for (int i = 0; i < front.length; i++) {
-            BaseMesh.Quad q = m.quads.get(i);
-            double[] p = front[i].v()[0];
-            // only the side turned towards the camera, so the far walls do not stack up and hide the inside
-            if (q.nx() * (g.camX() - p[0]) + q.ny() * (g.camY() - p[1]) + q.nz() * (g.camZ() - p[2]) <= 0) continue;
-            // the game only shows a face wound anticlockwise as seen; corners run that way for the + directions
-            out.add(q.nx() + q.ny() + q.nz() > 0 ? front[i] : back[i]);
-        }
-        lastFaces = out.size() - before;
+        buildSections(m);
+        lastFaces = sections.draw(g.camX() - o[0], g.camY() - o[1], g.camZ() - o[2], view, out);
     }
 
     @Override
@@ -332,7 +319,7 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
 
     @Override protected void onDisable() {
         lastFaces = 0;
-        front = back = null;
+        sections = null;
         mesh = null;
     }
 
