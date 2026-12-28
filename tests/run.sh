@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 GSON="${GSON:-/opt/gradle-8.14.3/lib/gson-2.10.jar}"
 OUT="$(mktemp -d)"
-SRC=$(find src/main/java/dev/vexx/client/{core,gui,util,visual,game,hud,modules,models} -name '*.java')
+SRC=$(find src/main/java/dev/vexx/client/{core,gui,util,visual,game,hud,modules,models,fakebase} -name '*.java')
 javac -Xlint:all -Werror -d "$OUT" -cp "$GSON" $SRC tests/*.java
 java -Djava.awt.headless=true -cp "$OUT:$GSON" CoreTest "$OUT"
 java -Djava.awt.headless=true -cp "$OUT:$GSON" GuiTest "${PREVIEW_DIR:-docs}" src/main/resources/assets/vexxclient/textures/gui/logo.png
@@ -20,3 +20,4 @@ java -Djava.awt.headless=true -cp "$OUT:$GSON" CosmeticTest src/main/resources/a
 java -Djava.awt.headless=true -cp "$OUT:$GSON" AtmosphereTest "${PREVIEW_DIR:-docs}"
 java -Djava.awt.headless=true -cp "$OUT:$GSON" PolishTest src/main/resources/assets/vexxclient/textures/gui/logo.png "${PREVIEW_DIR:-docs}"
 java -Djava.awt.headless=true -cp "$OUT:$GSON" GalleryPerfTest
+java -Djava.awt.headless=true -cp "$OUT:$GSON" FakeBaseTest

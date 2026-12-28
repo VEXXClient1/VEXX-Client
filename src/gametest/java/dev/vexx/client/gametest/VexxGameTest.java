@@ -70,6 +70,8 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("trail and aura styles in the world", () -> trailAndAura(ctx, reg, sp));
             phase("wing folding and settings", () -> wingSettings(ctx, reg, sp));
             phase("every remaining gallery card", () -> remainingCards(ctx, reg, sp));
+            phase("fake base", () -> fakeBase(ctx, reg, sp));
+            phase("redesigned menu", () -> redesign(ctx, reg));
             phase("cosmetic cost", () -> cosmeticCost(ctx, reg, sp));
             phase("emotes stop when moving", () -> emotesMoving(ctx, reg));
             phase("menu open animations", () -> openAnimations(ctx, reg));
@@ -102,7 +104,7 @@ public class VexxGameTest implements FabricClientGameTest {
     // ---------------------------------------------------------------- phases
 
     private void boot(ClientGameTestContext ctx, ModuleRegistry reg) {
-        check(reg.manager.all().size() == 54, "all 54 modules are registered (found " + reg.manager.all().size() + ")");
+        check(reg.manager.all().size() == 55, "all 55 modules are registered (found " + reg.manager.all().size() + ")");
         ctx.runOnClient(mc -> { mc.player.setPitch(-40f); mc.player.setYaw(0f); });
         ctx.waitTicks(20);
         for (String hook : new String[]{HookStatus.SKY, HookStatus.FOV, HookStatus.TIME, HookStatus.CROSSHAIR})
@@ -1447,6 +1449,173 @@ public class VexxGameTest implements FabricClientGameTest {
         }
         ctx.runOnClient(mc -> { reg.manager.resetAll(); mc.player.setYaw(0f); mc.player.setPitch(0f); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); });
         ctx.waitTicks(10);
+    }
+
+    private static String blocksAround(net.minecraft.server.MinecraftServer server, int x, int y, int z, int reach) {
+        var world = server.getOverworld();
+        StringBuilder all = new StringBuilder();
+        for (int dx = -reach; dx <= reach; dx++)
+            for (int dy = -2; dy <= 16; dy++)
+                for (int dz = -reach; dz <= reach; dz++)
+                    all.append(net.minecraft.block.Block.getRawIdFromState(world.getBlockState(new net.minecraft.util.math.BlockPos(x + dx, y + dy, z + dz)))).append(',');
+        return all.toString();
+    }
+
+    private void press(ClientGameTestContext ctx, Module m, String row, int button) {
+        ctx.runOnClient(mc -> {
+            for (var s : m.settings()) if (s.name.equals(row)) ((dev.vexx.client.core.Setting.Action) s).press(button);
+        });
+        ctx.waitTicks(3);
+    }
+
+    private void fakeBase(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        var base = reg.fakeBase;
+        sp.getServer().runCommand("time set 6000");
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+        sp.getServer().runCommand("execute as @a at @s run tp @s ~40 -60 ~40 0 12");
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+        });
+        ctx.waitTicks(60);
+        int[] me = ctx.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
+        String before = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], me[1], me[2], 24));
+        Path bare = ctx.takeScreenshot("base_bare");
+
+        ctx.runOnClient(mc -> base.setEnabled(true));
+        ctx.waitTicks(10);
+        Path placed = ctx.takeScreenshot("base_placed");
+        check(base.placed() && base.lastFaces > 100 && changed(bare, placed) > 0.03,
+                "Fake Base shows the starter house in front of you (" + base.lastFaces + " faces, " + pct(changed(bare, placed)) + " of the picture)");
+
+        int[] a = base.anchor();
+        press(ctx, base, "Move", 0);
+        check(base.anchor()[2] == a[2] + 1, "Away moves the preview one block away");
+        press(ctx, base, "Move", 3);
+        check(base.anchor()[0] == a[0] - 1, "Right moves it to your right");
+        press(ctx, base, "Height", 0);
+        press(ctx, base, "Height", 0);
+        Path raised = ctx.takeScreenshot("base_raised");
+        check(base.origin()[1] == a[1] + 2 && changed(placed, raised) > 0.01, "Up raises the preview (" + pct(changed(placed, raised)) + " changed)");
+        press(ctx, base, "Turn", 1);
+        Path turned = ctx.takeScreenshot("base_turned");
+        check(base.turns() == 1 && changed(raised, turned) > 0.01, "Turn right rotates it (" + pct(changed(raised, turned)) + " changed)");
+        ctx.runOnClient(mc -> base.mirror.set(true));
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("base_mirrored");
+        ctx.runOnClient(mc -> { base.layers.set(2.0); base.tint.set("Silver hologram"); });
+        ctx.waitTicks(5);
+        Path sliced = ctx.takeScreenshot("base_two_layers_silver");
+        check(changed(turned, sliced) > 0.01, "fewer layers and the silver tint change the picture");
+        ctx.runOnClient(mc -> { base.layers.set(48.0); base.tint.set("Block colours"); base.mirror.set(false); base.keys.set(true); base.heightOffset.set(0.0); });
+        ctx.waitTicks(5);
+        int[] k = base.anchor();
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_UP);
+        ctx.waitTicks(4);
+        check(base.anchor()[0] != k[0] || base.anchor()[2] != k[2], "the arrow keys move the preview when switched on");
+        ctx.getInput().pressKey(GLFW.GLFW_KEY_PAGE_UP);
+        ctx.waitTicks(4);
+        check(base.heightOffset.getInt() == 1, "Page Up raises it");
+
+        // it is not solid: walking forward goes straight through where the walls are drawn
+        double startZ = ctx.computeOnClient(mc -> mc.player.getZ());
+        ctx.getInput().holdKey(GLFW.GLFW_KEY_W);
+        ctx.waitTicks(60);
+        ctx.getInput().releaseKey(GLFW.GLFW_KEY_W);
+        ctx.waitTicks(5);
+        double walked = ctx.computeOnClient(mc -> mc.player.getZ()) - startZ;
+        ctx.takeScreenshot("base_from_inside");
+        check(walked > 6, "you can walk through the preview, so nothing was placed (" + String.format("%.1f", walked) + " blocks)");
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + me[1] + " " + (me[2] + 0.5) + " 0 12");
+        ctx.waitTicks(20);
+
+        ctx.runOnClient(mc -> base.setEnabled(false));
+        ctx.waitTicks(10);
+        Path off = ctx.takeScreenshot("base_off");
+        check(base.lastFaces == 0 && changed(bare, off) < 0.02, "switched off, the preview is gone (" + pct(changed(bare, off)) + " different from before)");
+        String after = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], me[1], me[2], 24));
+        check(before.equals(after), "the server world is block for block what it was before the preview");
+
+        // layout cards, clicked with the real mouse
+        ctx.runOnClient(mc -> VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS));
+        for (String name : new String[]{"Watchtower", "Bunker", "Starter house"}) {
+            openCards(ctx, base);
+            if (name.equals("Watchtower")) ctx.takeScreenshot("base_gallery");
+            boolean clicked = clickCard(ctx, name);
+            closeMenu(ctx);
+            check(clicked && ctx.computeOnClient(mc -> base.layout().equals(name) && base.isEnabled()), "clicking the " + name + " card shows that layout");
+            ctx.takeScreenshot("base_layout_" + name.replace(' ', '_'));
+            ctx.runOnClient(mc -> base.setEnabled(false));
+        }
+
+        // saving a real structure: build one with commands, mark its corners, show the copy
+        int x = me[0] + 8, y = me[1], z = me[2] + 4;
+        sp.getServer().runCommand("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + y + " " + (z + 3) + " minecraft:stone_bricks");
+        sp.getServer().runCommand("fill " + x + " " + (y + 1) + " " + z + " " + (x + 3) + " " + (y + 2) + " " + z + " minecraft:red_wool");
+        sp.getServer().runCommand("setblock " + x + " " + (y + 3) + " " + z + " minecraft:oak_stairs[facing=east]");
+        ctx.waitTicks(20);
+        String built = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], me[1], me[2], 24));
+        // stand in the air just outside each end and look straight up, so each corner is where you stand
+        sp.getServer().runCommand("gamemode creative @a");
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> { mc.player.getAbilities().flying = true; mc.player.sendAbilitiesUpdate(); });
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (x - 0.5) + " " + y + " " + (z - 0.5) + " 0 -90");
+        ctx.waitTicks(10);
+        press(ctx, base, "Save from world", 0);
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (x + 4.5) + " " + (y + 4) + " " + (z + 4.5) + " 0 -90");
+        ctx.waitTicks(10);
+        press(ctx, base, "Save from world", 1);
+        press(ctx, base, "Save from world", 2);
+        var saved = base.store.get(base.layout());
+        check(saved != null && saved.name.startsWith("My base") && saved.blocks.size() == 16 + 8 + 1
+                        && saved.blocks.stream().anyMatch(b -> b.state().contains("oak_stairs") && b.state().contains("facing=east")),
+                "a structure in the world is saved as a layout (" + base.status() + ", " + (saved == null ? 0 : saved.blocks.size()) + " blocks)");
+        sp.getServer().runCommand("gamemode survival @a");
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + me[1] + " " + (me[2] + 0.5) + " -55 8");
+        ctx.waitTicks(30);
+        ctx.runOnClient(mc -> base.setEnabled(true));
+        press(ctx, base, "Placement", 0);
+        ctx.waitTicks(5);
+        ctx.takeScreenshot("base_copy_beside_original");
+        check(base.lastFaces > 10, "the saved layout can be shown as a preview (" + base.lastFaces + " faces)");
+        check(built.equals(sp.getServer().computeOnServer(server -> blocksAround(server, me[0], me[1], me[2], 24))), "saving and previewing changed no real block");
+
+        ctx.runOnClient(mc -> base.choose("Bunker"));
+        press(ctx, base, "Placement", 0);
+        ctx.waitTicks(20);
+        measure(ctx, "fake base preview on (bunker)");
+        openCards(ctx, base);
+        measure(ctx, "fake_base gallery open");
+        closeMenu(ctx);
+        ctx.runOnClient(mc -> { base.keys.set(false); reg.manager.resetAll(); mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        sp.getServer().runCommand("fill " + x + " " + y + " " + z + " " + (x + 3) + " " + (y + 3) + " " + (z + 3) + " minecraft:air");
+        ctx.waitTicks(10);
+    }
+
+    private void redesign(ClientGameTestContext ctx, ModuleRegistry reg) {
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.PANELS); VexxClient.openMenu(mc); });
+        ctx.waitTicks(30);
+        ctx.runOnClient(mc -> VexxClient.gui().selectCategory(dev.vexx.client.core.Category.VISUALS));
+        ctx.takeScreenshot("redesign_category_switching");
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("redesign_panels_visuals");
+        ctx.runOnClient(mc -> VexxClient.gui().inspect(reg.fakeBase));
+        ctx.waitTicks(20);
+        Path settings = ctx.takeScreenshot("redesign_fake_base_settings");
+        float[] away = ctx.computeOnClient(mc -> VexxClient.gui().widgetPos.get("Move#Away"));
+        reg.fakeBase.choose("Starter house");
+        ctx.runOnClient(mc -> reg.fakeBase.placeHere());
+        int[] a = reg.fakeBase.anchor();
+        if (check(away != null, "the Fake Base buttons are on screen in the panel menu")) {
+            clickAt(ctx, away[0] + away[2] / 2, away[1] + away[3] / 2, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.waitTicks(5);
+            int[] b = reg.fakeBase.anchor();
+            check(a[0] != b[0] || a[2] != b[2], "a real click on the Away button moves the preview");
+        }
+        ctx.runOnClient(mc -> { VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); });
+        ctx.waitTicks(30);
+        ctx.takeScreenshot("redesign_columns");
+        closeMenu(ctx);
     }
 
     private void cosmeticCost(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {

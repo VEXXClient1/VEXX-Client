@@ -107,4 +107,22 @@ public abstract class Setting<T> {
             set((int) Long.parseLong(s, 16));
         }
     }
+
+    /** One row of buttons. It holds no value: pressing a button runs the module's action. */
+    public static final class Action extends Setting<Integer> {
+        public final List<String> buttons;
+        private final java.util.function.IntConsumer press;
+
+        public Action(String name, String description, java.util.function.IntConsumer press, String... buttons) {
+            super(name, description, 0);
+            this.press = press;
+            this.buttons = List.of(buttons);
+        }
+
+        public void press(int button) { if (button >= 0 && button < buttons.size()) press.accept(button); }
+
+        @Override public void set(Integer v) { }
+        @Override public JsonElement toJson() { return com.google.gson.JsonNull.INSTANCE; }
+        @Override public void fromJson(JsonElement e) { }
+    }
 }

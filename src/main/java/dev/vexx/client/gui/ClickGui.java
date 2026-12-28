@@ -168,6 +168,9 @@ public final class ClickGui {
         float ss = lastS * lastK;
         p[0] = toScreenX(x); p[1] = toScreenY(y); p[2] = w * ss; p[3] = h * ss;
     }
+    /** Shows one module's settings in the panel menu, as clicking its row does. */
+    public void inspect(Module m) { select(m); }
+
     /** Opens the Interface (theme and colours) panel, as the Theme row does. */
     public void openInterfacePanel() { uiPanel = true; expanded = null; rightScroll = 0; }
 
@@ -230,9 +233,8 @@ public final class ClickGui {
             drawTooltip(r);
             return;
         }
-        r.fillRoundRect(ox - 2, oy - 2, W + 4, H + 4, 12, ColorUtil.mulAlpha(theme.accent(), 0.10f));
-        r.fillRoundRect(ox, oy, W, H, 10, theme.background());
-        r.strokeRoundRect(ox, oy, W, H, 10, 1.2f, theme.accent());
+        // the world stays visible around and, faintly, through the window
+        Ui.panel(r, ox, oy, W, H, 12, ColorUtil.mulAlpha(theme.background(), 0.94f), theme.outline());
 
         drawHeader(r);
         float by = oy + HEADER, ch = H - HEADER - PAD;
@@ -291,14 +293,20 @@ public final class ClickGui {
         card(r, x, by, w, ch);
         float y = by + 8;
         Category[] cats = Category.values();
+        int at = search.length() == 0 ? category.ordinal() : -1;
+        float glide = anim("nav", "pill", Math.max(0, at), Motion.EXPAND);
+        float shown = anim("nav", "pillShown", at >= 0 ? 1f : 0f, Motion.HOVER);
+        r.fillRoundRect(x + 6, y + glide * 26, w - 12, 24, 7, ColorUtil.mulAlpha(theme.accent(), 0.16f * shown));
+        r.strokeRoundRect(x + 6, y + glide * 26, w - 12, 24, 7, 1f, ColorUtil.mulAlpha(theme.accent(), 0.35f * shown));
+        r.fillRoundRect(x + 6, y + glide * 26 + 6, 2.5f, 12, 1.2f, ColorUtil.mulAlpha(theme.accent(), shown));
         for (Category c : cats) {
             boolean sel = c == category && search.length() == 0;
             boolean hov = hov(x + 6, y, w - 12, 24);
-            float t = anim(c, "nav", sel ? 1f : hov ? 0.5f : 0f, Motion.HOVER);
-            r.fillRoundRect(x + 6, y, w - 12, 24, 6, ColorUtil.lerp(0x00000000, ColorUtil.mulAlpha(theme.accent(), 0.20f), t));
-            if (sel) r.fillRoundRect(x + 6, y + 5, 2.5f, 14, 1.2f, theme.accent());
+            float t = anim(c, "nav", hov && !sel ? 1f : 0f, Motion.HOVER);
+            if (t > 0.01f) r.fillRoundRect(x + 6, y, w - 12, 24, 7, ColorUtil.mulAlpha(theme.hover(), t));
+            Ui.icon(r, c, x + 14, y + 7, 10, sel ? theme.text() : theme.textDim());
             float lh = r.lineHeight(0.88f);
-            r.drawText(fit(r, c.displayName, w - 12 - 8 - 22, 0.88f), x + 14, y + (24 - lh) / 2f, sel ? theme.text() : theme.textDim(), 0.88f);
+            r.drawText(fit(r, c.displayName, w - 12 - 20 - 22, 0.88f), x + 29 + 2 * t, y + (24 - lh) / 2f, sel ? theme.text() : theme.textDim(), 0.88f);
             String n = String.valueOf(modules.inCategory(c).size());
             r.drawText(n, x + w - 12 - r.textWidth(n, 0.72f), y + (24 - r.lineHeight(0.72f)) / 2f, theme.textDim(), 0.72f);
             addHit(x + 6, y, w - 12, 24, (mx, my) -> selectCategory(c), null);
@@ -342,27 +350,33 @@ public final class ClickGui {
         if (list.isEmpty()) {
             r.drawText("No modules found", x + 14, vy + 10, theme.textDim(), 0.85f);
         }
-        float y = vy + 2 - midScrollVis + (1f - la) * Motion.SLIDE;
+        float y = vy + 2 - midScrollVis;
+        int row = 0;
         for (Module m : list) {
+            // each row arrives a moment after the one above it
+            float in = Math.max(0f, Math.min(1f, la * 1.6f - Math.min(row++, 8) * 0.07f));
             if (y + MOD_ROW_H < vy - 2 || y > vy + vh + 2) { // off screen: no point drawing it
                 y += MOD_ROW_H + MOD_GAP;
                 continue;
             }
-            float rx = x + 8, rw = w - 16;
+            float rx = x + 8 + (1f - in) * (1f - in) * 18f, rw = w - 16;
             boolean sel = m == selected;
             boolean hov = hov(rx, y, rw, MOD_ROW_H);
             float t = anim(m, "row", sel ? 1f : hov ? 0.6f : 0f, Motion.HOVER);
             r.fillRoundRect(rx, y, rw, MOD_ROW_H, 7, ColorUtil.lerp(theme.panelAlt(), theme.hover(), t));
-            if (sel) r.strokeRoundRect(rx, y, rw, MOD_ROW_H, 7, 1f, theme.accentDim());
+            float on = anim(m, "on", m.isEnabled() ? 1f : 0f, Motion.HOVER);
+            r.strokeRoundRect(rx, y, rw, MOD_ROW_H, 7, 1f, ColorUtil.lerp(sel ? theme.accentDim() : theme.outline() & 0x70FFFFFF, theme.accent(), on * 0.6f));
             boolean restricted = m.restriction != Module.Restriction.NONE;
-            float nameY = restricted ? y + 5 : y + (MOD_ROW_H - r.lineHeight(0.92f)) / 2f;
+            float nameY = y + 5;
             r.drawText(fit(r, m.name, rw - 10 - 46, 0.92f), rx + 10, nameY, theme.text(), 0.92f);
             if (restricted) {
                 String tag = m.restriction == Module.Restriction.SINGLEPLAYER_ONLY ? "Singleplayer only" : "Permitted worlds only";
                 r.drawText(tag, rx + 10, y + MOD_ROW_H - 6 - r.lineHeight(0.68f), theme.textDim(), 0.68f);
+            } else {
+                r.drawText(fit(r, m.description, rw - 10 - 46, 0.62f), rx + 10, y + MOD_ROW_H - 6 - r.lineHeight(0.62f), theme.textDim(), 0.62f);
             }
             float sx = rx + rw - 38, sy = y + (MOD_ROW_H - 14) / 2f;
-            drawSwitch(r, sx, sy, anim(m, "on", m.isEnabled() ? 1f : 0f, Motion.HOVER));
+            drawSwitch(r, sx, sy, on);
             addHit(sx - 4, y, rw - (sx - 4 - rx), MOD_ROW_H, (mx, my) -> m.toggle(), null);
             addHit(rx, y, sx - 4 - rx, MOD_ROW_H, (mx, my) -> select(m), () -> { select(m); openGallery(m); });
             if (hov) tooltip = m.description;
@@ -406,6 +420,7 @@ public final class ClickGui {
                 else if (s instanceof Setting.Num n) y = numRow(r, n, ix, y, iw);
                 else if (s instanceof Setting.Mode md) y = modeRow(r, md, ix, y, iw);
                 else if (s instanceof Setting.Color c) y = colorRow(r, c, ix, y, iw);
+                else if (s instanceof Setting.Action ac) y = actionRow(r, ac, ix, y, iw);
             }
             if (m.settings().isEmpty()) {
                 r.drawText("No extra settings.", ix, y + 2, theme.textDim(), 0.8f);
@@ -460,6 +475,7 @@ public final class ClickGui {
             else if (st instanceof Setting.Num n) y = numRow(r, n, x, y, w);
             else if (st instanceof Setting.Mode md) y = modeRow(r, md, x, y, w);
             else if (st instanceof Setting.Color c) y = colorRow(r, c, x, y, w);
+            else if (st instanceof Setting.Action ac) y = actionRow(r, ac, x, y, w);
         }
         return y;
     }
@@ -520,7 +536,9 @@ public final class ClickGui {
             List<Module> all = modules.inCategory(c);
             int on = 0;
             for (Module m : all) if (m.isEnabled()) on++;
-            r.drawText(c.displayName, x + 2, colTop + sl, theme.text(), 1.0f);
+            Ui.panel(r, x - 6, colTop - 8 + sl, colW + 12, colBottom - colTop + 12, 9, ColorUtil.mulAlpha(theme.panel(), 0.80f), ColorUtil.mulAlpha(theme.outline(), 0.75f));
+            Ui.icon(r, c, x + colW - 11, colTop + sl + 1, 10, theme.textDim());
+            r.drawText(fit(r, c.displayName, colW - 16, 1.0f), x + 2, colTop + sl, theme.text(), 1.0f);
             String sub = on + " of " + all.size() + " on";
             r.drawText(sub, x + 2, colTop + sl + r.lineHeight(1.0f) + 1, theme.textDim(), 0.62f);
             float ly = colTop + 34 + sl;
@@ -615,8 +633,7 @@ public final class ClickGui {
             int firstHit = hits.size();
             if (card < 0.995f) r = new Fade(r, card);
             float cw = 320, cx = (lw - cw) / 2f, cy = colTop + 4 + (1f - card) * 2f * Motion.SLIDE, chh = by - 10 - cy;
-            r.fillRoundRect(cx, cy, cw, chh, 10, theme.panel());
-            r.strokeRoundRect(cx, cy, cw, chh, 10, 1.2f, theme.accent());
+            Ui.panel(r, cx, cy, cw, chh, 10, theme.panel(), theme.accentDim());
             addHit(cx, cy, cw, chh, (mx, my) -> { }, null); // swallow clicks on the card
             pushClip(r, cx, cy + 2, cw, chh - 4);
             float y = cy + 12 - rightScroll, start = y;
@@ -676,8 +693,7 @@ public final class ClickGui {
         float full = titleH + rows * (ch + gap) + gap;
         float cardH = Math.min(curH - 24, full);
         float cx = ox + (curW - cardW) / 2f, cy = oy + (curH - cardH) / 2f + (1f - ga) * 2f * Motion.SLIDE;
-        r.fillRoundRect(cx, cy, cardW, cardH, 10, theme.panel());
-        r.strokeRoundRect(cx, cy, cardW, cardH, 10, 1.2f, theme.accent());
+        Ui.panel(r, cx, cy, cardW, cardH, 10, theme.panel(), theme.accentDim());
         addHit(cx, cy, cardW, cardH, (mx, my) -> { }, null);
 
         r.drawText(g.previewTitle(), cx + 14, cy + 11, theme.text(), 1.0f);
@@ -732,6 +748,28 @@ public final class ClickGui {
         addHit(x + w - bw, y + 2, bw, 20, (mx, my) -> listening = m, () -> m.setKeybind(-1));
         if (hov(x, y, w, 24)) tooltip = "Click to set a key. Right-click to clear.";
         return y + 28;
+    }
+
+    /** A caption with its buttons underneath, wrapped to the width available. */
+    private float actionRow(Renderer r, Setting.Action a, float x, float y, float w) {
+        r.drawText(a.name, x, y + 3, theme.textDim(), 0.72f);
+        if (hov(x, y, w, 12)) tooltip = a.description;
+        y += 14;
+        float bx = x;
+        for (int i = 0; i < a.buttons.size(); i++) {
+            String label = a.buttons.get(i);
+            float bw = Math.min(w, r.textWidth(label, 0.72f) + 14);
+            if (bx + bw > x + w + 0.5f) {
+                bx = x;
+                y += 19;
+            }
+            int button = i;
+            pill(r, bx, y, bw, 16, label, false, () -> a.press(button), a.description);
+            float[] p = widgetPos.computeIfAbsent(a.name + "#" + label, k -> new float[4]);
+            p[0] = toScreenX(bx); p[1] = toScreenY(y); p[2] = bw * lastS * lastK; p[3] = 16 * lastS * lastK;
+            bx += bw + 4;
+        }
+        return y + 22;
     }
 
     private float boolRow(Renderer r, Setting.Bool b, float x, float y, float w) {
@@ -938,15 +976,15 @@ public final class ClickGui {
     }
 
     private void card(Renderer r, float x, float y, float w, float h) {
-        r.fillRoundRect(x, y, w, h, 8, theme.panel());
-        r.strokeRoundRect(x, y, w, h, 8, 1f, theme.outline());
+        Ui.panel(r, x, y, w, h, 8, theme.panel(), theme.outline());
     }
 
     private void drawSwitch(Renderer r, float x, float y, float t) {
         r.fillRoundRect(x, y, 28, 14, 7, ColorUtil.mulAlpha(ColorUtil.lerp(0xFF2B2B34, theme.accent(), t), fadeMul));
+        r.strokeRoundRect(x, y, 28, 14, 7, 1f, ColorUtil.mulAlpha(ColorUtil.lerp(theme.outline(), theme.accent(), t), fadeMul));
         // the knob stretches while it travels, like a drop of water
         float stretch = 5f * 4f * t * (1f - t);
-        r.fillRoundRect(x + 2 + t * 14 - stretch * t, y + 2, 10 + stretch, 10, 5, ColorUtil.mulAlpha(0xFFF4F2FA, fadeMul));
+        r.fillRoundRect(x + 2 + t * 14 - stretch * t, y + 2, 10 + stretch, 10, 5, ColorUtil.mulAlpha(ColorUtil.lerp(0xFFA2A2AC, 0xFFFDFDFF, t), fadeMul));
     }
 
     private boolean expanding(Module m) {
@@ -963,12 +1001,15 @@ public final class ClickGui {
                         Consumer<Float> set, Object key, String desc) {
         r.drawText(label, x, y, theme.text(), 0.85f);
         r.drawText(value, x + w - r.textWidth(value, 0.82f), y, theme.accent(), 0.82f);
-        float ty = y + 22, th = 6;
+        float ty = y + 23, th = 4;
+        float grow = anim(key, "knob", hov(x - 4, y + 14, w + 8, 22) ? 1f : 0f, Motion.HOVER);
         float vis = anim(key, "slider", t, Motion.SLIDER);
         recordWidget(key, x, y + 25, w, 0);
         r.fillRoundRect(x, ty, w, th, 3, theme.panelAlt());
-        r.fillRoundRect(x, ty, Math.max(th, w * vis), th, 3, theme.accent());
-        r.fillRoundRect(x + w * vis - 5, ty - 2, 10, 10, 5, 0xFFF4F2FA);
+        r.fillRoundRect(x, ty, Math.max(th, w * vis), th, 2, theme.accent());
+        float d = 9 + 2 * grow;
+        r.fillRoundRect(x + w * vis - d / 2, ty + th / 2 - d / 2, d, d, d / 2, 0xFFF4F4F8);
+        r.fillRoundRect(x + w * vis - 2, ty + th / 2 - 2, 4, 4, 2, theme.panel());
         addHit(x - 4, y + 14, w + 8, 22, (mx, my) -> {
             float sx0 = toScreenX(x), sw = w * lastS * lastK;
             BiConsumer<Float, Float> upd = (ax, ay) -> set.accept(ColorUtil.clamp01((ax - sx0) / sw));

@@ -32,8 +32,7 @@ public final class HudEditorScreen extends Screen {
         String hint = "Drag to move | Arrows nudge | R resets | Shift+R resets all | Esc closes";
         float hs = Math.min(1f, width / 700f), hw = r.textWidth(hint, hs) + 20f * hs, hh = r.lineHeight(hs) + 10f * hs;
         float hx = (width - hw) / 2f, hy = height * 0.78f;
-        r.fillRoundRect(hx, hy, hw, hh, 6f * hs, 0xE00D0D11);
-        r.strokeRoundRect(hx, hy, hw, hh, 6f * hs, 1f, 0xAAB8B8C0);
+        dev.vexx.client.gui.Ui.panel(r, hx, hy, hw, hh, 6f * hs, 0xE00D0D0E, 0xAAB8B8C0);
         r.drawText(hint, hx + 10f * hs, hy + 5f * hs, 0xFFEDEBF5, hs);
         var sel = registry.hud.selected();
         if (sel != null) {

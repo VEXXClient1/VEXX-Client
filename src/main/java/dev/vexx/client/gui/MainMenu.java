@@ -87,6 +87,7 @@ public final class MainMenu {
             buttons[i][0] = bx; buttons[i][1] = by; buttons[i][2] = bw; buttons[i][3] = bh;
             float grow = hv * 3f * scale;
             int fill = ColorUtil.lerp(PANEL, 0xFF2B2B33, hv);
+            Ui.shadow(r, bx - grow, by - 1f * hv, bw + grow * 2f, bh + 2f * hv, 6f, appear);
             r.fillRoundRect(bx - grow, by - 1f * hv, bw + grow * 2f, bh + 2f * hv, 6f, ColorUtil.mulAlpha(fill, appear * (enabled[i] ? 1f : 0.45f)));
             r.strokeRoundRect(bx - grow, by - 1f * hv, bw + grow * 2f, bh + 2f * hv, 6f, 1f, ColorUtil.mulAlpha(ColorUtil.lerp(BORDER, SILVER, hv), appear));
             r.fillRoundRect(bx + 8f * scale, by + bh / 2f - 4f * scale, 2f * scale, 8f * scale, 1f, ColorUtil.mulAlpha(SILVER, appear * (0.25f + 0.75f * hv)));

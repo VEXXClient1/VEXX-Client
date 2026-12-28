@@ -107,6 +107,8 @@ public final class ModuleRegistry {
         }
     }
 
+    public final dev.vexx.client.modules.visuals.FakeBase fakeBase = new dev.vexx.client.modules.visuals.FakeBase();
+
     public ModuleRegistry() {
         Zoom zoom = new Zoom();
         CustomFov customFov = new CustomFov();
@@ -149,6 +151,7 @@ public final class ModuleRegistry {
             atmosphere.look.set(VisualTheme.skyFor(name));
         }));
         manager.register(emotes);
+        manager.register(fakeBase);
         manager.register(timeChanger);
         manager.register(new ObsidianCounter());
         manager.register(new AnchorCounter());

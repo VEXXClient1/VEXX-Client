@@ -53,6 +53,8 @@ public final class VexxClient implements ClientModInitializer {
         config = new ConfigManager(FabricLoader.getInstance().getConfigDir().resolve("vexxclient"), registry.manager);
         config.registerSettings("gui", gui.guiSettings());
         config.load();
+        McBaseWorld baseWorld = new McBaseWorld();
+        registry.fakeBase.connect(baseWorld, baseWorld, FabricLoader.getInstance().getConfigDir().resolve("vexxclient").resolve("bases"));
         permits = new PermitList(FabricLoader.getInstance().getConfigDir().resolve("vexxclient").resolve("permitted_servers.txt"));
         permits.load();
         gui.permitLabel = VexxClient::permitLabel;
@@ -180,6 +182,31 @@ public final class VexxClient implements ClientModInitializer {
 
     private static boolean down(long window, int key) { return GLFW.glfwGetKey(window, key) == GLFW.GLFW_PRESS; }
 
+    private static final int[] BASE_KEYS = {GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_RIGHT,
+            GLFW.GLFW_KEY_PAGE_UP, GLFW.GLFW_KEY_PAGE_DOWN, GLFW.GLFW_KEY_HOME};
+    private final boolean[] baseKeyWasDown = new boolean[BASE_KEYS.length];
+
+    /** Fake Base's optional movement keys: one step per press, only while playing. */
+    private void baseKeys(long window, boolean playing) {
+        var base = registry.fakeBase;
+        boolean use = playing && base.isEnabled() && base.keys.get();
+        for (int i = 0; i < BASE_KEYS.length; i++) {
+            boolean now = use && down(window, BASE_KEYS[i]);
+            if (now && !baseKeyWasDown[i]) {
+                switch (i) {
+                    case 0 -> base.move(1, 0);
+                    case 1 -> base.move(-1, 0);
+                    case 2 -> base.move(0, -1);
+                    case 3 -> base.move(0, 1);
+                    case 4 -> base.raise(1);
+                    case 5 -> base.raise(-1);
+                    default -> base.turn(1);
+                }
+            }
+            baseKeyWasDown[i] = now;
+        }
+    }
+
     private void onTick(MinecraftClient mc) {
         long tp = Profiler.begin(), ta = tp != 0L ? Profiler.beginAlloc() : 0L;
         try { onTickInner(mc); } finally { Profiler.end("client tick (all of Vexx)", tp, ta); }
@@ -204,6 +231,7 @@ public final class VexxClient implements ClientModInitializer {
                 moduleKeyWasDown.put(m.id, now);
             }
         }
+        baseKeys(window, mc.currentScreen == null && mc.player != null);
 
         if (mc.player != null && mc.world != null) {
             GameSnapshot g = McGameView.snapshot(mc, 1f, false, false);
