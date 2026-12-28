@@ -1,6 +1,7 @@
 package dev.vexx.client.mc;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import dev.vexx.client.util.Profiler;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.ScreenRect;
 import net.minecraft.client.gui.render.state.SimpleGuiElementRenderState;
@@ -11,6 +12,8 @@ import org.joml.Matrix3x2f;
 /** Many coloured quads submitted to the GUI as a single element. */
 record QuadBatch(Matrix3x2f pose, float[] xy, int[] colors, int count, ScreenRect scissor, ScreenRect area) implements SimpleGuiElementRenderState {
     @Override public void setupVertices(VertexConsumer out) {
+        // runs later, while the game draws the GUI, so it is timed separately from the menu code
+        long tp = Profiler.begin(), ta = tp != 0L ? Profiler.beginAlloc() : 0L;
         for (int i = 0; i < count; i++) {
             int k = i * 8;
             double twiceArea = 0;
@@ -24,6 +27,7 @@ record QuadBatch(Matrix3x2f pose, float[] xy, int[] colors, int count, ScreenRec
                 out.vertex(pose, xy[k + v * 2], xy[k + v * 2 + 1]).color(colors[i]);
             }
         }
+        Profiler.end("gui quad vertices", tp, ta);
     }
 
     @Override public RenderPipeline pipeline() { return RenderPipelines.GUI; }

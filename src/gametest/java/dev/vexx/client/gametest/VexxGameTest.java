@@ -1481,6 +1481,9 @@ public class VexxGameTest implements FabricClientGameTest {
         });
         ctx.waitTicks(60);
         int[] me = ctx.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
+        // stand where the test will return to later, so before and after are the same view to the pixel
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + me[1] + " " + (me[2] + 0.5) + " 0 12");
+        ctx.waitTicks(30);
         String before = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], me[1], me[2], 24));
         Path bare = ctx.takeScreenshot("base_bare");
 

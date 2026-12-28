@@ -33,9 +33,29 @@ public final class McRenderer implements Renderer {
         this.text = MinecraftClient.getInstance().textRenderer;
     }
 
-    /** Fills cached spans moved to (ox, oy). The span lists are shared, so nothing is allocated per call. */
+    /**
+     * Fills cached spans moved to (ox, oy) as one GUI element. One ctx.fill per span made every rounded panel,
+     * shadow and line into dozens of elements, which is what dominated the cost of a menu frame.
+     */
     private void spans(List<int[]> spans, int ox, int oy, int color) {
-        for (int[] s : spans) ctx.fill(ox + s[0], oy + s[1], ox + s[2], oy + s[3], color);
+        int n = spans.size();
+        if (n == 0) return;
+        float[] xy = new float[n * 8];
+        int[] colors = new int[n];
+        for (int i = 0; i < n; i++) {
+            int[] s = spans.get(i);
+            rect(xy, i, ox + s[0], oy + s[1], ox + s[2], oy + s[3]);
+            colors[i] = color;
+        }
+        submit(xy, colors, n);
+    }
+
+    private static void rect(float[] xy, int i, float x1, float y1, float x2, float y2) {
+        int k = i * 8;
+        xy[k] = x1; xy[k + 1] = y1;
+        xy[k + 2] = x1; xy[k + 3] = y2;
+        xy[k + 4] = x2; xy[k + 5] = y2;
+        xy[k + 6] = x2; xy[k + 7] = y1;
     }
 
     @Override public void fillRoundRect(float x, float y, float w, float h, float radius, int color) {
@@ -53,17 +73,21 @@ public final class McRenderer implements Renderer {
     @Override public void drawLine(float x1, float y1, float x2, float y2, float thickness, int color) {
         if (ColorUtil.a(color) == 0) return;
         // Clipped to the screen and merged into runs: a tracer costs a few draw calls instead of one per pixel.
-        for (int[] s : LineSpans.spans(x1, y1, x2, y2, thickness, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight())) {
-            ctx.fill(s[0], s[1], s[2], s[3], color);
-        }
+        spans(LineSpans.spans(x1, y1, x2, y2, thickness, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight()), 0, 0, color);
     }
 
     @Override public void fillGradientH(float x, float y, float w, float h, int left, int right) {
         int slices = Math.max(1, Math.min(64, Math.round(w)));
+        float[] xy = new float[slices * 8];
+        int[] colors = new int[slices];
+        int n = 0;
         for (int i = 0; i < slices; i++) {
             int x1 = Math.round(x + w * i / slices), x2 = Math.round(x + w * (i + 1) / slices);
-            if (x2 > x1) ctx.fill(x1, Math.round(y), x2, Math.round(y + h), ColorUtil.lerp(left, right, (i + 0.5f) / slices));
+            if (x2 <= x1) continue;
+            rect(xy, n, x1, Math.round(y), x2, Math.round(y + h));
+            colors[n++] = ColorUtil.lerp(left, right, (i + 0.5f) / slices);
         }
+        submit(xy, colors, n);
     }
 
     @Override public void fillGradientV(float x, float y, float w, float h, int top, int bottom) {
@@ -108,6 +132,13 @@ public final class McRenderer implements Renderer {
 
     @Override public void fillQuads(float[] xy, int[] colors, int count) {
         if (count <= 0) return;
+        quadBatches++;
+        submit(xy, colors, count);
+    }
+
+    /** Adds the quads to the GUI as a single element, clipped like everything else. */
+    private void submit(float[] xy, int[] colors, int count) {
+        if (count <= 0) return;
         float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
         for (int i = 0; i < count * 8; i += 2) {
             minX = Math.min(minX, xy[i]);
@@ -124,7 +155,6 @@ public final class McRenderer implements Renderer {
             if (area == null) return;
         }
         ((DrawContextAccessor) ctx).vexx$state().addSimpleElement(new QuadBatch(pose, xy, colors, count, clip, area));
-        quadBatches++;
     }
 
     @Override public void pushClip(float x, float y, float w, float h) {
