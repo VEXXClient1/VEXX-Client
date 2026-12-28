@@ -1545,6 +1545,19 @@ public class VexxGameTest implements FabricClientGameTest {
         String after = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], me[1], me[2], 24));
         check(before.equals(after), "the server world is block for block what it was before the preview");
 
+        // wide views for looking over: each built-in layout from a distance, at an angle
+        for (String name : new String[]{"Starter house", "Watchtower", "Bunker"}) {
+            sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + me[1] + " " + (me[2] + 0.5) + " 0 -8");
+            ctx.waitTicks(10);
+            ctx.runOnClient(mc -> { base.choose(name); base.setEnabled(true); base.placeHere(); base.move(14, 0); base.turn(1); });
+            ctx.waitTicks(10);
+            ctx.takeScreenshot("fakebase_overview_" + name.replace(' ', '_'));
+            ctx.runOnClient(mc -> base.setEnabled(false));
+        }
+        ctx.runOnClient(mc -> base.choose("Starter house"));
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + me[1] + " " + (me[2] + 0.5) + " 0 12");
+        ctx.waitTicks(10);
+
         // layout cards, clicked with the real mouse
         ctx.runOnClient(mc -> VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS));
         for (String name : new String[]{"Watchtower", "Bunker", "Starter house"}) {
