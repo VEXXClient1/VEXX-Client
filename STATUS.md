@@ -1,6 +1,14 @@
 # VEXX Client: status (latest)
 
-## Visual quality update (branch `visual-polish`, not merged into main)
+## Performance pass, redesign and Fake Base (branch `visual-polish`, not merged into main)
+Final tested commit: 01cdef4, CI run 52210079921: all jobs passed, 407 in-game PASS, 0 FAIL. Unit tests 687 PASS, 0 FAIL.
+
+- Wings gallery menu frame 9.80 -> 1.09 ms, Trail 7.16 -> 0.89 ms (plus about 0.2 to 0.3 ms of vertex writing, timed separately).
+- Fake Base: render-only preview; reads .litematic and saved layouts from config/vexxclient/bases. A JAR may also carry layouts under assets/vexxclient/bases with an index.txt; none are in this repository.
+- Stress test of 89,180 blocks costs 33.6 ms per frame: large builds are not cheap.
+- Not tested: real GPU FPS, multiplayer, shaders, normal launcher, third-party schematics in a running game.
+
+## Visual quality update (previous round) (branch `visual-polish`, not merged into main)
 Final tested commit: 7c37b98, CI run 52041584235: build, checks and in-game jobs passed, 386 in-game PASS lines, 0 FAIL. Local unit tests: 636 PASS, 0 FAIL.
 
 Added:
