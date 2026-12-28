@@ -60,10 +60,10 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
     public final Setting.Num opacity = add(new Setting.Num("Opacity", "How solid the preview looks. It never looks as solid as a real block.", 45, 15, 70, 5));
     public final Setting.Mode tint = add(new Setting.Mode("Tint", "Block colours, or a plain silver hologram.", "Block colours", "Block colours", "Silver hologram"));
     public final Setting.Bool edges = add(new Setting.Bool("Edge lines", "Light lines along the edges, so the preview cannot be mistaken for real blocks.", true));
-    public final Setting.Num layers = add(new Setting.Num("Layers shown", "Show only the lowest layers, to see inside.", 48, 1, 48, 1));
+    public final Setting.Num layers = add(new Setting.Num("Layers shown", "Show only the lowest layers, to see inside.", BaseLayout.MAX_SIDE, 1, BaseLayout.MAX_SIDE, 1));
     public final Setting.Mode rotation = add(new Setting.Mode("Rotation", "Which way the base faces.", "0", "0", "90", "180", "270"));
     public final Setting.Bool mirror = add(new Setting.Bool("Mirror", "Flip the layout left to right.", false));
-    public final Setting.Num heightOffset = add(new Setting.Num("Height offset", "Raise or lower the preview.", 0, -64, 64, 1));
+    public final Setting.Num heightOffset = add(new Setting.Num("Height offset", "Raise or lower the preview.", 0, -128, 128, 1));
     public final Setting.Bool keys = add(new Setting.Bool("Adjust with keys", "With no menu open: arrows move it, Page Up and Page Down change its height, Home turns it.", false));
     public final Setting.Bool label = add(new Setting.Bool("Show label", "A small reminder on screen that the base is only a preview.", true));
 
@@ -308,10 +308,10 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
             double[] p = front[i].v()[0];
             // only the side turned towards the camera, so the far walls do not stack up and hide the inside
             if (q.nx() * (g.camX() - p[0]) + q.ny() * (g.camY() - p[1]) + q.nz() * (g.camZ() - p[2]) <= 0) continue;
-            out.add(front[i]);
-            out.add(back[i]); // the game shows whichever winding faces the camera
+            // the game only shows a face wound anticlockwise as seen; corners run that way for the + directions
+            out.add(q.nx() + q.ny() + q.nz() > 0 ? front[i] : back[i]);
         }
-        lastFaces = (out.size() - before) / 2;
+        lastFaces = out.size() - before;
     }
 
     @Override
@@ -340,7 +340,8 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
 
     private record Card(BaseLayout layout, int turn, float w, float h, float[] xy, int[] argb) {}
 
-    private static final int STEPS = 120, KEPT_QUADS = 200_000;
+    private static final int STEPS = 120, KEPT_QUADS = 200_000, THUMBNAIL_BLOCKS = 1500;
+    private float lastPrepared = -1;
     private final java.util.HashMap<String, Card[]> cards = new java.util.HashMap<>();
     private final java.util.HashMap<String, BaseMesh> cardMeshes = new java.util.HashMap<>();
 
@@ -362,6 +363,7 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
     @Override public void releasePreviews() {
         cards.clear();
         cardMeshes.clear();
+        lastPrepared = -1;
     }
 
     /** A slowly turning model, seen from above at an angle. */
@@ -370,7 +372,13 @@ public final class FakeBase extends Module implements WorldCosmetic, Overlay, Pr
         BaseLayout b = store.get(item.id());
         if (b == null) return;
         int turn = Math.floorMod((int) (seconds * 20), STEPS); // 3 degree steps
-        BaseMesh mesh = cardMeshes.computeIfAbsent(item.id(), k -> BaseMesh.build(b, looks, 0, false, BaseLayout.MAX_SIDE, false));
+        BaseMesh mesh = cardMeshes.get(item.id());
+        if (mesh == null) {
+            // big schematics take a moment each, so only one is prepared per frame, from a coarser copy
+            if (seconds == lastPrepared) return;
+            lastPrepared = seconds;
+            cardMeshes.put(item.id(), mesh = BaseMesh.build(b.thumbnail(THUMBNAIL_BLOCKS), looks, 0, false, BaseLayout.MAX_SIDE, false));
+        }
         // one whole turn is 120 pictures; small models keep them all, so after the first turn nothing is rebuilt
         int keep = mesh.quads.size() * STEPS <= KEPT_QUADS ? STEPS : 1;
         Card[] steps = cards.get(item.id());

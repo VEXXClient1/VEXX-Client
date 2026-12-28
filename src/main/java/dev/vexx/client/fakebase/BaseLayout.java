@@ -10,7 +10,7 @@ import java.util.Map;
 
 /** A saved structure: block states at whole-number positions, starting at 0,0,0. Plain data, never placed in a world. */
 public final class BaseLayout {
-    public static final int MAX_SIDE = 48, MAX_BLOCKS = 12000;
+    public static final int MAX_SIDE = 128, MAX_BLOCKS = 100_000;
 
     public record Block(int x, int y, int z, String state) {}
 
@@ -36,6 +36,29 @@ public final class BaseLayout {
         this.sizeX = x1 - x0 + 1;
         this.sizeY = y1 - y0 + 1;
         this.sizeZ = z1 - z0 + 1;
+    }
+
+    /**
+     * A coarse copy for small pictures: blocks are grouped into cubes until no more than {@code most} remain.
+     * Returns this layout if it is already small enough.
+     */
+    public BaseLayout thumbnail(int most) {
+        if (blocks.size() <= most) return this;
+        for (int f = 2; ; f++) {
+            Map<Long, Map<String, Integer>> groups = new LinkedHashMap<>();
+            for (Block b : blocks) {
+                long key = ((long) (b.x / f) << 40) | ((long) (b.y / f) << 20) | (b.z / f);
+                groups.computeIfAbsent(key, k -> new java.util.HashMap<>(4)).merge(b.state, 1, Integer::sum);
+            }
+            if (groups.size() > most) continue;
+            List<Block> coarse = new ArrayList<>(groups.size());
+            groups.forEach((key, states) -> {
+                String common = states.entrySet().stream().max(Map.Entry.<String, Integer>comparingByValue()
+                        .thenComparing(Map.Entry.comparingByKey())).orElseThrow().getKey();
+                coarse.add(new Block((int) (key >> 40), (int) ((key >> 20) & 0xFFFFF), (int) (key & 0xFFFFF), common));
+            });
+            return new BaseLayout(name, coarse);
+        }
     }
 
     public String toJson() {

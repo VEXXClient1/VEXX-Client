@@ -1610,6 +1610,30 @@ public class VexxGameTest implements FabricClientGameTest {
         press(ctx, base, "Placement", 0);
         ctx.waitTicks(20);
         measure(ctx, "fake base preview on (bunker)");
+        // a build as big as the largest schematics: 86 x 62 x 65, hollow floors and walls in mixed colours
+        String[] mix = {"minecraft:obsidian", "minecraft:red_sand", "minecraft:red_concrete", "minecraft:blue_stained_glass", "minecraft:oak_stairs[facing=east]"};
+        java.util.List<dev.vexx.client.fakebase.BaseLayout.Block> many = new java.util.ArrayList<>();
+        for (int bx = 0; bx < 86; bx++)
+            for (int by = 0; by < 62; by++)
+                for (int bz = 0; bz < 65; bz++)
+                    if (bx % 12 == 0 || by % 10 == 0 || bz % 16 == 0)
+                        many.add(new dev.vexx.client.fakebase.BaseLayout.Block(bx, by, bz, mix[Math.floorMod(bx / 3 + by / 2 + bz / 4, mix.length)]));
+        ctx.runOnClient(mc -> {
+            try {
+                base.store.save(new dev.vexx.client.fakebase.BaseLayout("Stress test", many));
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            base.choose("Stress test");
+            mc.player.setPitch(-20f);
+            base.placeHere();
+            base.move(30, 0);
+        });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("fakebase_overview_large");
+        check(base.lastFaces > 2000, "a build of " + many.size() + " blocks is shown (" + base.lastFaces + " faces after joining)");
+        measure(ctx, "fake base preview on (large)");
+        ctx.runOnClient(mc -> base.choose("Bunker"));
         openCards(ctx, base);
         measure(ctx, "fake_base gallery open");
         closeMenu(ctx);

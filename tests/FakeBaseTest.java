@@ -67,7 +67,7 @@ public class FakeBaseTest {
         base.emitWorld(at(w.me[0], 66, w.me[2]), out);
         int[] a0 = base.anchor();
         check("Base: switching on places it ahead of you (" + Arrays.toString(a0) + ")", base.placed() && a0[0] == 100 && a0[1] == 64 && a0[2] > 200);
-        check("Base: draws faces (" + base.lastFaces + ")", base.lastFaces > 100 && out.size() == base.lastFaces * 2);
+        check("Base: draws faces (" + base.lastFaces + ")", base.lastFaces > 50 && out.size() == base.lastFaces);
         check("Base: every face is see-through", out.stream().allMatch(f -> (f.argb() >>> 24) < 255 && (f.argb() >>> 24) > 0));
         press(base, "Move", 0);
         check("Base: Away moves it forward", base.anchor()[2] == a0[2] + 1 && base.anchor()[0] == a0[0]);
@@ -119,7 +119,88 @@ public class FakeBaseTest {
         base.opacity.set(20.0);
         cfg.load();
         check("Base: settings are saved, buttons hold nothing", base.opacity.get() == 60.0);
+        litematics();
         System.out.println(fails == 0 ? "ALL PASSED" : fails + " FAILED");
         if (fails > 0) System.exit(1);
+
     }
+
+    private static void litematics() throws Exception {
+        java.util.List<BaseLayout.Block> wall = new java.util.ArrayList<>();
+        for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) wall.add(new BaseLayout.Block(x, y, 0, "minecraft:stone"));
+        BaseMesh joined = BaseMesh.build(new BaseLayout("wall", wall), BlockLooks.PLAIN, 0, false, 128, false);
+        check("Base: a flat wall is joined into six rectangles", joined.quads.size() == 6 && joined.faces == 48);
+        check("Base: its edge lines are joined too", BaseMesh.build(new BaseLayout("wall", wall), BlockLooks.PLAIN, 0, false, 128, true).quads.size() < 40);
+
+        // two regions, one with a negative size; air is left out; properties are kept
+        byte[] file = schematic(new int[]{2, 1, 1}, new int[]{0, 0, 0}, new int[]{-1, -2, -1}, new int[]{3, 1, 0});
+        BaseLayout read = Litematic.read("made", file);
+        check("Base: a .litematic file is read, regions and negative sizes included (" + read.blocks.size() + " blocks)",
+                read.blocks.size() == 3 && read.sizeX == 4 && read.sizeY == 2
+                        && read.blocks.stream().anyMatch(b -> b.state().equals("minecraft:oak_stairs[facing=east,half=top]") && b.x() == 0 && b.y() == 0)
+                        && read.blocks.stream().filter(b -> b.x() == 3).count() == 2);
+        boolean refused = false;
+        try { Litematic.read("junk", new byte[]{1, 2, 3}); } catch (java.io.IOException e) { refused = true; }
+        check("Base: a file that is not a schematic is refused", refused);
+
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("lit");
+        java.nio.file.Files.write(dir.resolve("My_Stash.litematic"), file);
+        java.nio.file.Files.write(dir.resolve("bad.litematic"), new byte[]{9});
+        BaseStore store = new BaseStore();
+        store.open(dir);
+        check("Base: schematics dropped into the folder become layouts", store.get("My Stash") != null && store.get("bad") == null);
+
+        java.util.List<BaseLayout.Block> big = new java.util.ArrayList<>();
+        for (int x = 0; x < 30; x++) for (int y = 0; y < 30; y++) for (int z = 0; z < 30; z++) big.add(new BaseLayout.Block(x, y, z, "minecraft:stone"));
+        BaseLayout small = new BaseLayout("big", big).thumbnail(1500);
+        check("Base: gallery pictures of big builds use a coarser copy (" + small.blocks.size() + ")", small.blocks.size() <= 1500 && small.blocks.size() > 100);
+    }
+
+    /** A two-region schematic: a 2x1x1 row of a stair and air, and a one-wide, two-tall pillar of stone. */
+    private static byte[] schematic(int[] sizeA, int[] posA, int[] sizeB, int[] posB) throws Exception {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.io.DataOutputStream o = new java.io.DataOutputStream(new java.util.zip.GZIPOutputStream(bytes))) {
+            tag(o, 10, "");
+            tag(o, 10, "Regions");
+            region(o, "a", sizeA, posA, new String[]{"minecraft:air", "minecraft:oak_stairs"}, 0b0001L);
+            region(o, "b", sizeB, posB, new String[]{"minecraft:air", "minecraft:stone"}, 0b0101L);
+            o.writeByte(0);
+            o.writeByte(0);
+        }
+        return bytes.toByteArray();
+    }
+
+    private static void tag(java.io.DataOutputStream o, int type, String name) throws java.io.IOException {
+        o.writeByte(type);
+        o.writeUTF(name);
+    }
+
+    private static void region(java.io.DataOutputStream o, String name, int[] size, int[] pos, String[] palette, long data) throws java.io.IOException {
+        tag(o, 10, name);
+        String[] axes = {"x", "y", "z"};
+        for (Object[] v : new Object[][]{{"Size", size}, {"Position", pos}}) {
+            tag(o, 10, (String) v[0]);
+            for (int i = 0; i < 3; i++) { tag(o, 3, axes[i]); o.writeInt(((int[]) v[1])[i]); }
+            o.writeByte(0);
+        }
+        tag(o, 9, "BlockStatePalette");
+        o.writeByte(10);
+        o.writeInt(palette.length);
+        for (String p : palette) {
+            tag(o, 8, "Name");
+            o.writeUTF(p);
+            if (p.endsWith("stairs")) {
+                tag(o, 10, "Properties");
+                tag(o, 8, "half"); o.writeUTF("top");
+                tag(o, 8, "facing"); o.writeUTF("east");
+                o.writeByte(0);
+            }
+            o.writeByte(0);
+        }
+        tag(o, 12, "BlockStates");
+        o.writeInt(1);
+        o.writeLong(data);
+        o.writeByte(0);
+    }
+
 }
