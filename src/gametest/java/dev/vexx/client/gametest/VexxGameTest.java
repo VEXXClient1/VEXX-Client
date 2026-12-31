@@ -30,7 +30,6 @@ public class VexxGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
-        if ("true".equals(System.getenv("VEXX_SCHEMATICS_ONLY"))) return;
         // A shared CI machine renders with software OpenGL, which starves the world generator. Keep the load low before the world exists.
         ctx.runOnClient(mc -> {
             mc.options.getMaxFps().setValue(20);
