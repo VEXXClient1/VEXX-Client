@@ -58,9 +58,13 @@ public final class FakeBase extends Module implements BulkCosmetic, Overlay, Pre
         }, "Corner 1", "Corner 2", "Save"));
     private final Setting.Action stepping = add(new Setting.Action("Layout", "Step through your layouts, or right-click the module to see them all.", i -> step(i == 0 ? -1 : 1), "Previous", "Next"));
 
-    public final Setting.Num opacity = add(new Setting.Num("Opacity", "How solid the preview looks. It never looks as solid as a real block.", 45, 15, 70, 5));
+    public final Setting.Num opacity = add(new Setting.Num("Opacity", "How solid the preview looks. 100 is as solid as real blocks.", 100, 15, 100, 5));
+    public final Setting.Mode style = add(new Setting.Mode("Style", "Real block textures, textures you can see into, or plain flat colours.",
+            "Textured", "Textured", "Textured see-through", "Flat colours"));
+    public final Setting.Bool outlines = add(new Setting.Bool("Block outlines", "Silver lines along block edges in the textured styles.", false));
+    public final Setting.Bool frame = add(new Setting.Bool("Corner frame", "Silver brackets at the corners of the whole build, so it is clearly a preview.", true));
     public final Setting.Mode tint = add(new Setting.Mode("Tint", "Block colours, or a plain silver hologram.", "Block colours", "Block colours", "Silver hologram"));
-    public final Setting.Bool edges = add(new Setting.Bool("Edge lines", "Light lines along the edges, so the preview cannot be mistaken for real blocks.", true));
+    public final Setting.Bool edges = add(new Setting.Bool("Edge lines", "Light lines along the edges in the flat colour style.", true));
     public final Setting.Num layers = add(new Setting.Num("Layers shown", "Show only the lowest layers, to see inside.", BaseLayout.MAX_SIDE, 1, BaseLayout.MAX_SIDE, 1));
     public final Setting.Mode rotation = add(new Setting.Mode("Rotation", "Which way the base faces.", "0", "0", "90", "180", "270"));
     public final Setting.Bool mirror = add(new Setting.Bool("Mirror", "Flip the layout left to right.", false));
@@ -68,6 +72,8 @@ public final class FakeBase extends Module implements BulkCosmetic, Overlay, Pre
     public final Setting.Bool keys = add(new Setting.Bool("Adjust with keys", "With no menu open: arrows move it, Page Up and Page Down change its height, Home turns it.", false));
     public final Setting.Bool label = add(new Setting.Bool("Show label", "A small reminder on screen that the base is only a preview.", true));
 
+    /** Screen areas the HUD took last frame, as {x, y, w, h}; the preview reminder moves below them. */
+    public java.util.function.Supplier<List<float[]>> occupied = List::of;
     public final BaseStore store = new BaseStore();
     private World world;
     private BlockLooks looks = BlockLooks.PLAIN;
@@ -89,6 +95,21 @@ public final class FakeBase extends Module implements BulkCosmetic, Overlay, Pre
     public FakeBase() {
         super("fake_base", "Fake Base", "Shows a saved base as a see-through picture only you can see. No blocks are placed. Right-click for layouts.",
                 Restriction.NONE, Category.VISUALS);
+    }
+
+    /** What the game needs to draw the textured preview: where its minimum corner is and how to show it. */
+    public record TexturedView(BaseLayout layout, int x, int y, int z, int turns, boolean mirror, int layers,
+                               float alpha, boolean seeThrough, boolean outlines, boolean frame) {}
+
+    /** Whether textures are used: the silver hologram and the flat style are drawn the old way. */
+    public boolean textured() { return !style.get().equals("Flat colours") && !tint.get().equals("Silver hologram"); }
+
+    /** Null while there is nothing textured to draw. */
+    public TexturedView texturedView() {
+        if (!isEnabled() || !textured() || !placed || world == null || !anchorWorld.equals(world.worldId())) return null;
+        int[] o = origin();
+        return new TexturedView(current(), o[0], o[1], o[2], turns(), mirror.get(), (int) Math.round(layers.get()),
+                (float) (opacity.get() / 100.0), style.get().equals("Textured see-through"), outlines.get(), frame.get());
     }
 
     // ---- wiring ----
@@ -293,6 +314,7 @@ public final class FakeBase extends Module implements BulkCosmetic, Overlay, Pre
         if (!g.inWorld() || !isEnabled()) return;
         if (!placed) placeHere();
         if (!placed || world == null || !anchorWorld.equals(world.worldId())) return;
+        if (textured()) return; // the game side draws it from texturedView()
         int[] o = origin();
         BaseMesh m = mesh();
         double dx = g.camX() - (o[0] + m.width / 2.0), dz = g.camZ() - (o[2] + m.depth / 2.0);
@@ -312,9 +334,25 @@ public final class FakeBase extends Module implements BulkCosmetic, Overlay, Pre
         if (System.currentTimeMillis() < statusUntil) text = status;
         if (text == null) return;
         float w = r.textWidth(text, 0.8f) + 16, x = (sw - w) / 2f;
-        r.fillRoundRect(x, 4, w, 15, 5, 0xB00D0D0E);
-        r.strokeRoundRect(x, 4, w, 15, 5, 1, 0x80B8B8C0);
-        r.drawText(text, x + 8, 4 + (15 - r.lineHeight(0.8f)) / 2f, 0xFFEDEDEF, 0.8f);
+        float y = clearOf(occupied.get(), x, w, 15);
+        r.fillRoundRect(x, y, w, 15, 5, 0xB00D0D0E);
+        r.strokeRoundRect(x, y, w, 15, 5, 1, 0x80B8B8C0);
+        r.drawText(text, x + 8, y + (15 - r.lineHeight(0.8f)) / 2f, 0xFFEDEDEF, 0.8f);
+    }
+
+    /** The highest place from the top of the screen where a bar of this size touches none of the areas. */
+    public static float clearOf(List<float[]> areas, float x, float w, float h) {
+        float y = 4;
+        for (boolean moved = true; moved; ) {
+            moved = false;
+            for (float[] a : areas) {
+                if (a[2] > 0 && x < a[0] + a[2] && x + w > a[0] && y < a[1] + a[3] && y + h > a[1]) {
+                    y = a[1] + a[3] + 3;
+                    moved = true;
+                }
+            }
+        }
+        return y;
     }
 
     @Override protected void onDisable() {

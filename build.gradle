@@ -3,7 +3,13 @@ plugins {
     id 'maven-publish'
 }
 
-version = project.mod_version
+// Every build says which commit it came from, in its file name and its version, so a JAR can always be identified.
+def commit = providers.exec {
+    commandLine 'git', 'rev-parse', '--short=7', 'HEAD'
+    ignoreExitValue = true
+}.standardOutput.asText.get().trim()
+def edition = file('src/main/resources/assets/vexxclient/bases').isDirectory() ? '.private' : ''
+version = project.mod_version + '+' + (commit ?: 'local') + edition
 group = project.maven_group
 base { archivesName = project.archives_base_name }
 

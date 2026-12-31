@@ -77,6 +77,23 @@ public final class WorldCosmeticRenderer {
         });
     }
 
+    /** The textured Fake Base has its own buffers on the graphics card; they are freed when it is not shown. */
+    private static void drawTextured(MinecraftClient mc, WorldRenderContext context, ModuleRegistry registry) {
+        var view = registry.fakeBase.texturedView();
+        if (view == null) {
+            TexturedBase.release();
+            return;
+        }
+        long t = Profiler.begin(), a = t != 0L ? Profiler.beginAlloc() : 0L;
+        try {
+            TexturedBase.render(mc, registry.fakeBase, view, context.matrices().peek().getPositionMatrix(),
+                    context.worldState().cameraRenderState.pos);
+        } finally {
+            Profiler.end("fake base, textured", t, a);
+        }
+        registry.fakeBase.lastFaces = TexturedBase.quadsDrawn;
+    }
+
     private static void renderAll(WorldRenderContext context, ModuleRegistry registry) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.world == null || mc.player == null) return;
@@ -106,6 +123,7 @@ public final class WorldCosmeticRenderer {
             if (g == null) g = McGameView.snapshot(mc, mc.getRenderTickCounter().getTickProgress(false), false, false);
             if (m.isActive(g)) drawBulk(mc, context, c, g);
         }
+        drawTextured(mc, context, registry);
         if (FACES.isEmpty()) return;
         facesTotal += FACES.size();
         Vec3d cam = context.worldState().cameraRenderState.pos;

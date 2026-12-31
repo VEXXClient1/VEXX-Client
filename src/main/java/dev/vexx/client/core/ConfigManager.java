@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  */
 public final class ConfigManager {
     private static final System.Logger LOG = System.getLogger("VexxClient");
-    private static final int FORMAT_VERSION = 1;
+    private static final int FORMAT_VERSION = 2;
     private static final Pattern PROFILE_NAME = Pattern.compile("[A-Za-z0-9_\\- ]{1,32}");
     private static final String EXPORT_PREFIX = "VEXX1:";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -80,6 +80,7 @@ public final class ConfigManager {
     public void apply(JsonObject root) {
         if (!root.has("modules") || !root.get("modules").isJsonObject()) throw new JsonParseException("missing modules");
         JsonObject mods = root.getAsJsonObject("modules");
+        upgrade(root);
         applyExtras(root);
         for (String id : mods.keySet()) {
             Module m = modules.get(id).orElse(null);
@@ -103,6 +104,21 @@ public final class ConfigManager {
             } catch (RuntimeException ex) {
                 LOG.log(System.Logger.Level.WARNING, "Skipping malformed entry for module " + id);
             }
+        }
+    }
+
+    /**
+     * Brings an older file up to date without touching anything the player chose.
+     * Version 2: Fake Base previews are solid by default; an untouched old default (45 or 75) moves to 100.
+     */
+    private static void upgrade(JsonObject root) {
+        if (root.has("version") && root.get("version").getAsInt() >= 2) return;
+        try {
+            JsonObject s = root.getAsJsonObject("modules").getAsJsonObject("fake_base").getAsJsonObject("settings");
+            double opacity = s.get("Opacity").getAsDouble();
+            if (opacity == 45 || opacity == 75) s.addProperty("Opacity", 100.0);
+        } catch (RuntimeException ex) {
+            // no Fake Base entry to upgrade
         }
     }
 

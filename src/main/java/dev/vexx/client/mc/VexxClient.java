@@ -83,7 +83,7 @@ public final class VexxClient implements ClientModInitializer {
                 });
         net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.BEFORE_TRANSLUCENT.register(c -> WorldCosmeticRenderer.render(c, registry));
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> saveConfig());
-        LOG.log(System.Logger.Level.INFO, "VEXX Client " + Watermark.VERSION + " loaded with " + registry.manager.all().size() + " modules");
+        LOG.log(System.Logger.Level.INFO, "VEXX Client " + build() + " loaded with " + registry.manager.all().size() + " modules");
     }
 
     // ---- accessors for mixins ----
@@ -318,5 +318,11 @@ public final class VexxClient implements ClientModInitializer {
             gui.render(r, w, h, -10000, -10000, dt);
             Profiler.end("menu frame (closing animation)", gp, ga);
         }
+    }
+
+    /** Version and commit of this JAR, for the log and the loading screen. */
+    public static String build() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("vexxclient")
+                .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(Watermark.VERSION);
     }
 }

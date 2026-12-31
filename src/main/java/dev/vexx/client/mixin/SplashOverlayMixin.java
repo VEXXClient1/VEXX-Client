@@ -22,6 +22,6 @@ public abstract class SplashOverlayMixin {
     private void vexx$drawLoading(DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         float dt = Math.max(0.001f, Math.min(0.1f, delta / 20f));
         VexxClient.loading().render(new McRenderer(context), context.getScaledWindowWidth(), context.getScaledWindowHeight(),
-                progress, dt, "v" + Watermark.VERSION + "  |  Minecraft 1.21.11");
+                progress, dt, "v" + dev.vexx.client.mc.VexxClient.build() + "  |  Minecraft 1.21.11");
     }
 }

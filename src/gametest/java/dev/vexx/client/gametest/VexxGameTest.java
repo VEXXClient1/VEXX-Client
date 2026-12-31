@@ -30,6 +30,7 @@ public class VexxGameTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        if ("true".equals(System.getenv("VEXX_SCHEMATICS_ONLY"))) return;
         // A shared CI machine renders with software OpenGL, which starves the world generator. Keep the load low before the world exists.
         ctx.runOnClient(mc -> {
             mc.options.getMaxFps().setValue(20);
@@ -71,6 +72,8 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("wing folding and settings", () -> wingSettings(ctx, reg, sp));
             phase("every remaining gallery card", () -> remainingCards(ctx, reg, sp));
             phase("fake base", () -> fakeBase(ctx, reg, sp));
+            phase("fake base textures", () -> fakeBaseTextures(ctx, reg, sp));
+            phase("fake base shapes", () -> fakeBaseShapes(ctx, reg, sp));
             phase("redesigned menu", () -> redesign(ctx, reg));
             phase("gui scales", () -> guiScales(ctx, reg));
             phase("schematic block types", () -> blockTypes(ctx, reg));
@@ -1643,6 +1646,13 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.waitTicks(10);
         check(base.lastFaces > 2000, "a build of " + many.size() + " blocks is shown (" + base.lastFaces + " faces after joining)");
         measure(ctx, "fake base preview on (large)");
+        textureStats("large stress build");
+        measure(ctx, "fake base preview on (large), second reading");
+        ctx.runOnClient(mc -> base.style.set("Flat colours"));
+        ctx.waitTicks(20);
+        measure(ctx, "fake base preview on (large), flat colour style");
+        ctx.runOnClient(mc -> base.style.set("Textured"));
+        ctx.waitTicks(10);
         ctx.runOnClient(mc -> base.choose("Bunker"));
         openCards(ctx, base);
         measure(ctx, "fake_base gallery open");
@@ -1652,6 +1662,247 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> mc.options.getCloudRenderMode().setValue(
                 net.minecraft.client.option.CloudRenderMode.values()[net.minecraft.client.option.CloudRenderMode.values().length - 1]));
         ctx.waitTicks(10);
+    }
+
+    private static void textureStats(String what) {
+        System.out.println("[VexxGameTest] info: textured preview, " + what + ": " + dev.vexx.client.mc.TexturedBase.quadsDrawn + " quads drawn, built in "
+                + String.format("%.1f", dev.vexx.client.mc.TexturedBase.buildMicros / 1000.0) + " ms, "
+                + String.format("%.1f", dev.vexx.client.mc.TexturedBase.gpuBytes / 1048576.0) + " MB on the graphics card, "
+                + dev.vexx.client.mc.TexturedBase.chestAndShulkerBlocks + " chests and shulker boxes, "
+                + dev.vexx.client.mc.TexturedBase.fallbackBlocks + " outline-only blocks, heap " + usedHeapMb() + " MB");
+    }
+
+    /** How far apart two pictures are (0 to 255 per channel), looking only where {@code real} differs from {@code empty}. */
+    private static double apart(Path empty, Path real, Path now) {
+        try {
+            BufferedImage e = ImageIO.read(empty.toFile()), r = ImageIO.read(real.toFile()), n = ImageIO.read(now.toFile());
+            long sum = 0, count = 0;
+            for (int y = 0; y < r.getHeight(); y += 2)
+                for (int x = 0; x < r.getWidth(); x += 2) {
+                    int a = e.getRGB(x, y), b = r.getRGB(x, y), c = n.getRGB(x, y);
+                    if (distance(a, b) <= 24) continue;
+                    sum += distance(b, c);
+                    count++;
+                }
+            if (count < 500) throw new IllegalStateException("the real blocks cover almost nothing: " + count);
+            return sum / (3.0 * count);
+        } catch (IOException ex) { throw new IllegalStateException(ex); }
+    }
+
+    private static int distance(int a, int b) {
+        return Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
+    }
+
+    /** Builds a row of awkward blocks for real, then shows the same blocks as a preview in the same place and compares. */
+    private void fakeBaseTextures(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        var base = reg.fakeBase;
+        String[][] rows = {
+            {"stone_slab[type=bottom]", "oak_slab[type=top]", "oak_stairs[facing=east]", "stone_brick_stairs[facing=north,half=top]",
+             "oak_fence[east=true]", "oak_fence[west=true]", "cobblestone_wall", "glass_pane[east=true,west=true]", "chest[facing=north]",
+             "chest[facing=north,type=left]", "chest[facing=north,type=right]", "ender_chest[facing=north]", "shulker_box", "red_shulker_box[facing=north]", "lantern"},
+            {},
+            {"glass", "red_stained_glass", "blue_stained_glass", "tinted_glass", "oak_leaves[persistent=true]", "grass_block", "oak_log[axis=x]",
+             "quartz_pillar[axis=z]", "piston[facing=up]", "observer[facing=north]", "furnace[facing=north,lit=false]", "bricks", "stone_bricks", "obsidian", "crafting_table"},
+            {},
+            {"glass", "water", "glass", "stone", "lava", "stone", "stone_slab[type=bottom,waterlogged=true]", "red_bed[facing=north,part=foot]",
+             "skeleton_skull", "potted_poppy", "torch", "white_wool", "stone", "red_concrete", "shulker_box[facing=west]"},
+            {"glass", "glass", "glass", "stone", "stone", "stone"},
+        };
+        java.util.List<dev.vexx.client.fakebase.BaseLayout.Block> blocks = new java.util.ArrayList<>();
+        for (int z = 0; z < rows.length; z++)
+            for (int x = 0; x < rows[z].length; x++)
+                blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(x, 0, z, "minecraft:" + rows[z][x]));
+        blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(1, 0, 3, "minecraft:glass"));
+        blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(4, 0, 3, "minecraft:stone"));
+        for (int x = 6; x < 15; x++) blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(x, 1, 4, x % 2 == 0 ? "minecraft:stone_bricks" : "minecraft:oak_stairs[facing=south]"));
+        for (int x = 11; x < 15; x++) blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(x, 2, 4, "minecraft:spruce_planks"));
+
+        sp.getServer().runCommand("time set 6000");
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+        sp.getServer().runCommand("execute as @a at @s run tp @s ~-90 -60 ~-90 0 25");
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+            mc.options.getCloudRenderMode().setValue(net.minecraft.client.option.CloudRenderMode.values()[0]);
+        });
+        ctx.waitTicks(80);
+        int[] me = ctx.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
+        int ox = me[0] - 7, oy = me[1], oz = me[2] + 7;
+        // a fixed viewpoint a little above the ground, so that tops and fronts are both in view
+        sp.getServer().runCommand("gamemode creative @a");
+        sp.getServer().runCommand("attribute @p minecraft:gravity base set 0");
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> { mc.player.getAbilities().flying = true; mc.player.sendAbilitiesUpdate(); mc.options.hudHidden = true; });
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + (oy + 4) + " " + (me[2] + 0.5) + " 0 27");
+        ctx.waitTicks(20);
+        Path empty = ctx.takeScreenshot("tex_empty");
+        for (var b : blocks) sp.getServer().runCommand("setblock " + (ox + b.x()) + " " + (oy + b.y()) + " " + (oz + b.z()) + " " + b.state() + " strict");
+        ctx.waitTicks(60);
+        Path real = ctx.takeScreenshot("tex_real_blocks");
+        for (var b : blocks) sp.getServer().runCommand("setblock " + (ox + b.x()) + " " + (oy + b.y()) + " " + (oz + b.z()) + " air strict");
+        ctx.waitTicks(40);
+        check(changed(empty, ctx.takeScreenshot("tex_cleared")) < 0.02, "the real comparison blocks were cleared away again");
+        String before = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], oy, me[2], 24));
+
+        ctx.runOnClient(mc -> {
+            try {
+                base.store.save(new dev.vexx.client.fakebase.BaseLayout("Block showcase", blocks));
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            base.choose("Block showcase");
+            base.opacity.set(100.0);
+            base.frame.set(false);
+            base.label.set(false);
+            base.setEnabled(true);
+        });
+        // placing uses where you stand, so stand on the ground for it and fly back up afterwards
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + oy + " " + (me[2] + 0.5) + " 0 27");
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> { base.placeHere(); base.move(4, 0); });
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (me[0] + 0.5) + " " + (oy + 4) + " " + (me[2] + 0.5) + " 0 27");
+        ctx.waitTicks(20);
+        int[] o = ctx.computeOnClient(mc -> base.origin());
+        check(o[0] == ox && o[1] == oy && o[2] == oz, "the preview stands exactly where the real blocks stood (" + java.util.Arrays.toString(o) + ")");
+        Path textured = ctx.takeScreenshot("tex_preview_100");
+        textureStats("block showcase");
+        check(dev.vexx.client.mc.TexturedBase.quadsDrawn > 200, "the textured preview draws the blocks' own shapes (" + dev.vexx.client.mc.TexturedBase.quadsDrawn + " quads)");
+
+        ctx.runOnClient(mc -> { base.style.set("Flat colours"); base.edges.set(false); });
+        ctx.waitTicks(10);
+        Path flat = ctx.takeScreenshot("tex_flat_100");
+        double near = apart(empty, real, textured), far = apart(empty, real, flat);
+        check(near < far * 0.75, "textured looks far closer to the real blocks than flat colours (difference " + String.format("%.1f", near) + " against " + String.format("%.1f", far) + " of 255)");
+
+        ctx.runOnClient(mc -> { base.style.set("Textured"); base.edges.set(true); base.opacity.set(35.0); });
+        ctx.waitTicks(10);
+        Path faint = ctx.takeScreenshot("tex_preview_35");
+        check(apart(empty, real, faint) > near + 4, "lower opacity makes it fainter (" + String.format("%.1f", apart(empty, real, faint)) + " from real, was " + String.format("%.1f", near) + ")");
+        ctx.runOnClient(mc -> { base.opacity.set(100.0); base.frame.set(true); });
+        ctx.waitTicks(10);
+        Path framed = ctx.takeScreenshot("tex_default");
+        ctx.runOnClient(mc -> base.outlines.set(true));
+        ctx.waitTicks(10);
+        check(changed(framed, ctx.takeScreenshot("tex_outlines")) > 0.002, "Block outlines adds lines");
+        ctx.runOnClient(mc -> { base.outlines.set(false); base.style.set("Textured see-through"); });
+        ctx.waitTicks(10);
+        check(changed(framed, ctx.takeScreenshot("tex_see_through")) > 0.002, "the see-through style shows what is behind");
+
+        ctx.runOnClient(mc -> base.style.set("Textured"));
+        ctx.waitTicks(10);
+        int builds = dev.vexx.client.mc.TexturedBase.builds;
+        for (int turn = 1; turn <= 4; turn++) {
+            ctx.runOnClient(mc -> base.turn(1));
+            ctx.waitTicks(5);
+            if (turn < 4) ctx.takeScreenshot("tex_turned_" + turn * 90);
+        }
+        check(changed(framed, ctx.takeScreenshot("tex_turned_full")) < 0.01, "four quarter turns give the same picture again");
+        ctx.runOnClient(mc -> base.raise(2));
+        ctx.waitTicks(5);
+        check(changed(framed, ctx.takeScreenshot("tex_raised")) > 0.02, "raising moves the textured preview");
+        ctx.runOnClient(mc -> { base.raise(-2); base.layers.set(1.0); });
+        ctx.waitTicks(5);
+        check(changed(framed, ctx.takeScreenshot("tex_one_layer")) > 0.005, "showing one layer hides the upper blocks");
+        ctx.runOnClient(mc -> { base.layers.set(128.0); base.move(1, 1); });
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> base.move(-1, -1));
+        ctx.waitTicks(5);
+        check(dev.vexx.client.mc.TexturedBase.builds == builds, "turning, raising, slicing and moving rebuild nothing (" + (dev.vexx.client.mc.TexturedBase.builds - builds) + " rebuilds)");
+        ctx.runOnClient(mc -> base.mirror.set(true));
+        ctx.waitTicks(10);
+        check(changed(framed, ctx.takeScreenshot("tex_mirrored")) > 0.02 && dev.vexx.client.mc.TexturedBase.builds == builds + 1,
+                "mirroring flips the preview and rebuilds it once");
+        ctx.runOnClient(mc -> base.mirror.set(false));
+        ctx.waitTicks(5);
+        // a closer look at the chests, shapes and glass, from the front
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (ox + 10.5) + " " + (oy + 1) + " " + (oz - 2.5) + " 0 28");
+        ctx.waitTicks(10);
+        ctx.takeScreenshot("tex_close_preview");
+
+        String after = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], oy, me[2], 24));
+        check(before.equals(after), "no block in the world changed while the textured preview was shown");
+        ctx.runOnClient(mc -> base.setEnabled(false));
+        ctx.waitTicks(10);
+        check(dev.vexx.client.mc.TexturedBase.gpuBytes == 0, "switching off frees the graphics memory");
+        // the same close view of the real blocks, to compare by eye
+        for (var b : blocks) sp.getServer().runCommand("setblock " + (ox + b.x()) + " " + (oy + b.y()) + " " + (oz + b.z()) + " " + b.state() + " strict");
+        ctx.waitTicks(40);
+        ctx.takeScreenshot("tex_close_real");
+        for (var b : blocks) sp.getServer().runCommand("setblock " + (ox + b.x()) + " " + (oy + b.y()) + " " + (oz + b.z()) + " air strict");
+        sp.getServer().runCommand("attribute @p minecraft:gravity base reset");
+        sp.getServer().runCommand("gamemode survival @a");
+        ctx.runOnClient(mc -> {
+            mc.options.hudHidden = false;
+            reg.manager.resetAll();
+            base.opacity.set(100.0); base.label.set(true); base.choose("Starter house");
+            mc.options.getCloudRenderMode().setValue(
+                    net.minecraft.client.option.CloudRenderMode.values()[net.minecraft.client.option.CloudRenderMode.values().length - 1]);
+        });
+        ctx.waitTicks(20);
+    }
+
+    /** Signs, banners, beds, heads and pots: real ones beside previewed ones, and the reminder clear of the HUD. */
+    private void fakeBaseShapes(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        var base = reg.fakeBase;
+        String[] row = {"oak_sign[rotation=8]", "spruce_wall_sign[facing=north]", "oak_hanging_sign[rotation=8]",
+                "warped_wall_hanging_sign[facing=north]", "white_banner[rotation=8]", "red_wall_banner[facing=north]",
+                "red_bed[facing=east,part=foot]", "red_bed[facing=east,part=head]", "decorated_pot[facing=north]",
+                "skeleton_skull[rotation=0]", "wither_skeleton_wall_skull[facing=north]", "piglin_head[rotation=0]", "blue_bed[facing=south,part=head]"};
+        java.util.List<dev.vexx.client.fakebase.BaseLayout.Block> blocks = new java.util.ArrayList<>();
+        for (int x = 0; x < row.length; x++) blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(x, 0, 0, "minecraft:" + row[x]));
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); mc.options.getCloudRenderMode().setValue(net.minecraft.client.option.CloudRenderMode.values()[0]); });
+        sp.getServer().runCommand("time set 6000");
+        sp.getServer().runCommand("execute as @a at @s run tp @s ~60 ~ ~60 0 30");
+        ctx.waitTicks(80);
+        int[] me = ctx.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
+        sp.getServer().runCommand("gamemode creative @a");
+        sp.getServer().runCommand("attribute @p minecraft:gravity base set 0");
+        ctx.waitTicks(5);
+        ctx.runOnClient(mc -> {
+            mc.player.getAbilities().flying = true;
+            mc.player.sendAbilitiesUpdate();
+            try {
+                base.store.save(new dev.vexx.client.fakebase.BaseLayout("Shape showcase", blocks));
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            base.choose("Shape showcase");
+            base.frame.set(false);
+            base.label.set(false);
+            base.setEnabled(true);
+            base.placeHere();
+        });
+        ctx.waitTicks(5);
+        int[] o = ctx.computeOnClient(mc -> base.origin());
+        ctx.runOnClient(mc -> { base.setEnabled(false); mc.options.hudHidden = true; });
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + (o[0] + 6.5) + " " + (o[1] + 2.2) + " " + (o[2] - 4.5) + " 0 22");
+        ctx.waitTicks(20);
+        Path empty = ctx.takeScreenshot("shapes_empty");
+        for (var b : blocks) sp.getServer().runCommand("setblock " + (o[0] + b.x()) + " " + (o[1] + b.y()) + " " + (o[2] + b.z()) + " " + b.state() + " strict");
+        ctx.waitTicks(60);
+        Path real = ctx.takeScreenshot("shapes_real_blocks");
+        for (var b : blocks) sp.getServer().runCommand("setblock " + (o[0] + b.x()) + " " + (o[1] + b.y()) + " " + (o[2] + b.z()) + " air strict");
+        ctx.waitTicks(40);
+        String before = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], o[1], me[2], 24));
+        ctx.runOnClient(mc -> base.setEnabled(true));
+        ctx.waitTicks(10);
+        Path preview = ctx.takeScreenshot("shapes_preview");
+        double near = apart(empty, real, preview), bare = apart(empty, real, empty);
+        check(dev.vexx.client.mc.TexturedBase.fallbackBlocks == 0, "signs, banners, beds, heads and pots all have real shapes (" + dev.vexx.client.mc.TexturedBase.fallbackBlocks + " left as outlines)");
+        check(near < bare * 0.5, "they look like the real ones (difference " + String.format("%.1f", near) + " against " + String.format("%.1f", bare) + " for nothing there)");
+        textureStats("shape showcase");
+        check(before.equals(sp.getServer().computeOnServer(server -> blocksAround(server, me[0], o[1], me[2], 24))), "previewing those shapes changed no block");
+
+        // the reminder must not cover the Direction HUD
+        ctx.runOnClient(mc -> { mc.options.hudHidden = false; base.label.set(true); reg.manager.get("direction_hud").orElseThrow().setEnabled(true); });
+        ctx.waitTicks(20);
+        ctx.takeScreenshot("shapes_reminder_below_direction_hud");
+        ctx.runOnClient(mc -> { base.setEnabled(false); reg.manager.resetAll(); base.choose("Starter house"); });
+        sp.getServer().runCommand("attribute @p minecraft:gravity base reset");
+        sp.getServer().runCommand("gamemode survival @a");
+        ctx.runOnClient(mc -> mc.options.getCloudRenderMode().setValue(
+                net.minecraft.client.option.CloudRenderMode.values()[net.minecraft.client.option.CloudRenderMode.values().length - 1]));
+        ctx.waitTicks(20);
     }
 
     private void redesign(ClientGameTestContext ctx, ModuleRegistry reg) {

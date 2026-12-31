@@ -58,14 +58,45 @@ public class FakeBaseTest {
         check("Base: showing fewer layers shows fewer faces", BaseMesh.build(house, BlockLooks.PLAIN, 0, false, 2, false).faces
                 < BaseMesh.build(house, BlockLooks.PLAIN, 0, false, 48, false).faces);
 
+        // the geometry behind the textured preview
+        boolean agree = true;
+        for (int t = 0; t < 4; t++) {
+            double[] o = PreviewMath.turnOffset(5, 3, t);
+            double a = PreviewMath.turnAngle(t);
+            for (int x = 0; x < 5; x++)
+                for (int z = 0; z < 3; z++) {
+                    double cx = x + 0.5, cz = z + 0.5;
+                    double px = o[0] + cx * Math.cos(a) + cz * Math.sin(a), pz = o[1] - cx * Math.sin(a) + cz * Math.cos(a);
+                    int[] c = BaseMesh.turn(x, z, 5, 3, t, false);
+                    agree &= (int) Math.floor(px) == c[0] && (int) Math.floor(pz) == c[1];
+                }
+        }
+        check("Base: turning the textured preview puts every block where the flat one does", agree);
+        int[][] normals = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+        boolean outward = true;
+        for (int d = 0; d < 6; d++) {
+            float[] f = PreviewMath.face(d, 0, 0, 0, 1, 1, 1);
+            float ux = f[3] - f[0], uy = f[4] - f[1], uz = f[5] - f[2], vx = f[6] - f[0], vy = f[7] - f[1], vz = f[8] - f[2];
+            outward &= (uy * vz - uz * vy) * normals[d][0] + (uz * vx - ux * vz) * normals[d][1] + (ux * vy - uy * vx) * normals[d][2] > 0;
+        }
+        check("Base: all six faces of a box face outwards", outward);
+        float open = PreviewMath.cornerLight(1, 0, 1, 0, 0, 1, 0, (dx, dy, dz) -> false);
+        float walled = PreviewMath.cornerLight(1, 0, 1, 0, 0, 1, 0, (dx, dy, dz) -> dx == -1 || dz == -1);
+        check("Base: inside corners are darker than open ones (" + open + ", " + walled + ")", open == 1f && walled < 0.6f);
+        check("Base: the corner frame has three bars at each corner", PreviewMath.corners(8, 8, 8, 0.06f).size() == 8 * 3 * 6);
+
         Path dir = Files.createTempDirectory("bases");
         Fake w = new Fake();
         ModuleRegistry reg = new ModuleRegistry();
         FakeBase base = reg.fakeBase;
+        check("Base: textures are used unless the flat style or the silver hologram is chosen", base.textured() && base.texturedView() == null);
+        base.style.set("Flat colours"); // what follows counts the faces the engine itself emits
         base.connect(w, BlockLooks.PLAIN, dir);
         check("Base: registered once, off by default", reg.manager.all().stream().filter(m -> m.id.equals("fake_base")).count() == 1 && !base.isEnabled());
 
         List<WorldCosmetic.Face> out = new ArrayList<>();
+        check("Base: the preview is fully solid by default", base.opacity.get() == 100.0);
+        base.opacity.set(45.0);
         base.setEnabled(true);
         emit(base, at(w.me[0], 66, w.me[2]), out);
         int[] a0 = base.anchor();
@@ -117,6 +148,9 @@ public class FakeBaseTest {
         check("Base: a broken file is skipped and kept", Files.exists(dir.resolve("broken.base.json")));
 
         ConfigManager cfg = new ConfigManager(Files.createTempDirectory("cfg"), reg.manager);
+        java.util.List<float[]> hud = java.util.List.of(new float[]{100, 2, 80, 22}, new float[]{100, 27, 80, 10});
+        check("Base: the reminder sits below HUD elements in its way", dev.vexx.client.modules.visuals.FakeBase.clearOf(hud, 90, 100, 15) == 40f
+                && dev.vexx.client.modules.visuals.FakeBase.clearOf(hud, 300, 100, 15) == 4f);
         base.opacity.set(60.0);
         cfg.save();
         base.opacity.set(20.0);

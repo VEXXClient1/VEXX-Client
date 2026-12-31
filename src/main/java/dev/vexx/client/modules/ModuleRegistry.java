@@ -151,6 +151,9 @@ public final class ModuleRegistry {
             atmosphere.look.set(VisualTheme.skyFor(name));
         }));
         manager.register(emotes);
+        fakeBase.occupied = () -> manager.all().stream()
+                .filter(m -> m.isEnabled() && m instanceof dev.vexx.client.hud.HudModule)
+                .map(m -> ((dev.vexx.client.hud.HudModule) m).bounds()).toList();
         manager.register(fakeBase);
         manager.register(timeChanger);
         manager.register(new ObsidianCounter());
