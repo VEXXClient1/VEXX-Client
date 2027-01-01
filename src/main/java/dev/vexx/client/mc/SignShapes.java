@@ -106,6 +106,12 @@ final class SignShapes {
         float x0 = 8 - wide / 2f;
         if (floor) b.box(x0, 0, 4, x0 + wide, 8, 12, 0, 0, wide, 8, 8);
         else b.box(x0, 4, 0, x0 + wide, 12, 8, 0, 0, wide, 8, 8);
+        if (wide == 10) {
+            // the piglin's ears, hanging just outside each side
+            float y0 = floor ? 1 : 5, z0 = floor ? 6 : 2;
+            b.box(x0 - 1, y0, z0, x0, y0 + 5, z0 + 4, 39, 6, 1, 5, 4);
+            b.box(x0 + wide, y0, z0, x0 + wide + 1, y0 + 5, z0 + 4, 51, 6, 1, 5, 4);
+        }
         return true;
     }
 
@@ -122,6 +128,9 @@ final class SignShapes {
         b.face(16, y1, 16, 16, y0, 16, 16, y0, 0, 16, y1, 0, 22, v + 6, 28, v + 6, 28, v + 22, 22, v + 22);
         if (head) b.face(16, y1, 16, 0, y1, 16, 0, y0, 16, 16, y0, 16, 6, 6, 22, 6, 22, 0, 6, 0);
         else b.face(0, y1, 0, 16, y1, 0, 16, y0, 0, 0, y0, 0, 22, 22, 38, 22, 38, 28, 22, 28);
+        // the face towards the other half, seen when only one half is shown
+        if (head) b.face(0, y1, 0, 16, y1, 0, 16, y0, 0, 0, y0, 0, 22, 0, 38, 0, 38, 6, 22, 6);
+        else b.face(16, y1, 16, 0, y1, 16, 0, y0, 16, 16, y0, 16, 6, 22, 22, 22, 22, 28, 6, 28);
         // the two legs at this end
         float z = head ? 13 : 0;
         b.box(0, 0, z, 3, 3, z + 3, 50, 0, 3, 3, 3);

@@ -462,7 +462,7 @@ public final class TexturedBase {
         }
         if (frame) {
             // short corner brackets around the whole build: it reads as a preview at a glance
-            for (float[] p : PreviewMath.corners(layout.sizeX, layers, layout.sizeZ, 0.06f)) {
+            for (float[] p : PreviewMath.corners(layout.sizeX, layers, layout.sizeZ, 0.025f)) {
                 quads.add(p);
                 colours.add(0xF0E8E8EE);
             }
