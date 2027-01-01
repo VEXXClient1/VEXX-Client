@@ -16,6 +16,10 @@ public final class AutoClicker extends Module implements Tickable {
     private final Setting.Bool needCharge = add(new Setting.Bool("Wait for charge", "Only hit when the weapon is charged.", true));
     private final Random random = new Random();
     private long next;
+    private int clicks;
+
+    /** Clicks made since the game started, for the tests. */
+    public int clicks() { return clicks; }
 
     public AutoClicker() {
         super("auto_clicker", "Auto Clicker", "Clicks for you while you hold attack. Singleplayer and permitted servers only.",
@@ -33,8 +37,10 @@ public final class AutoClicker extends Module implements Tickable {
         Target t = g.player().crosshairTarget();
         if (t != null && (!needCharge.get() || g.player().attackCooldown() >= 0.9f)) a.attack(t.id());
         a.swing();
+        clicks++;
         double base = 1000.0 / cps.get();
         double j = jitter.get() / 100.0;
-        next = now + Math.round(base * (1.0 + (random.nextDouble() * 2 - 1) * j));
+        // Count from when this click was due, not from the tick that noticed it, or ticks of 50 ms slow the rate down.
+        next = Math.max(next, now - 49) + Math.round(base * (1.0 + (random.nextDouble() * 2 - 1) * j));
     }
 }

@@ -64,8 +64,31 @@ public class FeatureTest {
     static boolean redish(int rgb) { return ((rgb >> 16) & 255) > 180 && ((rgb >> 8) & 255) < 140 && (rgb & 255) < 140; }
     static boolean hasText(Preview2D p, String s) { return p.texts.stream().anyMatch(t -> t.s().equals(s)); }
 
+    static void repairs() {
+        var reg = new dev.vexx.client.modules.ModuleRegistry();
+        var p = new dev.vexx.client.visual.Projector(0, 0, 0, 0, 0, 70, 1000, 640); // looking towards +Z
+        check("Repair: a point ahead has no edge marker", p.edgeTowards(0, 0, 10) == null);
+        float[] right = p.edgeTowards(-5, 0, -1), below = p.edgeTowards(0, 0, -10);
+        check("Repair: behind and to the right points at the right edge", right != null && Math.abs(right[0] - 1000) < 0.5f);
+        check("Repair: directly behind points at the bottom", below != null && Math.abs(below[1] - 640) < 0.5f && Math.abs(below[0] - 500) < 0.5f);
+        var theme = reg.visualTheme;
+        var chosen = (dev.vexx.client.core.Setting.Mode) theme.settings().get(0);
+        var wingColour = (java.util.function.Supplier<String>) () -> reg.manager.get("wings").orElseThrow().settings().stream()
+                .filter(s -> s instanceof dev.vexx.client.core.Setting.Mode m && m.options.contains("Frost"))
+                .map(s -> ((dev.vexx.client.core.Setting.Mode) s).get()).findFirst().orElse("?");
+        String before = wingColour.get();
+        theme.sync();
+        check("Repair: starting up does not overwrite cosmetic colours", wingColour.get().equals(before));
+        chosen.set("Frost");
+        theme.sync();
+        check("Repair: changing the theme in the settings colours the wings", wingColour.get().equals("Frost"));
+        check("Repair: Visual Theme is a choice, not a switch", !theme.hasSwitch() && reg.logoutSpots.hasSwitch());
+    }
+
     public static void main(String[] args) throws Exception {
         logo = args[0];
+
+        repairs();
 
         // ================= angle maths =================
         {

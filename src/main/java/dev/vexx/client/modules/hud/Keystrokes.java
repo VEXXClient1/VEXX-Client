@@ -24,7 +24,7 @@ public final class Keystrokes extends HudModule {
         float v = press.getOrDefault(label, 0f);
         v += ((down ? 1f : 0f) - v) * ease;
         press.put(label, v);
-        int fill = ColorUtil.lerp(0xB00B0B0D, ColorUtil.withAlpha(accent.get(), 190), v);
+        int fill = ColorUtil.lerp(background.get() ? 0xB00B0B0D : 0x000B0B0D, ColorUtil.withAlpha(accent.get(), 190), v);
         r.fillRoundRect(x, y, w, h, 4 * s, fill);
         r.strokeRoundRect(x, y, w, h, 4 * s, 1f, ColorUtil.withAlpha(accent.get(), Math.round(70 + 185 * v)));
         float ts = 0.85f * s;

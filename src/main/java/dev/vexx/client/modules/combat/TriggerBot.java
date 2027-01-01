@@ -11,7 +11,7 @@ import dev.vexx.client.modules.Tickable;
 /** Attacks when your crosshair is on a target and your weapon is charged. */
 public final class TriggerBot extends Module implements Tickable {
     private final KindFilter filter = new KindFilter(true, true, false);
-    private final Setting.Num reach = add(new Setting.Num("Reach", "Furthest target, in blocks.", 3.0, 2, 6, 0.1));
+    private final Setting.Num reach = add(new Setting.Num("Reach", "Only attack targets this close. The game's own reach still applies.", 3.0, 2, 5, 0.1));
     private final Setting.Num charge = add(new Setting.Num("Weapon charge", "Attack only when the weapon is this charged, in percent.", 90, 0, 100, 5));
     private final Setting.Num delay = add(new Setting.Num("Minimum delay", "Shortest time between attacks, in milliseconds.", 100, 0, 1000, 10));
     private long lastAttack = Long.MIN_VALUE / 2;

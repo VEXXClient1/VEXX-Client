@@ -232,6 +232,11 @@ public final class VexxClient implements ClientModInitializer {
             }
         }
         baseKeys(mc, mc.currentScreen == null && mc.player != null);
+        registry.visualTheme.sync();
+        if (mc.world != spotsWorld) {
+            spotsWorld = mc.world;
+            registry.logoutSpots.reset();
+        }
 
         if (mc.player != null && mc.world != null) {
             GameSnapshot g = McGameView.snapshot(mc, 1f, false, false);
@@ -252,6 +257,7 @@ public final class VexxClient implements ClientModInitializer {
         }
     }
 
+    private Object spotsWorld;
     private final java.util.List<dev.vexx.client.visual.ParticleRequest> particleBuffer = new java.util.ArrayList<>();
     /** Lifetime counters for the tests: particles asked for by modules and particles handed to the game. */
     public static volatile int particlesRequested, particlesSpawned;

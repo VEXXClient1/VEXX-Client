@@ -32,6 +32,22 @@ public final class Projector {
         this.aspect = (double) screenW / Math.max(1, screenH);
     }
 
+    /**
+     * For a point behind the camera, which {@link #project} cannot place: the point on the edge of the screen in its
+     * direction, so a line can still show which way to turn. Null for points in front.
+     */
+    public float[] edgeTowards(double x, double y, double z) {
+        double dx = x - cx, dy = y - cy, dz = z - cz;
+        if (dx * fx + dy * fy + dz * fz >= 0.05) return null;
+        double right = dx * rx + dy * ry + dz * rz, down = -(dx * ux + dy * uy + dz * uz);
+        // directly behind: point at the bottom of the screen, where "turn round" reads naturally
+        if (Math.abs(right) < 1e-6 && Math.abs(down) < 1e-6) down = 1;
+        double hw = width / 2.0, hh = height / 2.0;
+        double k = Math.min(Math.abs(right) < 1e-9 ? Double.MAX_VALUE : hw / Math.abs(right),
+                Math.abs(down) < 1e-9 ? Double.MAX_VALUE : hh / Math.abs(down));
+        return new float[]{(float) (hw + right * k), (float) (hh + down * k)};
+    }
+
     /** @return {screenX, screenY, depthInBlocks}, or null if the point is behind (or almost level with) the camera. */
     public float[] project(double x, double y, double z) {
         double dx = x - cx, dy = y - cy, dz = z - cz;

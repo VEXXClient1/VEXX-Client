@@ -385,10 +385,11 @@ public final class ClickGui {
                 r.drawText(fit(r, m.description, rw - 10 - 46, 0.62f), rx + 10, y + MOD_ROW_H - 6 - r.lineHeight(0.62f), theme.textDim(), 0.62f);
             }
             float sx = rx + rw - 38, sy = y + (MOD_ROW_H - 14) / 2f;
-            drawSwitch(r, sx, sy, on);
+            if (m.hasSwitch()) drawSwitch(r, sx, sy, on);
+            else r.drawText("\u203a", sx + 10, y + (MOD_ROW_H - r.lineHeight(1.1f)) / 2f, theme.textDim(), 1.1f);
             float[] sp = switchPos.computeIfAbsent(m, k -> new float[2]);
             sp[0] = toScreenX(sx + 12); sp[1] = toScreenY(sy + 7);
-            addHit(sx - 4, y, rw - (sx - 4 - rx), MOD_ROW_H, (mx, my) -> m.toggle(), null);
+            addHit(sx - 4, y, rw - (sx - 4 - rx), MOD_ROW_H, (mx, my) -> { if (m.hasSwitch()) m.toggle(); else openGallery(m); }, null);
             addHit(rx, y, sx - 4 - rx, MOD_ROW_H, (mx, my) -> select(m), () -> { select(m); openGallery(m); });
             if (hov) {
                 tooltip = m.description;
@@ -586,10 +587,11 @@ public final class ClickGui {
                 int nameCol = ColorUtil.mulAlpha(ColorUtil.lerp(theme.textDim(), theme.text(), t), fadeMul);
                 r.drawText(fit(r, m.name, colW - 44, 0.8f), x + 4 + 2f * ht, y + (19 - r.lineHeight(0.8f)) / 2f, nameCol, 0.8f);
                 float swx = x + colW - 30;
-                drawSwitch(r, swx, y + 2.5f, t);
+                if (m.hasSwitch()) drawSwitch(r, swx, y + 2.5f, t);
+                else r.drawText("\u203a", swx + 10, y + (19 - r.lineHeight(1.1f)) / 2f, ColorUtil.mulAlpha(theme.textDim(), fadeMul), 1.1f);
                 float[] sp = switchPos.computeIfAbsent(m, k -> new float[2]);
                 sp[0] = toScreenX(swx + 12); sp[1] = toScreenY(y + 9.5f);
-                addHit(swx - 4, y, colW - (swx - 4 - x), 19, (mx, my) -> m.toggle(), null);
+                addHit(swx - 4, y, colW - (swx - 4 - x), 19, (mx, my) -> { if (m.hasSwitch()) m.toggle(); else openGallery(m); }, null);
                 addHit(x, y, swx - 4 - x, 19, (mx, my) -> toggleOpen(m), () -> { if (m instanceof Previewable) openGallery(m); else toggleOpen(m); });
                 if (hv) {
                     tooltip = m.description + (m.restriction == Module.Restriction.NONE ? ""

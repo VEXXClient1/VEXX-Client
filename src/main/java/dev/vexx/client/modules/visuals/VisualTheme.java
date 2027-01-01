@@ -23,6 +23,7 @@ public final class VisualTheme extends Module implements Previewable {
 
     private final Setting.Mode theme = add(new Setting.Mode("Theme", "The colour family for every cosmetic. Right-click to preview.", "Silver", THEMES));
 
+    private String applied;
     private final Wings wings;
     private final CustomCape cape;
     private final ParticleAura aura;
@@ -47,10 +48,22 @@ public final class VisualTheme extends Module implements Previewable {
     public void apply(String name) {
         theme.set(name);
         String t = theme.get();
+        applied = t;
         wings.setTheme(t);
         cape.setTheme(t);
         aura.setTheme(t);
         others.accept(t);
+    }
+
+    @Override public boolean hasSwitch() { return false; }
+
+    /**
+     * Applies the theme when it was changed in the settings list. The first call only notes the saved theme, so
+     * starting the game never overwrites colours picked for a single cosmetic.
+     */
+    public void sync() {
+        if (applied == null) applied = theme.get();
+        else if (!applied.equals(theme.get())) apply(theme.get());
     }
 
     @Override public String previewTitle() { return "Visual theme"; }

@@ -45,8 +45,23 @@ public final class McActions implements PlayerActions {
     @Override public void setFlightAllowed(boolean allowed, float speed) {
         if (mc.player == null) return;
         var abilities = mc.player.getAbilities();
-        abilities.allowFlying = allowed;
+        // turning Flight off must not take flying away from creative or spectator mode
+        boolean may = allowed || mc.player.isCreative() || mc.player.isSpectator();
+        abilities.allowFlying = may;
         abilities.setFlySpeed(speed);
-        if (!allowed) abilities.flying = false;
+        if (!may) abilities.flying = false;
+        // In singleplayer the game's own server has to agree, or it counts flying as falling and deals fall damage.
+        var server = mc.getServer();
+        if (server == null) return;
+        var id = mc.player.getUuid();
+        server.execute(() -> {
+            var player = server.getPlayerManager().getPlayer(id);
+            if (player == null) return;
+            var theirs = player.getAbilities();
+            boolean allow = allowed || player.isCreative() || player.isSpectator();
+            if (theirs.allowFlying == allow) return;
+            theirs.allowFlying = allow;
+            if (!allow) theirs.flying = false;
+        });
     }
 }

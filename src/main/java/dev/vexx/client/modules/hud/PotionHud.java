@@ -18,6 +18,7 @@ public final class PotionHud extends HudModule {
     }
 
     static String time(int ticks) {
+        if (ticks < 0) return "\u221e"; // an effect with no end
         int s = Math.max(0, ticks / 20);
         return s / 60 + ":" + String.format("%02d", s % 60);
     }

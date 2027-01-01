@@ -50,6 +50,9 @@ public abstract class Module {
     public int keybind() { return keybind; }
     public void setKeybind(int key) { this.keybind = key; }
 
+    /** False for a module that is a choice rather than something that is on or off; the menu then shows no switch. */
+    public boolean hasSwitch() { return true; }
+
     public void toggle() { setEnabled(!enabled); }
 
     public void setEnabled(boolean on) {

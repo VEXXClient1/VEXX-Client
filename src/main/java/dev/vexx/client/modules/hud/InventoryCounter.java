@@ -11,6 +11,7 @@ public final class InventoryCounter extends CounterHud {
     }
 
     @Override protected List<Line> lines(GameSnapshot g) {
-        return List.of(new Line("Inventory", g.player().count("inventory_used") + "/36"));
+        int used = g.player().count("inventory_used");
+        return hidden(used) ? List.of() : List.of(new Line("Inventory", used + "/36"));
     }
 }

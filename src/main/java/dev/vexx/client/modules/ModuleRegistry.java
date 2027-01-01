@@ -74,6 +74,8 @@ public final class ModuleRegistry {
     public final FovController fov;
     public final TimeChanger timeChanger = new TimeChanger();
     public final CustomModels customModels = new CustomModels();
+    public VisualTheme visualTheme;
+    public final LogoutSpots logoutSpots = new LogoutSpots();
     public final Radar radar = new Radar();
     public final CustomCrosshair crosshair = new CustomCrosshair();
     public final SkyAtmosphere atmosphere = new SkyAtmosphere();
@@ -125,7 +127,7 @@ public final class ModuleRegistry {
         manager.register(new StorageEsp());
         manager.register(new ChestEsp());
         manager.register(radar);
-        manager.register(new LogoutSpots());
+        manager.register(logoutSpots);
         manager.register(new HoleEsp());
         manager.register(crosshair);
         manager.register(customModels);
@@ -144,7 +146,7 @@ public final class ModuleRegistry {
         AuraRings auraRings = new AuraRings();
         manager.register(auraRings);
         manager.register(hitEffects);
-        manager.register(new VisualTheme(wings, cape, particleAura, name -> {
+        manager.register(visualTheme = new VisualTheme(wings, cape, particleAura, name -> {
             particleTrail.setTheme(name);
             auraRings.theme.set(name);
             hitEffects.theme.set(name);

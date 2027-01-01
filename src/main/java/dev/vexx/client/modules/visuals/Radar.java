@@ -7,6 +7,7 @@ import dev.vexx.client.game.Target;
 import dev.vexx.client.gui.Renderer;
 import dev.vexx.client.hud.HudModule;
 import dev.vexx.client.hud.HudModule.Line;
+import dev.vexx.client.util.ColorUtil;
 import java.util.List;
 
 /** A top-down radar in a screen corner. Up on the radar is the way you are facing. */
@@ -44,12 +45,12 @@ public final class Radar extends HudModule {
 
     @Override
     public void render(Renderer r, GameSnapshot g, int sw, int sh, boolean editing) {
-        float s = size.getFloat() * Math.min(1f, sw / 700f);
+        float s = size.getFloat() * effectiveScale(sw);
         float x = posX.getFloat() / 100f * Math.max(0, sw - s), y = posY.getFloat() / 100f * Math.max(0, sh - s);
         setBounds(x, y, s, s);
         float cx = x + s / 2f, cy = y + s / 2f, rad = s / 2f - 4f;
-        r.fillRoundRect(x, y, s, s, 6, 0xB00D0D0E);
-        r.strokeRoundRect(x, y, s, s, 6, 1f, 0xFF3A3A40);
+        if (background.get()) r.fillRoundRect(x, y, s, s, 6, 0xB00D0D0E);
+        r.strokeRoundRect(x, y, s, s, 6, 1f, ColorUtil.withAlpha(accent.get(), 80));
         r.fillRoundRect(cx - 0.5f, y + 4, 1, s - 8, 0, 0x33FFFFFF);
         r.fillRoundRect(x + 4, cy - 0.5f, s - 8, 1, 0, 0x33FFFFFF);
         r.pushClip(x + 1, y + 1, s - 2, s - 2);
@@ -71,6 +72,6 @@ public final class Radar extends HudModule {
             r.fillRoundRect((float) (cx + px) - 2, (float) (cy + py) - 2, 4, 4, 2, dotColor(t.kind()));
         }
         r.popClip();
-        r.fillRoundRect(cx - 2.5f, cy - 2.5f, 5, 5, 2.5f, 0xFFB8B8C0);
+        r.fillRoundRect(cx - 2.5f, cy - 2.5f, 5, 5, 2.5f, accent.get());
     }
 }

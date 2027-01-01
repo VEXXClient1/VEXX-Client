@@ -38,6 +38,13 @@ public final class LogoutSpots extends Module implements Overlay {
 
     public List<Spot> spots() { return List.copyOf(spots); }
 
+    /** Forgets everything: positions mean nothing in another world, dimension or server. */
+    public void reset() {
+        spots.clear();
+        last.clear();
+        have = false;
+    }
+
     /** Updates the tracking from this frame's targets. Separate from drawing so it can be tested. */
     public void track(GameSnapshot g) {
         if (have && Math.hypot(g.camX() - lastCx, g.camZ() - lastCz) > 40) last.clear(); // teleport or dimension change

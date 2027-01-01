@@ -32,14 +32,14 @@ import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.passive.PassiveEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.Monster;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
 /** Reads the game once per frame into an immutable {@link GameSnapshot}. */
 public final class McGameView {
-    private static final double MAX_DISTANCE = 160.0;
+    private static final double MAX_DISTANCE = 256.0;
 
     private McGameView() {}
 
@@ -60,8 +60,8 @@ public final class McGameView {
             if (e == player || !e.isAlive() || e.squaredDistanceTo(player) > MAX_DISTANCE * MAX_DISTANCE) continue;
             Target.Kind kind;
             if (e instanceof PlayerEntity) kind = Target.Kind.PLAYER;
-            else if (e instanceof HostileEntity) kind = Target.Kind.HOSTILE;
-            else if (e instanceof PassiveEntity) kind = Target.Kind.PASSIVE;
+            else if (e instanceof Monster) kind = Target.Kind.HOSTILE;
+            else if (e instanceof MobEntity) kind = Target.Kind.PASSIVE; // animals, villagers, fish, bats, golems
             else if (e instanceof ItemEntity) kind = Target.Kind.ITEM;
             else continue;
             Vec3d pos = e.getLerpedPos(tickDelta);
@@ -149,6 +149,7 @@ public final class McGameView {
         }
         List<EffectInfo> effects = new ArrayList<>();
         for (StatusEffectInstance e : p.getStatusEffects()) {
+            if (!e.shouldShowIcon()) continue; // hidden effects, such as the one Fullbright adds
             effects.add(new EffectInfo(e.getEffectType().value().getName().getString(), e.getAmplifier(), e.getDuration()));
         }
         Map<String, Integer> counts = new HashMap<>();

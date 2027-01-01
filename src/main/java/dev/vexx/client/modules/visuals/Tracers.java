@@ -41,6 +41,7 @@ public final class Tracers extends Module implements Overlay {
                 default -> t.y() + t.height() / 2.0;
             };
             float[] s = p.project(t.x(), y, t.z());
+            if (s == null) s = p.edgeTowards(t.x(), y, t.z()); // behind you: point to the screen edge
             if (s == null) continue;
             int col = color.get();
             if (fade.get()) col = ColorUtil.mulAlpha(col, (float) Math.max(0.25, 1.0 - d / range.get() * 0.75));

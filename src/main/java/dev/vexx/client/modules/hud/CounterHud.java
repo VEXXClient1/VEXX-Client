@@ -19,9 +19,11 @@ public abstract class CounterHud extends HudModule {
         this.label = label;
     }
 
+    protected final boolean hidden(int count) { return count == 0 && hideZero.get(); }
+
     @Override protected List<Line> lines(GameSnapshot g) {
         int n = g.player().count(key);
-        if (n == 0 && hideZero.get()) return List.of();
+        if (hidden(n)) return List.of();
         return List.of(new Line(label, String.valueOf(n)));
     }
 

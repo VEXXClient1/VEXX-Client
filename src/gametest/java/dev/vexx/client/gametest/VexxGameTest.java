@@ -82,6 +82,7 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("every visual module at once", () -> everyVisual(ctx, reg, sp));
             phase("donut smp modules", () -> donut(ctx, reg, sp));
             phase("combat modules", () -> combat(ctx, reg, sp));
+            phase("module repairs", () -> repairs(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
             phase("categories and layouts", () -> categories(ctx, reg));
             phase("resolutions", () -> resolutions(ctx));
@@ -2650,6 +2651,182 @@ public class VexxGameTest implements FabricClientGameTest {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private static dev.vexx.client.hud.HudModule hud(ModuleRegistry reg, String id) {
+        return (dev.vexx.client.hud.HudModule) reg.manager.get(id).orElseThrow();
+    }
+
+    /** One real check for each module bug that was fixed. */
+    private void repairs(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        ctx.runOnClient(mc -> reg.manager.resetAll());
+        sp.getServer().runCommand("gamemode survival @a");
+        sp.getServer().runCommand("difficulty normal");
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(-60f); });
+        ctx.waitTicks(20);
+
+        // Auto Clicker keeps the rate that was asked for
+        Module clicker = reg.manager.get("auto_clicker").orElseThrow();
+        var ac = (dev.vexx.client.modules.combat.AutoClicker) clicker;
+        ctx.runOnClient(mc -> { setting(clicker, "CPS", 8); setting(clicker, "Variation", 0); clicker.setEnabled(true); });
+        ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(5);
+        long t0 = System.currentTimeMillis();
+        int c0 = ctx.computeOnClient(mc -> ac.clicks());
+        ctx.waitTicks(200);
+        int clicks = ctx.computeOnClient(mc -> ac.clicks()) - c0;
+        double seconds = (System.currentTimeMillis() - t0) / 1000.0, wanted = Math.min(8 * seconds, 200);
+        ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.runOnClient(mc -> clicker.setEnabled(false));
+        check(Math.abs(clicks - wanted) <= wanted * 0.1, "Auto Clicker at 8 CPS makes " + clicks + " clicks in " + String.format("%.1f", seconds) + " s (wanted about " + Math.round(wanted) + ")");
+
+        // Trigger Bot's Reach shortens the range
+        Module trigger = reg.manager.get("trigger_bot").orElseThrow();
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        spawnHusk(ctx, sp, 0, 2.6);
+        float start = huskHealth(ctx, false);
+        ctx.runOnClient(mc -> { setting(trigger, "Reach", 2.0); trigger.setEnabled(true); });
+        ctx.waitTicks(40);
+        check(start > 0 && huskHealth(ctx, true) == start, "Trigger Bot with Reach 2 leaves a husk about 2.7 blocks away alone");
+        ctx.runOnClient(mc -> setting(trigger, "Reach", 3.0));
+        ctx.waitTicks(40);
+        check(huskHealth(ctx, true) < start, "Trigger Bot with Reach 3 hits the same husk");
+        ctx.runOnClient(mc -> trigger.setEnabled(false));
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+
+        // monsters that are not "hostile entities" in the game's code are seen
+        double[] me = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        String[] kinds = {"slime", "phantom", "ghast", "squid"};
+        for (int i = 0; i < kinds.length; i++) sp.getServer().runCommand(String.format(java.util.Locale.ROOT,
+                "summon minecraft:%s %.2f %.2f %.2f {NoAI:1b,PersistenceRequired:1b}", kinds[i], me[0] - 9 + i * 6, me[1] + 4, me[2] + 10));
+        ctx.waitTicks(20);
+        String seen = ctx.computeOnClient(mc -> dev.vexx.client.mc.McGameView.snapshot(mc, 1f, false, false).targets().stream()
+                .map(t -> t.name() + "=" + t.kind()).collect(java.util.stream.Collectors.joining(",")));
+        check(seen.contains("Slime=HOSTILE") && seen.contains("Phantom=HOSTILE") && seen.contains("Ghast=HOSTILE") && seen.contains("Squid=PASSIVE"),
+                "slimes, phantoms, ghasts and squid are all seen (" + seen + ")");
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+        ctx.waitTicks(30);
+
+        // Tracers point to a target behind you
+        Module tracers = reg.manager.get("tracers").orElseThrow();
+        ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
+        spawnHusk(ctx, sp, 0, -5);
+        ctx.waitTicks(20);
+        Path without = ctx.takeScreenshot("repair_tracer_off");
+        ctx.runOnClient(mc -> { setting(tracers, "Hostile mobs", true); setting(tracers, "Thickness", 4); tracers.setEnabled(true); });
+        ctx.waitTicks(10);
+        Path with = ctx.takeScreenshot("repair_tracer_behind");
+        check(changed(without, with) > 0.0001, "Tracers draws a line towards a husk behind you");
+        ctx.runOnClient(mc -> tracers.setEnabled(false));
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+
+        // Radar: Scale, Background and Colour do something. Keystrokes: Background does.
+        var radar = hud(reg, "radar");
+        ctx.runOnClient(mc -> radar.setEnabled(true));
+        ctx.waitTicks(20);
+        float w1 = ctx.computeOnClient(mc -> radar.bounds()[2]);
+        Path radarPlain = ctx.takeScreenshot("repair_radar");
+        ctx.runOnClient(mc -> radar.background.set(false));
+        ctx.waitTicks(10);
+        Path radarBare = ctx.takeScreenshot("repair_radar_no_background");
+        ctx.runOnClient(mc -> { radar.scale.set(1.5); radar.accent.set(0xFFFF4040); });
+        ctx.waitTicks(10);
+        float w2 = ctx.computeOnClient(mc -> radar.bounds()[2]);
+        ctx.takeScreenshot("repair_radar_scaled_red");
+        check(Math.abs(w2 - w1 * 1.5f) < 1f, "Radar Scale 1.5 makes the radar half as big again (" + w1 + " to " + w2 + ")");
+        check(changed(radarPlain, radarBare) > 0.001, "Radar Background off removes the panel");
+        ctx.runOnClient(mc -> radar.setEnabled(false));
+        var keys = hud(reg, "keystrokes");
+        ctx.runOnClient(mc -> keys.setEnabled(true));
+        ctx.waitTicks(20);
+        Path keysPlain = ctx.takeScreenshot("repair_keys");
+        ctx.runOnClient(mc -> keys.background.set(false));
+        ctx.waitTicks(10);
+        check(changed(keysPlain, ctx.takeScreenshot("repair_keys_no_background")) > 0.001, "Keystrokes Background off removes the key panels");
+        ctx.runOnClient(mc -> keys.setEnabled(false));
+
+        // Inventory Counter hides when asked
+        var inventory = hud(reg, "inventory_counter");
+        sp.getServer().runCommand("clear @a");
+        ctx.runOnClient(mc -> { setting(inventory, "Hide at zero", true); inventory.setEnabled(true); });
+        ctx.waitTicks(20);
+        check(ctx.computeOnClient(mc -> inventory.shownLines().isEmpty()), "Inventory Counter hides with an empty inventory");
+        sp.getServer().runCommand("give @a minecraft:dirt");
+        ctx.waitTicks(20);
+        check(ctx.computeOnClient(mc -> inventory.shownLines().size() == 1), "and shows again with an item");
+        ctx.runOnClient(mc -> inventory.setEnabled(false));
+        sp.getServer().runCommand("clear @a");
+
+        // Fullbright stays out of the Potion HUD; effects without an end say so
+        var potions = hud(reg, "potion_hud");
+        Module bright = reg.manager.get("fullbright").orElseThrow();
+        sp.getServer().runCommand("effect clear @a");
+        ctx.runOnClient(mc -> { bright.setEnabled(true); potions.setEnabled(true); });
+        ctx.waitTicks(20);
+        check(ctx.computeOnClient(mc -> mc.player.hasStatusEffect(net.minecraft.entity.effect.StatusEffects.NIGHT_VISION) && potions.shownLines().isEmpty()),
+                "Fullbright is on and the Potion HUD does not list it");
+        sp.getServer().runCommand("effect give @a minecraft:speed infinite");
+        ctx.waitTicks(20);
+        String lines = ctx.computeOnClient(mc -> potions.shownLines().toString());
+        check(lines.contains("\u221e"), "an endless effect is shown as endless (" + lines + ")");
+        ctx.takeScreenshot("repair_potion_hud");
+        ctx.runOnClient(mc -> { bright.setEnabled(false); potions.setEnabled(false); });
+        sp.getServer().runCommand("effect clear @a");
+        ctx.waitTicks(10);
+
+        // Flight: no fall damage, and creative-style flight survives switching it off where it should
+        Module flight = reg.manager.get("flight").orElseThrow();
+        sp.getServer().runCommand("execute as @a at @s run tp @s ~ ~20 ~");
+        ctx.waitTicks(60);
+        float hurt = ctx.computeOnClient(mc -> mc.player.getHealth());
+        check(hurt < 20f, "control: a 20 block fall without Flight hurts (health " + hurt + ")");
+        sp.getServer().runCommand("effect give @a minecraft:instant_health 1 10");
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> flight.setEnabled(true));
+        ctx.waitTicks(5);
+        sp.getServer().runCommand("execute as @a at @s run tp @s ~ ~20 ~");
+        ctx.waitTicks(3);
+        ctx.runOnClient(mc -> { mc.player.getAbilities().flying = true; mc.player.sendAbilitiesUpdate(); });
+        ctx.waitTicks(20);
+        check(ctx.computeOnClient(mc -> mc.player.getAbilities().flying && !mc.player.isOnGround()), "Flight holds you in the air");
+        ctx.getInput().holdKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+        for (int i = 0; i < 40 && !ctx.computeOnClient(mc -> mc.player.isOnGround()); i++) ctx.waitTicks(5);
+        ctx.getInput().releaseKey(GLFW.GLFW_KEY_LEFT_SHIFT);
+        ctx.waitTicks(20);
+        float after = ctx.computeOnClient(mc -> mc.player.getHealth());
+        check(ctx.computeOnClient(mc -> mc.player.isOnGround()) && after == 20f, "flying down and landing does no damage (health " + after + ")");
+        ctx.runOnClient(mc -> flight.setEnabled(false));
+        sp.getServer().runCommand("gamemode spectator @a");
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> flight.setEnabled(true));
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> flight.setEnabled(false));
+        ctx.waitTicks(10);
+        check(ctx.computeOnClient(mc -> mc.player.getAbilities().allowFlying && mc.player.getAbilities().flying),
+                "turning Flight off in spectator mode leaves spectator flight alone");
+        sp.getServer().runCommand("gamemode survival @a");
+        ctx.waitTicks(40);
+
+        // Logout Spots are forgotten in another dimension
+        var spots = reg.logoutSpots;
+        ctx.runOnClient(mc -> {
+            var g = dev.vexx.client.mc.McGameView.snapshot(mc, 1f, false, false);
+            var other = new dev.vexx.client.game.Target(999999, dev.vexx.client.game.Target.Kind.PLAYER, g.playerX() + 3, g.playerY(), g.playerZ(), 0.6f, 1.8f, "Alex", 20, 20);
+            spots.track(new dev.vexx.client.game.GameSnapshot(true, true, g.camX(), g.camY(), g.camZ(), 0, 0, 70, g.playerX(), g.playerY(), g.playerZ(), 60, 0, 0, false, false, g.nowMs(), java.util.List.of(other)));
+            spots.track(new dev.vexx.client.game.GameSnapshot(true, true, g.camX(), g.camY(), g.camZ(), 0, 0, 70, g.playerX(), g.playerY(), g.playerZ(), 60, 0, 0, false, false, g.nowMs(), java.util.List.of()));
+        });
+        check(ctx.computeOnClient(mc -> spots.spots().size() == 1), "a player who vanishes leaves a Logout Spot");
+        double[] home = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        sp.getServer().runCommand("gamemode spectator @a");
+        sp.getServer().runCommand("execute in minecraft:the_nether run tp @a 0 100 0");
+        ctx.waitTicks(100);
+        check(ctx.computeOnClient(mc -> spots.spots().isEmpty()), "the spot is forgotten in the Nether");
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT, "execute in minecraft:overworld run tp @a %.2f %.2f %.2f", home[0], home[1], home[2]));
+        ctx.waitTicks(100);
+        sp.getServer().runCommand("gamemode survival @a");
+        ctx.runOnClient(mc -> reg.manager.resetAll());
+        ctx.waitTicks(40);
+    }
 
     private void phase(String name, Runnable body) {
         System.out.println("[VexxGameTest] --- " + name);
