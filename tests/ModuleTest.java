@@ -151,7 +151,7 @@ public class ModuleTest {
             Preview2D pn = fresh(); reg.frame.render(pn, snap(true, tgt(2, Target.Kind.HOSTILE, 0, 6, "Z")), SW, SH);
             check("tracers: hostile off by default", diff(pn.img, base) == 0);
             Preview2D pb = fresh(); reg.frame.render(pb, snap(true, tgt(3, Target.Kind.PLAYER, 0, -6, "B")), SW, SH);
-            check("tracers: a target behind you gets a line to the screen edge", diff(pb.img, base) > 0);
+            check("tracers: a target behind you gets a line to the screen edge", (pb.img.getRGB(500, SH * 3 / 4) != base.getRGB(500, SH * 3 / 4) || pb.img.getRGB(499, SH * 3 / 4) != base.getRGB(499, SH * 3 / 4)));
             Setting.Mode origin = (Setting.Mode) reg.manager.get("tracers").get().settings().stream().filter(s -> s.name.equals("Origin")).findFirst().get();
             origin.set("Crosshair"); Preview2D pc = fresh(); reg.frame.render(pc, snap(true, t1), SW, SH);
             check("tracers: crosshair origin changes where lines start", diffIn(pc.img, base, 490, 300, 510, 340) > 0 && diffIn(pv.img, base, 490, 300, 510, 340) == 0);

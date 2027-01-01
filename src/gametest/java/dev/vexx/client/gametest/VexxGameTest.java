@@ -2712,11 +2712,13 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.runOnClient(mc -> { mc.player.setYaw(0f); mc.player.setPitch(0f); });
         spawnHusk(ctx, sp, 0, -5);
         ctx.waitTicks(20);
+        ctx.runOnClient(mc -> mc.particleManager.clearParticles());
+        ctx.waitTicks(2);
         Path without = ctx.takeScreenshot("repair_tracer_off");
         ctx.runOnClient(mc -> { setting(tracers, "Hostile mobs", true); setting(tracers, "Thickness", 4); tracers.setEnabled(true); });
         ctx.waitTicks(10);
         Path with = ctx.takeScreenshot("repair_tracer_behind");
-        check(changed(without, with) > 0.0001, "Tracers draws a line towards a husk behind you");
+        check(changed(without, with) > 0.001, "Tracers draws a visible line towards a husk behind you (" + String.format("%.4f", changed(without, with)) + " of the screen)");
         ctx.runOnClient(mc -> tracers.setEnabled(false));
         sp.getServer().runCommand("kill @e[type=!minecraft:player]");
 
