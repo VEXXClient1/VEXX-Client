@@ -2810,12 +2810,14 @@ public class VexxGameTest implements FabricClientGameTest {
         // Logout Spots are forgotten in another dimension
         var spots = reg.logoutSpots;
         ctx.runOnClient(mc -> {
+            spots.reset(); // an earlier phase leaves a spot of its own
             var g = dev.vexx.client.mc.McGameView.snapshot(mc, 1f, false, false);
             var other = new dev.vexx.client.game.Target(999999, dev.vexx.client.game.Target.Kind.PLAYER, g.playerX() + 3, g.playerY(), g.playerZ(), 0.6f, 1.8f, "Alex", 20, 20);
             spots.track(new dev.vexx.client.game.GameSnapshot(true, true, g.camX(), g.camY(), g.camZ(), 0, 0, 70, g.playerX(), g.playerY(), g.playerZ(), 60, 0, 0, false, false, g.nowMs(), java.util.List.of(other)));
             spots.track(new dev.vexx.client.game.GameSnapshot(true, true, g.camX(), g.camY(), g.camZ(), 0, 0, 70, g.playerX(), g.playerY(), g.playerZ(), 60, 0, 0, false, false, g.nowMs(), java.util.List.of()));
         });
-        check(ctx.computeOnClient(mc -> spots.spots().size() == 1), "a player who vanishes leaves a Logout Spot");
+        int made = ctx.computeOnClient(mc -> spots.spots().size());
+        check(made == 1, "a player who vanishes leaves a Logout Spot (" + made + ")");
         double[] home = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
         sp.getServer().runCommand("gamemode spectator @a");
         sp.getServer().runCommand("execute in minecraft:the_nether run tp @a 0 100 0");
