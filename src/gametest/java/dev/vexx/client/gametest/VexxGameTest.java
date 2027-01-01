@@ -1466,6 +1466,33 @@ public class VexxGameTest implements FabricClientGameTest {
         return all.toString();
     }
 
+    /**
+     * The blocks that differ between two readings of {@link #blocksAround}, by name and place. Grass and dirt turning
+     * into each other is the game's own doing (the ground under the removed showcase blocks grows back), so it is
+     * only noted.
+     */
+    private static String changes(String before, String after, int reach) {
+        if (before.equals(after)) return "";
+        String[] a = before.split(","), b = after.split(",");
+        int side = reach * 2 + 1, high = 19, grass = 0;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < a.length; i++) {
+            if (a[i].equals(b[i])) continue;
+            var was = net.minecraft.block.Block.getStateFromRawId(Integer.parseInt(a[i]));
+            var now = net.minecraft.block.Block.getStateFromRawId(Integer.parseInt(b[i]));
+            boolean wasSoil = was.isOf(net.minecraft.block.Blocks.GRASS_BLOCK) || was.isOf(net.minecraft.block.Blocks.DIRT);
+            boolean nowSoil = now.isOf(net.minecraft.block.Blocks.GRASS_BLOCK) || now.isOf(net.minecraft.block.Blocks.DIRT);
+            if (wasSoil && nowSoil) {
+                grass++;
+                continue;
+            }
+            if (out.length() < 300) out.append(was.getBlock().getName().getString()).append(" -> ").append(now.getBlock().getName().getString())
+                    .append(" at ").append(i / (high * side) - reach).append(' ').append(i / side % high - 2).append(' ').append(i % side - reach).append("; ");
+        }
+        if (grass > 0) System.out.println("[VexxGameTest] INFO grass grew or died on " + grass + " block(s) during the preview");
+        return out.toString();
+    }
+
     private void press(ClientGameTestContext ctx, Module m, String row, int button) {
         ctx.runOnClient(mc -> {
             for (var s : m.settings()) if (s.name.equals(row)) ((dev.vexx.client.core.Setting.Action) s).press(button);
@@ -1820,7 +1847,8 @@ public class VexxGameTest implements FabricClientGameTest {
         ctx.takeScreenshot("tex_close_preview");
 
         String after = sp.getServer().computeOnServer(server -> blocksAround(server, me[0], oy, me[2], 24));
-        check(before.equals(after), "no block in the world changed while the textured preview was shown");
+        String changed = changes(before, after, 24);
+        check(changed.isEmpty(), "no block in the world changed while the textured preview was shown " + changed);
         ctx.runOnClient(mc -> base.setEnabled(false));
         ctx.waitTicks(10);
         check(dev.vexx.client.mc.TexturedBase.gpuBytes == 0, "switching off frees the graphics memory");
@@ -1891,7 +1919,8 @@ public class VexxGameTest implements FabricClientGameTest {
         check(dev.vexx.client.mc.TexturedBase.fallbackBlocks == 0, "signs, banners, beds, heads and pots all have real shapes (" + dev.vexx.client.mc.TexturedBase.fallbackBlocks + " left as outlines)");
         check(near < bare * 0.5, "they look like the real ones (difference " + String.format("%.1f", near) + " against " + String.format("%.1f", bare) + " for nothing there)");
         textureStats("shape showcase");
-        check(before.equals(sp.getServer().computeOnServer(server -> blocksAround(server, me[0], o[1], me[2], 24))), "previewing those shapes changed no block");
+        String shapeChanges = changes(before, sp.getServer().computeOnServer(server -> blocksAround(server, me[0], o[1], me[2], 24)), 24);
+        check(shapeChanges.isEmpty(), "previewing those shapes changed no block " + shapeChanges);
 
         // the reminder must not cover the Direction HUD
         ctx.runOnClient(mc -> { mc.options.hudHidden = false; base.label.set(true); reg.manager.get("direction_hud").orElseThrow().setEnabled(true); });
