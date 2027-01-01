@@ -148,6 +148,11 @@ public class FakeBaseTest {
         check("Base: a broken file is skipped and kept", Files.exists(dir.resolve("broken.base.json")));
 
         ConfigManager cfg = new ConfigManager(Files.createTempDirectory("cfg"), reg.manager);
+        for (double[] c : new double[][]{{1, 45, 100}, {1, 75, 100}, {1, 60, 60}, {2, 45, 45}}) {
+            var old = com.google.gson.JsonParser.parseString("{\"version\":" + (int) c[0] + ",\"modules\":{\"fake_base\":{\"settings\":{\"Opacity\":" + c[1] + "}}}}").getAsJsonObject();
+            new dev.vexx.client.core.ConfigManager(java.nio.file.Path.of("unused"), reg.manager).apply(old);
+            check("Base: a version " + (int) c[0] + " config with opacity " + c[1] + " loads as " + c[2], base.opacity.get() == c[2]);
+        }
         java.util.List<float[]> hud = java.util.List.of(new float[]{100, 2, 80, 22}, new float[]{100, 27, 80, 10});
         check("Base: the reminder sits below HUD elements in its way", dev.vexx.client.modules.visuals.FakeBase.clearOf(hud, 90, 100, 15) == 40f
                 && dev.vexx.client.modules.visuals.FakeBase.clearOf(hud, 300, 100, 15) == 4f);
