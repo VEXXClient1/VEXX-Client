@@ -29,6 +29,7 @@ public final class AuraRings extends Module implements SoftCosmetic, Previewable
 
     public AuraRings() {
         super("aura_rings", "Aura Rings", "Smooth rings of light around you. Visible to you in third person. Right-click to preview.", Restriction.NONE, Category.VISUALS);
+        colour.showWhen(() -> theme.get().equals(Tones.CUSTOM));
     }
 
     /** The rings around a player standing at (x, y, z) at a moment in time. */

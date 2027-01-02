@@ -49,7 +49,13 @@ public class AtmosphereTest {
         int with = a.dome(6000, 1000).size();
         check("the dome is cached between frames", a.dome(6000, 1010) == a.dome(6000, 1020));
         a.clouds.set(false);
-        check("turning a setting off takes effect at once", a.dome(6000, 1030).size() < with);
+        // rebuilt off the calling thread, so it arrives a moment later rather than stalling this frame
+        int after = a.dome(6000, 1030).size();
+        for (int i = 0; i < 400 && after >= with; i++) {
+            try { Thread.sleep(5); } catch (InterruptedException e) { throw new RuntimeException(e); }
+            after = a.dome(6000, 1031).size();
+        }
+        check("turning a setting off takes effect within moments", after < with);
         a.clouds.set(true);
         long t0 = System.nanoTime();
         for (int i = 0; i < 40; i++) a.dome(18000, 5000 + i * 60L);

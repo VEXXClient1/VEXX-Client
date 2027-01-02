@@ -38,6 +38,8 @@ public final class CustomCape extends Module implements WorldCosmetic, Previewab
 
     public CustomCape() {
         super("custom_cape", "Custom Cape", "A cloth cape in your own colours that streams behind you as you move. Visible to you in third person. Client side only.", Restriction.NONE, Category.VISUALS);
+        colour.showWhen(() -> theme.get().equals(Tones.CUSTOM));
+        colour2.showWhen(() -> theme.get().equals(Tones.CUSTOM));
     }
 
     /** Cloth vertices in model pixels (x across, y up from the feet, z forward) for a given lean (radians) and time. */

@@ -75,6 +75,7 @@ public final class ClickGui {
     private float midScroll, rightScroll, midMax, rightMax;
     private Setting<?> expanded;
     private Module listening;
+    private boolean listeningAlt;
     private final Map<AnimKey, Smooth> anims = new HashMap<>();
     private final Map<Setting.Color, float[]> hsv = new HashMap<>();
     private final List<Hit> hits = new ArrayList<>();
@@ -431,6 +432,7 @@ public final class ClickGui {
 
             y = keybindRow(r, m, ix, y, iw);
             for (Setting<?> s : m.settings()) {
+                if (!s.visible()) continue;
                 if (s instanceof Setting.Bool b) y = boolRow(r, b, ix, y, iw);
                 else if (s instanceof Setting.Num n) y = numRow(r, n, ix, y, iw);
                 else if (s instanceof Setting.Mode md) y = modeRow(r, md, ix, y, iw);
@@ -486,6 +488,7 @@ public final class ClickGui {
         y += 6;
         y = keybindRow(r, m, x, y, w);
         for (Setting<?> st : m.settings()) {
+            if (!st.visible()) continue;
             if (st instanceof Setting.Bool b) y = boolRow(r, b, x, y, w);
             else if (st instanceof Setting.Num n) y = numRow(r, n, x, y, w);
             else if (st instanceof Setting.Mode md) y = modeRow(r, md, x, y, w);
@@ -758,15 +761,22 @@ public final class ClickGui {
     // ---------------------------------------------------------------- setting rows
 
     private float keybindRow(Renderer r, Module m, float x, float y, float w) {
-        boolean listen = listening == m;
-        String label = listen ? "Press a key..." : keyName(m.keybind());
+        y = keyRow(r, m, false, "Keybind", x, y, w);
+        if (m.altKeyLabel() != null) y = keyRow(r, m, true, m.altKeyLabel(), x, y, w);
+        return y;
+    }
+
+    private float keyRow(Renderer r, Module m, boolean alt, String caption, float x, float y, float w) {
+        boolean listen = listening == m && listeningAlt == alt;
+        String label = listen ? "Press a key..." : keyName(alt ? m.altKeybind() : m.keybind());
         float bw = Math.max(54, r.textWidth(label, 0.8f) + 18);
-        r.drawText("Keybind", x, y + (24 - r.lineHeight(0.85f)) / 2f, theme.text(), 0.85f);
+        r.drawText(caption, x, y + (24 - r.lineHeight(0.85f)) / 2f, theme.text(), 0.85f);
         r.fillRoundRect(x + w - bw, y + 2, bw, 20, 6, theme.panelAlt());
         r.strokeRoundRect(x + w - bw, y + 2, bw, 20, 6, 1f, listen ? theme.accent() : theme.outline());
         r.drawText(label, x + w - bw + (bw - r.textWidth(label, 0.8f)) / 2f, y + 2 + (20 - r.lineHeight(0.8f)) / 2f,
                 listen ? theme.accent() : theme.textDim(), 0.8f);
-        addHit(x + w - bw, y + 2, bw, 20, (mx, my) -> listening = m, () -> m.setKeybind(-1));
+        addHit(x + w - bw, y + 2, bw, 20, (mx, my) -> { listening = m; listeningAlt = alt; },
+                () -> { if (alt) m.setAltKeybind(-1); else m.setKeybind(-1); });
         if (hov(x, y, w, 24)) tooltip = "Click to set a key. Right-click to clear.";
         return y + 28;
     }
@@ -1272,6 +1282,7 @@ public final class ClickGui {
         if (lx < ox || lx > ox + curW || ly < oy || ly > oy + curH) return false;
         searchFocus = false;
         Module wasListening = listening;
+        boolean wasAlt = listeningAlt;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (lx < h.x || lx >= h.x + h.w || ly < h.y || ly >= h.y + h.h) continue;
@@ -1283,7 +1294,7 @@ public final class ClickGui {
             } else {
                 continue;
             }
-            if (listening == wasListening) listening = null;
+            if (listening == wasListening && listeningAlt == wasAlt) listening = null;
             return true;
         }
         listening = null;
@@ -1331,8 +1342,8 @@ public final class ClickGui {
         }
         if (listening != null) {
             if (key == 256) { /* escape cancels */ }
-            else if (key == 259) listening.setKeybind(-1);
-            else listening.setKeybind(key);
+            else if (listeningAlt) listening.setAltKeybind(key == 259 ? -1 : key);
+            else listening.setKeybind(key == 259 ? -1 : key);
             listening = null;
             return true;
         }

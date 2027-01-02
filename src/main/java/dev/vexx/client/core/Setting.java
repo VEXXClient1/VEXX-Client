@@ -18,6 +18,13 @@ public abstract class Setting<T> {
         this.defaultValue = defaultValue;
     }
 
+    private java.util.function.BooleanSupplier shownWhen;
+
+    /** Lists this setting in the menu only while the condition holds. Its value is kept and saved either way. */
+    public final void showWhen(java.util.function.BooleanSupplier condition) { shownWhen = condition; }
+
+    public final boolean visible() { return shownWhen == null || shownWhen.getAsBoolean(); }
+
     public T get() {
         return value;
     }

@@ -44,6 +44,9 @@ public final class CustomSkies extends Module implements Previewable, HookDepend
 
     public CustomSkies() {
         super("custom_skies", "Sky Mod", "Replaces the sky with a custom colour preset: Sunset, Aurora, Nebula, Lightning and more.", Restriction.NONE, Category.VISUALS);
+        animSpeed.showWhen(() -> SkyPreset.byName(preset.get()).style() != SkyPreset.Style.NONE);
+        flashes.showWhen(() -> preset.get().equals(SkyPreset.LIGHTNING.name()));
+        flashStrength.showWhen(() -> preset.get().equals(SkyPreset.LIGHTNING.name()) && flashes.get());
     }
 
     @Override public String hook() { return HookStatus.SKY; }

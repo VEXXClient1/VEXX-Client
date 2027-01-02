@@ -50,6 +50,11 @@ public final class SkyAtmosphere extends Module implements Previewable {
 
     public SkyAtmosphere() {
         super("sky_atmosphere", "Atmosphere", "Lit clouds, sunrise and sunset glow, stars, aurora and soft haze. Right-click to preview.", Restriction.NONE, Category.VISUALS);
+        tint.showWhen(() -> !look.get().equals("Natural"));
+        for (Setting<?> s : List.of(hideBlockClouds, cover, opacity, drift)) s.showWhen(clouds::get);
+        stars.showWhen(() -> !look.get().equals("Overcast"));
+        for (Setting<?> s : List.of(starAmount, twinkle, shooting)) s.showWhen(() -> stars.get() && !look.get().equals("Overcast"));
+        aurora.showWhen(() -> look.get().equals("Aurora"));
     }
 
     private SkyScape.Params params(String lookName, long ticks, double seconds) {
@@ -58,19 +63,27 @@ public final class SkyAtmosphere extends Module implements Previewable {
                 glow.getFloat() / 100f, aurora.getFloat() / 100f, tint.getFloat() / 100f);
     }
 
+    /** How many times the dome was built on the thread that asked for it (only the very first should be). For tests. */
+    public volatile int waitedBuilds;
+
     /**
-     * The dome for this moment. A changed setting rebuilds it at once; drifting clouds and stars are refreshed ten
-     * times a second on a background thread, so a frame never waits for them.
+     * The dome for this moment. Only the first one is built while the caller waits. After that every rebuild, whether
+     * for a changed setting or for drifting clouds and stars (ten times a second), happens on a background thread and
+     * the last picture is shown meanwhile, so dragging a slider never stalls a frame.
      */
     public List<SoftQuad> dome(long ticks, long nowMs) {
         StringBuilder key = new StringBuilder();
         for (var s : settings()) key.append(s.get()).append(',');
-        boolean changed = !key.toString().equals(cachedKey);
-        if (changed || (nowMs - cachedAt >= 100 || nowMs < cachedAt) && building.compareAndSet(false, true)) {
+        String wanted = key.toString();
+        boolean due = !wanted.equals(cachedKey) || nowMs - cachedAt >= 100 || nowMs < cachedAt;
+        boolean first = cached.isEmpty();
+        // while a build is running a newer change waits; the key stays different, so it is built straight afterwards
+        if (first || due && building.compareAndSet(false, true)) {
             SkyScape.Params p = params(look.get(), ticks, (nowMs % 3_600_000L) / 1000.0);
             cachedAt = nowMs;
-            cachedKey = key.toString();
-            if (changed) {
+            cachedKey = wanted;
+            if (first) {
+                waitedBuilds++;
                 cached = SkyScape.build(p, COLS, ROWS);
             } else {
                 BUILDER.execute(() -> {

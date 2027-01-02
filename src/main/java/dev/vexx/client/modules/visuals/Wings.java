@@ -46,6 +46,8 @@ public final class Wings extends Module implements WorldCosmetic, Previewable {
 
     public Wings() {
         super("wings", "Wings", "Flapping 3D wings on your back. Visible to you in third person. Right-click to preview.", Restriction.NONE, Category.VISUALS);
+        custom.showWhen(() -> scheme.get().equals(Tones.CUSTOM));
+        custom2.showWhen(() -> scheme.get().equals(Tones.CUSTOM));
     }
 
     @Override public boolean lingering() { return open > 0; }

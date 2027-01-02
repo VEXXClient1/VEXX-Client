@@ -52,6 +52,7 @@ public final class VexxClient implements ClientModInitializer {
         gui = new ClickGui(registry.manager);
         config = new ConfigManager(FabricLoader.getInstance().getConfigDir().resolve("vexxclient"), registry.manager);
         config.registerSettings("gui", gui.guiSettings());
+        config.afterApply(registry.visualTheme::noteLoaded);
         config.load();
         McBaseWorld baseWorld = new McBaseWorld();
         registry.fakeBase.connect(baseWorld, baseWorld, FabricLoader.getInstance().getConfigDir().resolve("vexxclient").resolve("bases"));
@@ -225,10 +226,16 @@ public final class VexxClient implements ClientModInitializer {
 
         if (mc.currentScreen == null) {
             for (Module m : registry.manager.all()) {
-                if (m.keybind() < 0) continue;
-                boolean now = down(window, m.keybind());
-                if (now && !moduleKeyWasDown.getOrDefault(m.id, false)) m.toggle();
-                moduleKeyWasDown.put(m.id, now);
+                if (m.keybind() >= 0) {
+                    boolean now = down(window, m.keybind());
+                    if (now && !moduleKeyWasDown.getOrDefault(m.id, false)) m.keyPressed();
+                    moduleKeyWasDown.put(m.id, now);
+                }
+                if (m.altKeybind() >= 0) {
+                    boolean now = down(window, m.altKeybind());
+                    if (now && !moduleKeyWasDown.getOrDefault(m.id + "#2", false)) m.altKeyPressed();
+                    moduleKeyWasDown.put(m.id + "#2", now);
+                }
             }
         }
         baseKeys(mc, mc.currentScreen == null && mc.player != null);

@@ -15,11 +15,15 @@ public final class EspStyle {
     public final Setting.Num fillOpacity;
     public final Setting.Num lineWidth;
 
-    public EspStyle(int defaultColor) {
-        this.color = new Setting.Color("Colour", "Colour used for this visual.", defaultColor);
-        this.style = new Setting.Mode("Style", "Draw an outline, a filled box, or both.", "Both", "Outline", "Filled", "Both");
-        this.fillOpacity = new Setting.Num("Fill opacity", "How solid the filled part is, in percent.", 25, 0, 100, 1);
-        this.lineWidth = new Setting.Num("Line width", "Thickness of the outline.", 1.5, 0.5, 4.0, 0.25);
+    public EspStyle(int defaultColor) { this("", defaultColor); }
+
+    /** {@code prefix} names a second set in the same module, such as "Chest" for "Chest colour". */
+    public EspStyle(String prefix, int defaultColor) {
+        boolean p = !prefix.isEmpty();
+        this.color = new Setting.Color(p ? prefix + " colour" : "Colour", "Colour used for " + (p ? "chests." : "this visual."), defaultColor);
+        this.style = new Setting.Mode(p ? prefix + " style" : "Style", "Draw an outline, a filled box, or both.", "Both", "Outline", "Filled", "Both");
+        this.fillOpacity = new Setting.Num(p ? prefix + " fill opacity" : "Fill opacity", "How solid the filled part is, in percent.", 25, 0, 100, 1);
+        this.lineWidth = new Setting.Num(p ? prefix + " line width" : "Line width", "Thickness of the outline.", 1.5, 0.5, 4.0, 0.25);
     }
 
     public List<Setting<?>> all() {

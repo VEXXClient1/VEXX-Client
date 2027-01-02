@@ -66,6 +66,9 @@ public final class VisualTheme extends Module implements Previewable {
         else if (!applied.equals(theme.get())) apply(theme.get());
     }
 
+    /** After a config or profile is loaded: its colours stand as saved, so the saved theme is only noted. */
+    public void noteLoaded() { applied = theme.get(); }
+
     @Override public String previewTitle() { return "Visual theme"; }
 
     @Override public List<Previewable.Item> previewItems() {

@@ -54,6 +54,7 @@ public final class HitEffects extends Module implements SoftCosmetic, Overlay, P
 
     public HitEffects() {
         super("hit_effects", "Hit Effects", "A burst, ring, slash or sparks where your hit lands. Visual only. Right-click to preview.", Restriction.NONE, Category.VISUALS);
+        colour.showWhen(() -> theme.get().equals(Tones.CUSTOM));
     }
 
     /** Records a hit at a world position. Its clock starts when it is first drawn. */

@@ -34,6 +34,8 @@ public final class ParticleAura extends Module implements WorldCosmetic, Preview
 
     public ParticleAura() {
         super("particle_aura", "Particle Aura", "Orbiting sparks, halo, helix, embers, stars or a vortex around you. Right-click to preview.", Restriction.NONE, Category.VISUALS);
+        colour.showWhen(() -> theme.get().equals(Tones.CUSTOM));
+        colour2.showWhen(() -> theme.get().equals(Tones.CUSTOM));
     }
 
     public static int blend(int a, int b, double t) {

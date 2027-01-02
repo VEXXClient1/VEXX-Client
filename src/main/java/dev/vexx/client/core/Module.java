@@ -50,6 +50,21 @@ public abstract class Module {
     public int keybind() { return keybind; }
     public void setKeybind(int key) { this.keybind = key; }
 
+    // A second key, only for modules that name one (see altKeyLabel).
+    private int altKeybind = -1;
+
+    /** The name of this module's second keybind, or null when it has none. */
+    public String altKeyLabel() { return null; }
+
+    public int altKeybind() { return altKeybind; }
+    public void setAltKeybind(int key) { this.altKeybind = key; }
+
+    /** What the module's keybind does. */
+    public void keyPressed() { toggle(); }
+
+    /** What the second keybind does. */
+    public void altKeyPressed() { }
+
     /** False for a module that is a choice rather than something that is on or off; the menu then shows no switch. */
     public boolean hasSwitch() { return true; }
 

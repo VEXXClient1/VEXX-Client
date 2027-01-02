@@ -25,6 +25,8 @@ public final class ColourGrading extends Module implements UnderHud {
 
     public ColourGrading() {
         super("colour_grading", "Colour Grading", "Tints and fades the whole picture, with a vignette and brightness control. Drawn over the finished frame, so it is not a shader.", Restriction.NONE, Category.VISUALS);
+        custom.showWhen(() -> preset.get().equals("Custom"));
+        bars.showWhen(() -> preset.get().equals("Cinematic"));
     }
 
     @Override

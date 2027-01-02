@@ -64,6 +64,7 @@ public final class ModuleManager {
         for (Module m : allView) {
             m.setEnabled(false);
             m.setKeybind(-1);
+            m.setAltKeybind(-1);
             for (Setting<?> s : m.settings()) s.reset();
         }
     }

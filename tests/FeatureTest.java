@@ -371,8 +371,9 @@ public class FeatureTest {
             check("storage ESP: silent on a server that is not permitted", diff(base, frame(r, snap(false, chest))) == 0);
             check("storage ESP: runs on a permitted server", diff(base, frame(r, snap(false, chest).withPlayer(ps(Keys.NONE, null, 1f, true, false, false, 20)))) > 100);
 
-            ModuleRegistry rc = new ModuleRegistry(); enable(rc, "chest_esp");
-            check("chest ESP: draws chests but not barrels", diff(base, frame(rc, snap(true, chest))) > 100 && diff(base, frame(rc, snap(true, barrel))) == 0);
+            ModuleRegistry rc = new ModuleRegistry(); enable(rc, "storage_esp");
+            ((dev.vexx.client.core.Setting.Mode) mod(rc, "storage_esp").settings().get(0)).set("Chests only");
+            check("storage ESP, chests only: draws chests but not barrels", diff(base, frame(rc, snap(true, chest))) > 100 && diff(base, frame(rc, snap(true, barrel))) == 0);
 
             ModuleRegistry rh = new ModuleRegistry(); enable(rh, "hitbox_visualiser");
             check("hitbox visualiser: outlines players and mobs, not chests", diff(base, frame(rh, snap(true, steve))) > 100 && diff(base, frame(rh, snap(true, chest))) == 0);
@@ -557,7 +558,7 @@ public class FeatureTest {
             Set<String> ids = new HashSet<>();
             for (Module m : r.manager.all()) ids.add(m.id);
             check("registry: every new module is registered", ids.containsAll(List.of("aim_assist", "trigger_bot", "auto_clicker", "kill_aura", "sprint", "step", "flight",
-                    "storage_esp", "chest_esp", "hitbox_visualiser", "attack_indicator", "radar", "logout_spots", "zoom", "custom_fov",
+                    "storage_esp", "hitbox_visualiser", "attack_indicator", "radar", "logout_spots", "zoom", "custom_fov",
                     "armour_hud", "potion_hud", "keystrokes", "target_hud", "totem_counter", "crystal_counter", "inventory_counter", "nearby_players", "speed_display")));
             boolean allRestricted = true;
             for (String id : List.of("aim_assist", "trigger_bot", "auto_clicker", "kill_aura", "step"))

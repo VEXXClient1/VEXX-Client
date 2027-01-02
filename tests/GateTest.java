@@ -39,7 +39,7 @@ public class GateTest {
     }
 
     static final String[] THROUGH_WALL = {"player_esp", "entity_esp", "tracers", "radar", "nametags", "hitbox_visualiser",
-            "logout_spots", "custom_models", "storage_esp", "chest_esp", "hole_esp"};
+            "logout_spots", "custom_models", "storage_esp", "hole_esp"};
 
     static int drawn(String id, GameSnapshot g) {
         ModuleRegistry reg = new ModuleRegistry();
@@ -67,7 +67,7 @@ public class GateTest {
 
         // The same world once permitted: the ones with something to show do draw (hole/logout need other data, so are checked separately).
         GameSnapshot ok = world(false, true), solo = world(true, false);
-        for (String id : new String[]{"player_esp", "entity_esp", "tracers", "radar", "nametags", "hitbox_visualiser", "custom_models", "chest_esp", "storage_esp"}) {
+        for (String id : new String[]{"player_esp", "entity_esp", "tracers", "radar", "nametags", "hitbox_visualiser", "custom_models", "storage_esp"}) {
             check(id + " draws on a permitted server", drawn(id, ok) > 0);
             check(id + " draws in singleplayer", drawn(id, solo) > 0);
         }

@@ -40,6 +40,10 @@ public final class ParticleTrail extends Module implements WorldCosmetic, Previe
 
     public ParticleTrail() {
         super("particle_trail", "Particle Trail", "Leaves a ribbon, sparks or footsteps behind you as you move. Right-click to preview.", Restriction.NONE, Category.VISUALS);
+        colour.showWhen(() -> theme.get().equals(Tones.CUSTOM));
+        colour2.showWhen(() -> theme.get().equals(Tones.CUSTOM));
+        spacing.showWhen(() -> List.of("Sparkle", "Shards", "Footsteps").contains(style.get()));
+        height.showWhen(() -> !style.get().equals("Footsteps"));
     }
 
     @Override protected void onDisable() {

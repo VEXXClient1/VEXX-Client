@@ -95,6 +95,8 @@ public final class FakeBase extends Module implements BulkCosmetic, Overlay, Pre
     public FakeBase() {
         super("fake_base", "Fake Base", "Shows a saved base as a see-through picture only you can see. No blocks are placed. Right-click for layouts.",
                 Restriction.NONE, Category.VISUALS);
+        outlines.showWhen(this::textured);
+        edges.showWhen(() -> !textured());
     }
 
     /** What the game needs to draw the textured preview: where its minimum corner is and how to show it. */

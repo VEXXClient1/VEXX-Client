@@ -24,7 +24,7 @@ import java.util.stream.Stream;
  */
 public final class ConfigManager {
     private static final System.Logger LOG = System.getLogger("VexxClient");
-    private static final int FORMAT_VERSION = 2;
+    private static final int FORMAT_VERSION = 3;
     private static final Pattern PROFILE_NAME = Pattern.compile("[A-Za-z0-9_\\- ]{1,32}");
     private static final String EXPORT_PREFIX = "VEXX1:";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -32,6 +32,7 @@ public final class ConfigManager {
     private final Path dir;
     private final ModuleManager modules;
     private final Map<String, List<Setting<?>>> extras = new LinkedHashMap<>();
+    private Runnable afterApply = () -> { };
 
     public ConfigManager(Path dir, ModuleManager modules) {
         this.dir = dir;
@@ -42,6 +43,9 @@ public final class ConfigManager {
     public void registerSettings(String section, List<Setting<?>> settings) {
         extras.put(section, settings);
     }
+
+    /** Runs each time saved settings have been put in place (start-up, profiles, import). */
+    public void afterApply(Runnable task) { afterApply = task; }
 
     public Path mainFile() { return dir.resolve("config.json"); }
 
@@ -60,6 +64,7 @@ public final class ConfigManager {
             JsonObject o = new JsonObject();
             o.addProperty("enabled", m.isEnabled());
             o.addProperty("key", m.keybind());
+            if (m.altKeyLabel() != null) o.addProperty("key2", m.altKeybind());
             JsonObject s = new JsonObject();
             for (Setting<?> setting : m.settings()) s.add(setting.name, setting.toJson());
             o.add("settings", s);
@@ -88,6 +93,7 @@ public final class ConfigManager {
             try {
                 JsonObject o = mods.getAsJsonObject(id);
                 if (o.has("key")) m.setKeybind(o.get("key").getAsInt());
+                if (o.has("key2")) m.setAltKeybind(o.get("key2").getAsInt());
                 if (o.has("settings")) {
                     JsonObject s = o.getAsJsonObject("settings");
                     for (Setting<?> setting : m.settings()) {
@@ -105,21 +111,68 @@ public final class ConfigManager {
                 LOG.log(System.Logger.Level.WARNING, "Skipping malformed entry for module " + id);
             }
         }
+        afterApply.run();
     }
 
     /**
      * Brings an older file up to date without touching anything the player chose.
      * Version 2: Fake Base previews are solid by default; an untouched old default (45 or 75) moves to 100.
+     * Version 3: Chest ESP became part of Storage ESP.
      */
     private static void upgrade(JsonObject root) {
-        if (root.has("version") && root.get("version").getAsInt() >= 2) return;
+        int version = 1;
         try {
-            JsonObject s = root.getAsJsonObject("modules").getAsJsonObject("fake_base").getAsJsonObject("settings");
-            double opacity = s.get("Opacity").getAsDouble();
-            if (opacity == 45 || opacity == 75) s.addProperty("Opacity", 100.0);
+            if (root.has("version")) version = root.get("version").getAsInt();
         } catch (RuntimeException ex) {
-            // no Fake Base entry to upgrade
+            // an unreadable version is treated as the oldest
         }
+        if (version < 2) {
+            try {
+                JsonObject s = root.getAsJsonObject("modules").getAsJsonObject("fake_base").getAsJsonObject("settings");
+                double opacity = s.get("Opacity").getAsDouble();
+                if (opacity == 45 || opacity == 75) s.addProperty("Opacity", 100.0);
+            } catch (RuntimeException ex) {
+                // no Fake Base entry to upgrade
+            }
+        }
+        if (version < 3) {
+            try {
+                mergeChestEsp(root.getAsJsonObject("modules"));
+            } catch (RuntimeException ex) {
+                LOG.log(System.Logger.Level.WARNING, "Could not carry the old Chest ESP settings over");
+            }
+        }
+    }
+
+    /**
+     * Moves a saved "chest_esp" into "storage_esp": its look and range become the chest settings, what was switched on
+     * stays on, and its keybind becomes the chests key.
+     */
+    private static void mergeChestEsp(JsonObject mods) {
+        if (!mods.has("chest_esp")) return;
+        JsonObject chest = mods.remove("chest_esp").getAsJsonObject();
+        JsonObject storage = mods.has("storage_esp") ? mods.getAsJsonObject("storage_esp") : new JsonObject();
+        mods.add("storage_esp", storage);
+        JsonObject to = storage.has("settings") ? storage.getAsJsonObject("settings") : new JsonObject();
+        storage.add("settings", to);
+        if (chest.has("settings")) {
+            JsonObject from = chest.getAsJsonObject("settings");
+            for (String[] pair : new String[][]{{"Colour", "Chest colour"}, {"Style", "Chest style"}, {"Fill opacity", "Chest fill opacity"},
+                    {"Line width", "Chest line width"}, {"Range", "Chest range"}}) {
+                if (from.has(pair[0])) to.add(pair[1], from.get(pair[0]));
+            }
+        }
+        boolean chestOn = chest.has("enabled") && chest.get("enabled").getAsBoolean();
+        boolean storageOn = storage.has("enabled") && storage.get("enabled").getAsBoolean();
+        int chestKey = chest.has("key") ? chest.get("key").getAsInt() : -1;
+        int storageKey = storage.has("key") ? storage.get("key").getAsInt() : -1;
+        boolean sharedKey = chestKey >= 0 && chestKey == storageKey;
+        String show = chestOn && storageOn || sharedKey && !chestOn && !storageOn ? "All, chests separate"
+                : chestOn ? "Chests only" : "All storage";
+        to.addProperty("Show", show);
+        storage.addProperty("enabled", chestOn || storageOn);
+        storage.addProperty("key", storageKey);
+        storage.addProperty("key2", sharedKey ? -1 : chestKey);
     }
 
     private void applyExtras(JsonObject root) {

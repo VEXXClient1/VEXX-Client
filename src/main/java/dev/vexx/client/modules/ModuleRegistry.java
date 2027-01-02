@@ -27,7 +27,6 @@ import dev.vexx.client.modules.movement.SpeedDisplay;
 import dev.vexx.client.modules.movement.Sprint;
 import dev.vexx.client.modules.movement.Step;
 import dev.vexx.client.modules.visuals.AttackIndicator;
-import dev.vexx.client.modules.visuals.ChestEsp;
 import dev.vexx.client.modules.visuals.HitboxVisualiser;
 import dev.vexx.client.modules.visuals.LogoutSpots;
 import dev.vexx.client.modules.visuals.Radar;
@@ -125,8 +124,7 @@ public final class ModuleRegistry {
         manager.register(new Step());
         manager.register(new Flight());
         manager.register(new StorageEsp());
-        manager.register(new ChestEsp());
-        manager.register(radar);
+                manager.register(radar);
         manager.register(logoutSpots);
         manager.register(new HoleEsp());
         manager.register(crosshair);
