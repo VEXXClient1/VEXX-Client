@@ -21,3 +21,4 @@ java -Djava.awt.headless=true -cp "$OUT:$GSON" AtmosphereTest "${PREVIEW_DIR:-do
 java -Djava.awt.headless=true -cp "$OUT:$GSON" PolishTest src/main/resources/assets/vexxclient/textures/gui/logo.png "${PREVIEW_DIR:-docs}"
 java -Djava.awt.headless=true -cp "$OUT:$GSON" GalleryPerfTest
 java -Djava.awt.headless=true -cp "$OUT:$GSON" FakeBaseTest
+java -Djava.awt.headless=true -cp "$OUT:$GSON" RepairTest

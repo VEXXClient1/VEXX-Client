@@ -19,11 +19,16 @@ public final class AttackIndicator extends Module implements Overlay {
         super("attack_indicator", "Attack Indicators", "Shows your weapon charge under the crosshair.", Restriction.NONE, Category.COMBAT);
     }
 
+    private java.util.function.DoubleSupplier crosshairReach = () -> 0;
+
+    /** How far the custom crosshair reaches down, so the bar can sit below it. */
+    public void keepBelow(java.util.function.DoubleSupplier reach) { crosshairReach = reach; }
+
     @Override
     public void renderOverlay(Renderer r, GameSnapshot g, Projector p, int sw, int sh) {
         float c = ColorUtil.clamp01(g.player().attackCooldown());
         if (hideWhenFull.get() && c >= 0.999f) return;
-        float w = width.getFloat(), x = sw / 2f - w / 2f, y = sh / 2f + 14f;
+        float w = width.getFloat(), x = sw / 2f - w / 2f, y = sh / 2f + (float) Math.max(14, crosshairReach.getAsDouble() + 4);
         r.fillRoundRect(x, y, w, 4, 2, 0xAA000000);
         if (c > 0f) r.fillRoundRect(x, y, Math.max(2f, w * c), 4, 2, color.get());
     }

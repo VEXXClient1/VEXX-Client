@@ -95,6 +95,28 @@ public final class VexxClient implements ClientModInitializer {
     public static FovController fov() { return registry == null ? null : registry.fov; }
     public static boolean hidesVanillaCrosshair() { return registry != null && registry.crosshair.isEnabled(); }
 
+    /** From MouseMixin. Only presses in the world count, not clicks in menus. */
+    public static void mousePressed(int button) {
+        if (registry != null && MinecraftClient.getInstance().currentScreen == null) registry.cps.press(button, System.currentTimeMillis());
+    }
+
+    /** How many vanilla name tags were left off because VEXX labels that creature. For the in-game tests. */
+    public static volatile int vanillaNamesHidden;
+
+    /** True when Nametags is drawing its own label for this creature right now. */
+    public static boolean labelsEntity(net.minecraft.entity.Entity entity) {
+        if (registry == null) return false;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || entity == mc.player || mc.options.hudHidden) return false; // our labels are part of the HUD layer
+        if (!(entity instanceof net.minecraft.entity.LivingEntity) || !entity.isAlive() || !registry.nametags.isActive(environment(mc))) return false;
+        boolean player = entity instanceof net.minecraft.entity.player.PlayerEntity;
+        boolean mob = entity instanceof net.minecraft.entity.mob.MobEntity;
+        double distance = mc.player.getCameraPosVec(1f).distanceTo(entity.getBoundingBox().getCenter());
+        if (!registry.nametags.labels(player, mob, distance)) return false;
+        vanillaNamesHidden++;
+        return true;
+    }
+
     /** The environment Vexx modules are gated on, read from the live game. */
     private static PlayEnvironment environment(MinecraftClient mc) {
         String server = currentServer(mc);
@@ -322,6 +344,9 @@ public final class VexxClient implements ClientModInitializer {
             GameSnapshot g = McGameView.snapshot(mc, tickCounter.getTickProgress(true), left, right, registry.needs(env));
             Profiler.end("hud frame: world snapshot", sp, sa);
             long fp = Profiler.begin(), fa = fp != 0L ? Profiler.beginAlloc() : 0L;
+            // the charge bar the vanilla crosshair would have drawn, if the player has it set to show there
+            registry.crosshair.chargeBarWanted(mc.options.getAttackIndicator().getValue() == net.minecraft.client.option.AttackIndicator.CROSSHAIR
+                    && mc.options.getPerspective().isFirstPerson());
             registry.frame.render(r, g, w, h);
             Profiler.end("hud frame: overlays + HUD", fp, fa);
         }

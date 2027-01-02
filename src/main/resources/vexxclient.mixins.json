@@ -11,6 +11,8 @@
     "GameRendererMixin",
     "InGameHudMixin",
     "DrawContextAccessor",
+    "EntityRendererMixin",
+    "MouseMixin",
     "PlayerEntityRendererMixin",
     "PlayerEntityModelMixin"
   ],

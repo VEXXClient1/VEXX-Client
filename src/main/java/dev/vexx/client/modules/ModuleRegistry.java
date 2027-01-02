@@ -74,6 +74,9 @@ public final class ModuleRegistry {
     public final TimeChanger timeChanger = new TimeChanger();
     public final CustomModels customModels = new CustomModels();
     public VisualTheme visualTheme;
+    public final Nametags nametags = new Nametags();
+    public final CpsDisplay cps = new CpsDisplay();
+    public final AttackIndicator attackIndicator = new AttackIndicator();
     public final LogoutSpots logoutSpots = new LogoutSpots();
     public final Radar radar = new Radar();
     public final CustomCrosshair crosshair = new CustomCrosshair();
@@ -119,7 +122,7 @@ public final class ModuleRegistry {
         manager.register(new AutoClicker());
         manager.register(new KillAura());
         manager.register(new HitboxVisualiser());
-        manager.register(new AttackIndicator());
+        manager.register(attackIndicator);
         manager.register(new Sprint());
         manager.register(new Step());
         manager.register(new Flight());
@@ -128,6 +131,8 @@ public final class ModuleRegistry {
         manager.register(logoutSpots);
         manager.register(new HoleEsp());
         manager.register(crosshair);
+        crosshair.yieldChargeBarTo(attackIndicator::isEnabled);
+        attackIndicator.keepBelow(() -> crosshair.isEnabled() ? crosshair.reach() : 0);
         manager.register(customModels);
         ParticleAura particleAura = new ParticleAura();
         ParticleTrail particleTrail = new ParticleTrail();
@@ -174,10 +179,10 @@ public final class ModuleRegistry {
         manager.register(new PlayerEsp());
         manager.register(new EntityEsp());
         manager.register(new Tracers());
-        manager.register(new Nametags());
+        manager.register(nametags);
         manager.register(new Watermark());
         manager.register(new FpsCounter());
-        manager.register(new CpsDisplay());
+        manager.register(cps);
         manager.register(new PingDisplay());
         manager.register(new Coordinates());
         manager.register(new DirectionHud());

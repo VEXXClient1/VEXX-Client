@@ -38,13 +38,17 @@ public final class Nametags extends Module implements Overlay {
         return (float) Math.max(0.7, Math.min(1.3, 1.5 - distance * 0.02));
     }
 
+    /** Whether a creature of this sort, this far away, gets a label. */
+    public boolean labels(boolean player, boolean mob, double distance) {
+        return (player && players.get() || mob && mobs.get()) && distance <= range.get();
+    }
+
     @Override
     public void renderOverlay(Renderer r, GameSnapshot g, Projector p, int sw, int sh) {
         for (Target t : g.targets()) {
             boolean isMob = t.kind() == Target.Kind.HOSTILE || t.kind() == Target.Kind.PASSIVE;
-            if (!(t.kind() == Target.Kind.PLAYER && players.get()) && !(isMob && mobs.get())) continue;
             double d = g.distanceTo(t);
-            if (d > range.get()) continue;
+            if (!labels(t.kind() == Target.Kind.PLAYER, isMob, d)) continue;
             float[] s = p.project(t.x(), t.y() + t.height() + 0.35, t.z());
             if (s == null) continue;
             float sc = scaleFor(d) * size.getFloat();
