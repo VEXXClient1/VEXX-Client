@@ -70,9 +70,13 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("trail and aura styles in the world", () -> trailAndAura(ctx, reg, sp));
             phase("wing folding and settings", () -> wingSettings(ctx, reg, sp));
             phase("every remaining gallery card", () -> remainingCards(ctx, reg, sp));
+            phase("fake base: which blocks change and why", () -> blockChanges(ctx, reg, sp));
+            // from here to the end of the Fake Base phases the world is held still, so any block change is a real fault
+            randomTicks(sp, 0);
             phase("fake base", () -> fakeBase(ctx, reg, sp));
             phase("fake base textures", () -> fakeBaseTextures(ctx, reg, sp));
             phase("fake base shapes", () -> fakeBaseShapes(ctx, reg, sp));
+            randomTicks(sp, 3);
             phase("redesigned menu", () -> redesign(ctx, reg));
             phase("gui scales", () -> guiScales(ctx, reg));
             phase("schematic block types", () -> blockTypes(ctx, reg));
@@ -83,6 +87,11 @@ public class VexxGameTest implements FabricClientGameTest {
             phase("donut smp modules", () -> donut(ctx, reg, sp));
             phase("combat modules", () -> combat(ctx, reg, sp));
             phase("module repairs", () -> repairs(ctx, reg, sp));
+            phase("nametags show once", () -> nametagsOnce(ctx, reg, sp));
+            phase("charge bar and click counter", () -> barAndClicks(ctx, reg, sp));
+            phase("storage and chest boxes", () -> storageMerge(ctx, reg, sp));
+            phase("smooth sliders and hidden settings", () -> slidersAndHidden(ctx, reg));
+            phase("visual theme picker", () -> themePicker(ctx, reg, sp));
             phase("menu mouse and search", () -> menuMouse(ctx, reg));
             phase("categories and layouts", () -> categories(ctx, reg));
             phase("resolutions", () -> resolutions(ctx));
@@ -933,6 +942,378 @@ public class VexxGameTest implements FabricClientGameTest {
 
 
 
+    // ---------------------------------------------------------------- phase 2 repairs
+
+    /** The name the game would draw above this creature right now, or "" when it draws none. */
+    private String vanillaName(ClientGameTestContext ctx, Class<? extends net.minecraft.entity.LivingEntity> kind) {
+        return ctx.computeOnClient(mc -> {
+            for (var e : mc.world.getEntities()) {
+                if (e != mc.player && kind.isInstance(e)) {
+                    var state = mc.getEntityRenderDispatcher().getAndUpdateRenderState(e, 1f);
+                    return state.displayName == null ? "" : state.displayName.getString();
+                }
+            }
+            return "(not found)";
+        });
+    }
+
+    /** Pixels of a strong single colour inside a rectangle given in menu units (magenta or green). */
+    private int colourPixels(ClientGameTestContext ctx, Path shot, boolean magenta, float x0, float y0, float x1, float y1) {
+        double f = ctx.computeOnClient(mc -> mc.getWindow().getScaleFactor());
+        try {
+            BufferedImage img = ImageIO.read(shot.toFile());
+            int n = 0;
+            for (int y = Math.max(0, (int) (y0 * f)); y < Math.min(img.getHeight(), (int) (y1 * f)); y++)
+                for (int x = Math.max(0, (int) (x0 * f)); x < Math.min(img.getWidth(), (int) (x1 * f)); x++) {
+                    int c = img.getRGB(x, y), r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                    if (magenta ? r > 180 && g < 90 && b > 180 : g > 180 && r < 90 && b < 90) n++;
+                }
+            return n;
+        } catch (IOException ex) { throw new IllegalStateException(ex); }
+    }
+
+    private void tapKey(ClientGameTestContext ctx, int key) {
+        ctx.getInput().holdKey(key);
+        ctx.waitTicks(3);
+        ctx.getInput().releaseKey(key);
+        ctx.waitTicks(3);
+    }
+
+    private void standStill(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        ctx.runOnClient(mc -> {
+            reg.manager.resetAll();
+            mc.setScreen(null);
+            mc.options.hudHidden = false;
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON);
+            mc.particleManager.clearParticles();
+            mc.player.setYaw(0f); mc.player.setPitch(0f);
+        });
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+        sp.getServer().runCommand("time set 6000");
+        ctx.waitTicks(30);
+    }
+
+    private void nametagsOnce(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("gamemode creative @a");
+        standStill(ctx, reg, sp);
+        var tags = reg.nametags;
+        double[] me = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT,
+                "summon minecraft:husk %.2f %.2f %.2f {NoAI:1b,PersistenceRequired:1b,CustomNameVisible:1b,CustomName:\"Vexx Husk\"}", me[0], me[1], me[2] + 6));
+        ctx.waitTicks(20);
+        var husk = net.minecraft.entity.mob.HuskEntity.class;
+        check(vanillaName(ctx, husk).equals("Vexx Husk"), "with Nametags off the game draws the husk's name (" + vanillaName(ctx, husk) + ")");
+        ctx.takeScreenshot("p2_nametag_mob_off");
+        ctx.runOnClient(mc -> { setting(tags, "Mobs", true); tags.setEnabled(true); });
+        int before = VexxClient.vanillaNamesHidden;
+        ctx.waitTicks(20);
+        check(VexxClient.vanillaNamesHidden > before, "while drawing real frames the game's name tag is left off (" + (VexxClient.vanillaNamesHidden - before) + " times)");
+        check(vanillaName(ctx, husk).isEmpty(), "with Nametags on the game draws no second name");
+        ctx.takeScreenshot("p2_nametag_mob_on");
+        ctx.runOnClient(mc -> setting(tags, "Mobs", false));
+        ctx.waitTicks(5);
+        check(vanillaName(ctx, husk).equals("Vexx Husk"), "with Mobs switched off in Nametags the vanilla name is back");
+        ctx.runOnClient(mc -> { setting(tags, "Mobs", true); setting(tags, "Range", 8); });
+        sp.getServer().runCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.2f %.2f %.2f", me[0], me[1], me[2] + 14));
+        ctx.waitTicks(20);
+        check(vanillaName(ctx, husk).equals("Vexx Husk"), "beyond the Nametags range the vanilla name stays");
+        ctx.runOnClient(mc -> { setting(tags, "Range", 96); mc.options.hudHidden = true; });
+        ctx.waitTicks(5);
+        check(vanillaName(ctx, husk).equals("Vexx Husk"), "with the HUD hidden (F1) the vanilla name is not taken away");
+        ctx.runOnClient(mc -> { mc.options.hudHidden = false; tags.setEnabled(false); });
+        ctx.waitTicks(5);
+        check(vanillaName(ctx, husk).equals("Vexx Husk"), "switching Nametags off brings the vanilla name back");
+
+        // another player
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+        ctx.runOnClient(mc -> {
+            var dummy = new net.minecraft.client.network.OtherClientPlayerEntity(mc.world,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "VexxDummy"));
+            dummy.refreshPositionAndAngles(mc.player.getX(), mc.player.getY(), mc.player.getZ() + 5.0, 180f, 0f);
+            mc.world.addEntity(dummy);
+        });
+        ctx.waitTicks(20);
+        var player = net.minecraft.client.network.OtherClientPlayerEntity.class;
+        check(vanillaName(ctx, player).contains("VexxDummy"), "with Nametags off another player has the game's name tag");
+        ctx.takeScreenshot("p2_nametag_player_off");
+        ctx.runOnClient(mc -> tags.setEnabled(true));
+        ctx.waitTicks(20);
+        check(vanillaName(ctx, player).isEmpty(), "with Nametags on another player's name shows only once");
+        ctx.takeScreenshot("p2_nametag_player_on");
+        ctx.runOnClient(mc -> {
+            tags.setEnabled(false);
+            for (var pl : new ArrayList<>(mc.world.getPlayers())) if (pl != mc.player) mc.world.removeEntity(pl.getId(), net.minecraft.entity.Entity.RemovalReason.DISCARDED);
+            reg.manager.resetAll();
+        });
+        ctx.waitTicks(10);
+    }
+
+    /** Swings once and counts the custom charge bar's pixels shortly afterwards. */
+    private int chargeBarAfterSwing(ClientGameTestContext ctx, ModuleRegistry reg, String name) {
+        ctx.waitTicks(40);
+        ctx.getInput().pressMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(6);
+        Path shot = ctx.takeScreenshot(name);
+        float[] at = ctx.computeOnClient(mc -> new float[]{mc.getWindow().getScaledWidth() / 2f,
+                reg.crosshair.chargeBarTop(mc.getWindow().getScaledHeight() / 2f)});
+        return colourPixels(ctx, shot, true, at[0] - 9, at[1] - 1, at[0] + 9, at[1] + 5);
+    }
+
+    private void barAndClicks(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("gamemode survival @a");
+        standStill(ctx, reg, sp);
+        sp.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:stone_axe");
+        ctx.runOnClient(mc -> mc.player.setPitch(-60f));
+        var cross = reg.crosshair;
+        ctx.runOnClient(mc -> {
+            ((dev.vexx.client.core.Setting.Color) cross.settings().stream().filter(x -> x.name.equals("Colour")).findFirst().orElseThrow()).set(0xFFFF00FF);
+            cross.setEnabled(true);
+        });
+        int bar = chargeBarAfterSwing(ctx, reg, "p2_bar_default");
+        check(bar > 10, "with the custom crosshair on, the weapon charge bar shows after a swing (" + bar + " pixels)");
+        ctx.waitTicks(40);
+        Path charged = ctx.takeScreenshot("p2_bar_charged");
+        float[] at = ctx.computeOnClient(mc -> new float[]{mc.getWindow().getScaledWidth() / 2f, cross.chargeBarTop(mc.getWindow().getScaledHeight() / 2f)});
+        check(colourPixels(ctx, charged, true, at[0] - 9, at[1] - 1, at[0] + 9, at[1] + 5) == 0, "the bar goes once the weapon is charged");
+        ctx.runOnClient(mc -> { setting(cross, "Size", 20); setting(cross, "Gap", 10); });
+        int big = chargeBarAfterSwing(ctx, reg, "p2_bar_big_crosshair");
+        float[] clear = ctx.computeOnClient(mc -> new float[]{cross.chargeBarTop(0), cross.reach()});
+        check(big > 10 && clear[0] >= clear[1] + 4, "with the largest crosshair the bar moves below it without overlapping (bar top " + clear[0] + " under centre, crosshair reaches " + clear[1] + ")");
+        ctx.runOnClient(mc -> mc.options.getAttackIndicator().setValue(net.minecraft.client.option.AttackIndicator.OFF));
+        check(chargeBarAfterSwing(ctx, reg, "p2_bar_option_off") == 0, "with the game's Attack Indicator option Off, no bar is drawn");
+        ctx.runOnClient(mc -> mc.options.getAttackIndicator().setValue(net.minecraft.client.option.AttackIndicator.HOTBAR));
+        check(chargeBarAfterSwing(ctx, reg, "p2_bar_option_hotbar") == 0, "set to Hotbar, the game keeps its own hotbar bar and none is added under the crosshair");
+        ctx.runOnClient(mc -> { mc.options.getAttackIndicator().setValue(net.minecraft.client.option.AttackIndicator.CROSSHAIR); reg.attackIndicator.setEnabled(true); });
+        check(chargeBarAfterSwing(ctx, reg, "p2_bar_with_indicators") == 0, "with Attack Indicators on, only its bar is drawn, not a second one");
+        ctx.runOnClient(mc -> { reg.attackIndicator.setEnabled(false); cross.setEnabled(false); reg.manager.resetAll(); });
+        ctx.waitTicks(5);
+        check(chargeBarAfterSwing(ctx, reg, "p2_bar_vanilla") == 0, "with the custom crosshair off, only the game's own indicator is drawn");
+
+        // ---- CPS: presses with no tick between press and release, looking at the sky with an empty hand ----
+        sp.getServer().runCommand("clear @a");
+        var cps = reg.cps;
+        ctx.runOnClient(mc -> cps.setEnabled(true));
+        ctx.waitTicks(40);
+        check(shown(cps).contains("0 | 0"), "CPS starts at nothing (" + shown(cps) + ")");
+        for (int i = 0; i < 6; i++) { ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT); ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT); }
+        for (int i = 0; i < 3; i++) { ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); }
+        ctx.waitTicks(1);
+        String counted = shown(cps);
+        ctx.takeScreenshot("p2_cps_counted");
+        check(counted.contains("6 | 3"), "6 left and 3 right clicks are counted as exactly that (" + counted + ")");
+        try { Thread.sleep(1200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        ctx.waitTicks(5);
+        check(shown(cps).contains("0 | 0"), "a second later they have dropped off (" + shown(cps) + ")");
+        ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        ctx.waitTicks(6);
+        String held = shown(cps);
+        ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        check(held.contains("1 | 0"), "holding the button is one click (" + held + ")");
+        try { Thread.sleep(1200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        ctx.runOnClient(mc -> VexxClient.openMenu(mc));
+        ctx.waitTicks(20);
+        for (int i = 0; i < 4; i++) { ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_RIGHT); }
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        ctx.waitTicks(2);
+        check(shown(cps).contains("0 | 0"), "clicks in the menu are not counted (" + shown(cps) + ")");
+        ctx.runOnClient(mc -> { cps.setEnabled(false); reg.manager.resetAll(); mc.player.setPitch(0f); });
+        sp.getServer().runCommand("gamemode creative @a");
+        ctx.waitTicks(5);
+    }
+
+    private void storageMerge(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        standStill(ctx, reg, sp);
+        int[] me = ctx.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
+        String chestAt = (me[0] - 2) + " " + me[1] + " " + (me[2] + 6), barrelAt = (me[0] + 2) + " " + me[1] + " " + (me[2] + 6);
+        sp.getServer().runCommand("setblock " + chestAt + " minecraft:chest");
+        sp.getServer().runCommand("setblock " + barrelAt + " minecraft:barrel");
+        ctx.runOnClient(mc -> mc.player.setPitch(12f));
+        ctx.waitTicks(30);
+        var storage = reg.manager.get("storage_esp").orElseThrow();
+        java.util.function.BiConsumer<String, Integer> colour = (name, value) -> storage.settings().stream().filter(x -> x.name.equals(name))
+                .forEach(x -> ((dev.vexx.client.core.Setting.Color) x).set(value));
+        Runnable paint = () -> ctx.runOnClient(mc -> {
+            colour.accept("Colour", 0xFF00FF00); colour.accept("Chest colour", 0xFFFF00FF);
+            setting(storage, "Style", "Outline"); setting(storage, "Chest style", "Outline");
+            setting(storage, "Line width", 4); setting(storage, "Chest line width", 4);
+        });
+        paint.run();
+        float[] screen = ctx.computeOnClient(mc -> new float[]{mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight()});
+        java.util.function.BiFunction<String, String, int[]> look = (mode, name) -> {
+            ctx.runOnClient(mc -> { setting(storage, "Show", mode); storage.setEnabled(true); });
+            ctx.waitTicks(20);
+            Path shot = ctx.takeScreenshot(name);
+            // {green, magenta} on the left half of the picture, then on the right half (the barrel is drawn on the left: +X is left when facing +Z)
+            return new int[]{colourPixels(ctx, shot, false, 0, 0, screen[0] / 2, screen[1]), colourPixels(ctx, shot, true, 0, 0, screen[0] / 2, screen[1]),
+                    colourPixels(ctx, shot, false, screen[0] / 2, 0, screen[0], screen[1]), colourPixels(ctx, shot, true, screen[0] / 2, 0, screen[0], screen[1])};
+        };
+        int[] all = look.apply("All storage", "p2_storage_all");
+        check(all[0] > 20 && all[2] > 20 && all[1] + all[3] == 0, "All storage boxes the chest and the barrel in the storage colour " + java.util.Arrays.toString(all));
+        int[] chests = look.apply("Chests only", "p2_storage_chests_only");
+        check(chests[3] > 20 && chests[0] + chests[2] + chests[1] == 0, "Chests only boxes just the chest, in the chest colour " + java.util.Arrays.toString(chests));
+        int[] both = look.apply("All, chests separate", "p2_storage_separate");
+        check(both[3] > 20 && both[0] > 20 && both[2] == 0, "All, chests separate boxes the chest in its own colour and the barrel in the storage colour " + java.util.Arrays.toString(both));
+        ctx.runOnClient(mc -> storage.setEnabled(false));
+        ctx.waitTicks(10);
+        Path off = ctx.takeScreenshot("p2_storage_off");
+        check(colourPixels(ctx, off, false, 0, 0, screen[0], screen[1]) + colourPixels(ctx, off, true, 0, 0, screen[0], screen[1]) == 0, "switched off, no boxes remain");
+
+        // an old configuration with both modules and both keys, loaded for real
+        try {
+            Path profiles = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("vexxclient").resolve("profiles");
+            java.nio.file.Files.createDirectories(profiles);
+            java.nio.file.Files.writeString(profiles.resolve("phase2old.json"), "{\"version\":2,\"modules\":{"
+                    + "\"storage_esp\":{\"enabled\":false,\"key\":" + GLFW.GLFW_KEY_J + ",\"settings\":{\"Range\":32.0}},"
+                    + "\"chest_esp\":{\"enabled\":false,\"key\":" + GLFW.GLFW_KEY_K + ",\"settings\":{\"Colour\":\"#FFFF00FF\",\"Range\":64.0}}}}");
+        } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+        ctx.runOnClient(mc -> {
+            try { VexxClient.config().loadProfile("phase2old"); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+        });
+        String keys = ctx.computeOnClient(mc -> storage.keybind() + "/" + storage.altKeybind());
+        check(keys.equals(GLFW.GLFW_KEY_J + "/" + GLFW.GLFW_KEY_K), "an old config keeps both keybinds (" + keys + ")");
+        java.util.function.Supplier<String> state = () -> ctx.computeOnClient(mc -> (storage.isEnabled() ? "on " : "off ")
+                + storage.settings().get(0).get());
+        tapKey(ctx, GLFW.GLFW_KEY_K);
+        check(state.get().equals("on Chests only"), "the old Chest ESP key shows chests only (" + state.get() + ")");
+        tapKey(ctx, GLFW.GLFW_KEY_J);
+        check(state.get().equals("on All, chests separate"), "then the old Storage ESP key adds the rest (" + state.get() + ")");
+        tapKey(ctx, GLFW.GLFW_KEY_K);
+        check(state.get().equals("on All storage"), "the chest key takes the separate chest boxes away again (" + state.get() + ")");
+        tapKey(ctx, GLFW.GLFW_KEY_J);
+        check(state.get().startsWith("off"), "and the storage key switches the rest off (" + state.get() + ")");
+
+        ctx.runOnClient(mc -> { VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.PANELS); VexxClient.openMenu(mc); VexxClient.gui().inspect(storage); });
+        ctx.waitTicks(25);
+        ctx.takeScreenshot("p2_storage_menu");
+        ctx.runOnClient(mc -> { mc.setScreen(null); reg.manager.resetAll(); VexxClient.gui().layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); mc.player.setPitch(0f); });
+        sp.getServer().runCommand("setblock " + chestAt + " air");
+        sp.getServer().runCommand("setblock " + barrelAt + " air");
+        ctx.waitTicks(10);
+    }
+
+    private static dev.vexx.client.core.Setting<?> settingOf(Module m, String name) {
+        return m.settings().stream().filter(x -> x.name.equals(name)).findFirst().orElseThrow();
+    }
+
+    /** Whether the open menu actually draws a row for this setting (slider and list rows report their place). */
+    private boolean drawnInMenu(ClientGameTestContext ctx, Module m, String name) {
+        ctx.runOnClient(mc -> VexxClient.gui().widgetPos.clear());
+        ctx.waitTicks(5);
+        return ctx.computeOnClient(mc -> VexxClient.gui().widgetPos.containsKey(settingOf(m, name)));
+    }
+
+    private void slidersAndHidden(ClientGameTestContext ctx, ModuleRegistry reg) {
+        var gui = VexxClient.gui();
+        var air = reg.atmosphere;
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); air.setEnabled(true); mc.player.setPitch(-35f); gui.layout.set(dev.vexx.client.gui.ClickGui.PANELS); VexxClient.openMenu(mc); gui.inspect(air); });
+        ctx.waitTicks(40);
+        float[] w = widget(ctx, settingOf(air, "Cloud cover"));
+        if (check(w != null, "the Atmosphere menu shows the Cloud cover slider")) {
+            ctx.takeScreenshot("p2_atmosphere_before_drag");
+            int built = air.waitedBuilds;
+            double from = ((dev.vexx.client.core.Setting.Num) settingOf(air, "Cloud cover")).get();
+            long[] worst = {0};
+            ctx.getInput().setCursorPos(w[0] + w[2] * 0.1f, w[1]);
+            ctx.waitTicks(2);
+            ctx.getInput().holdMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            for (int step = 1; step <= 20; step++) {
+                ctx.getInput().setCursorPos(w[0] + w[2] * (0.1f + 0.04f * step), w[1]);
+                ctx.waitTicks(1);
+                long took = ctx.computeOnClient(mc -> {
+                    long t0 = System.nanoTime();
+                    air.dome(mc.world.getTimeOfDay(), System.currentTimeMillis());
+                    return System.nanoTime() - t0;
+                });
+                worst[0] = Math.max(worst[0], took);
+            }
+            ctx.getInput().releaseMouse(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            ctx.waitTicks(20);
+            double to = ((dev.vexx.client.core.Setting.Num) settingOf(air, "Cloud cover")).get();
+            ctx.takeScreenshot("p2_atmosphere_after_drag");
+            check(to > from + 30, "dragging the slider with the mouse moves the value (" + from + " to " + to + ")");
+            check(air.waitedBuilds == built, "not one frame waited for the sky to be rebuilt during the drag (" + (air.waitedBuilds - built) + " waits; longest sky call " + worst[0] / 1000 + " us)");
+        }
+        ctx.runOnClient(mc -> mc.setScreen(null));
+        ctx.waitTicks(20);
+        ctx.runOnClient(mc -> setting(air, "Cloud cover", 0));
+        ctx.waitTicks(20);
+        Path clearSky = ctx.takeScreenshot("p2_atmosphere_cover_0");
+        ctx.runOnClient(mc -> setting(air, "Cloud cover", 100));
+        ctx.waitTicks(20);
+        check(changed(clearSky, ctx.takeScreenshot("p2_atmosphere_cover_100")) > 0.02, "the new setting does reach the sky");
+        ctx.runOnClient(mc -> air.setEnabled(false));
+
+        // ---- hidden settings, in the real menu ----
+        var cross = reg.crosshair;
+        ctx.runOnClient(mc -> { mc.player.setPitch(0f); reg.manager.resetAll(); VexxClient.openMenu(mc); gui.inspect(cross); });
+        ctx.waitTicks(25);
+        check(drawnInMenu(ctx, cross, "Gap") && drawnInMenu(ctx, cross, "Size"), "a Cross crosshair lists Size and Gap");
+        ctx.takeScreenshot("p2_hidden_cross");
+        ctx.runOnClient(mc -> setting(cross, "Style", "Dot"));
+        ctx.waitTicks(10);
+        check(!drawnInMenu(ctx, cross, "Gap") && !drawnInMenu(ctx, cross, "Size") && drawnInMenu(ctx, cross, "Thickness"), "a Dot crosshair hides them and keeps Thickness");
+        ctx.takeScreenshot("p2_hidden_dot");
+        ctx.runOnClient(mc -> gui.inspect(reg.skies));
+        ctx.waitTicks(15);
+        check(!drawnInMenu(ctx, reg.skies, "Flash strength"), "Sky Mod on Sunset lists no lightning settings");
+        ctx.takeScreenshot("p2_hidden_sunset");
+        ctx.runOnClient(mc -> reg.skies.preset.set("Lightning"));
+        ctx.waitTicks(10);
+        check(drawnInMenu(ctx, reg.skies, "Flash strength"), "choosing Lightning brings them in");
+        ctx.takeScreenshot("p2_hidden_lightning");
+        ctx.runOnClient(mc -> { mc.setScreen(null); reg.manager.resetAll(); gui.layout.set(dev.vexx.client.gui.ClickGui.COLUMNS); });
+        ctx.waitTicks(10);
+    }
+
+    private void themePicker(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        standStill(ctx, reg, sp);
+        var picker = reg.visualTheme;
+        String[] wornIds = {"wings", "custom_cape", "particle_trail", "aura_rings"};
+        ctx.runOnClient(mc -> {
+            for (String id : wornIds) reg.manager.get(id).orElseThrow().setEnabled(true);
+            reg.atmosphere.setEnabled(true);
+            mc.options.setPerspective(net.minecraft.client.option.Perspective.THIRD_PERSON_BACK);
+            mc.player.setPitch(8f);
+        });
+        ctx.waitTicks(40);
+        java.util.function.Supplier<String> colours = () -> ctx.computeOnClient(mc -> {
+            StringBuilder out = new StringBuilder();
+            for (String id : new String[]{"wings", "custom_cape", "particle_trail", "aura_rings", "particle_aura", "hit_effects"})
+                out.append(settingOf(reg.manager.get(id).orElseThrow(), "Colours").get()).append(' ');
+            return out.append(reg.atmosphere.look.get()).toString();
+        });
+        Path previous = null;
+        for (String name : new String[]{"Obsidian", "Frost", "Graphite", "Champagne", "Silver"}) {
+            openCards(ctx, picker);
+            if (name.equals("Obsidian")) ctx.takeScreenshot("p2_theme_gallery");
+            boolean clicked = clickCard(ctx, name);
+            closeMenu(ctx);
+            ctx.waitTicks(20);
+            String now = colours.get();
+            String expected = (name + " ").repeat(6) + dev.vexx.client.modules.visuals.VisualTheme.skyFor(name);
+            check(clicked && now.equals(expected), "clicking the " + name + " card colours every cosmetic and picks its sky (" + now + ")");
+            Path shot = ctx.takeScreenshot("p2_theme_world_" + name);
+            if (previous != null) check(changed(previous, shot) > 0.002, "the world looks different in " + name + " (" + pct(changed(previous, shot)) + ")");
+            previous = shot;
+        }
+        // from the settings list
+        ctx.runOnClient(mc -> setting(picker, "Theme", "Frost"));
+        ctx.waitTicks(10);
+        check(colours.get().startsWith("Frost Frost Frost Frost"), "choosing a theme in the settings list applies it too (" + colours.get() + ")");
+        // a saved profile keeps each cosmetic's own colour
+        ctx.runOnClient(mc -> setting(reg.manager.get("wings").orElseThrow(), "Colours", "Champagne"));
+        ctx.runOnClient(mc -> VexxClient.config().saveProfile("phase2theme"));
+        ctx.runOnClient(mc -> setting(picker, "Theme", "Graphite"));
+        ctx.waitTicks(10);
+        ctx.runOnClient(mc -> {
+            try { VexxClient.config().loadProfile("phase2theme"); } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+        });
+        ctx.waitTicks(10);
+        check(colours.get().startsWith("Champagne Frost"), "loading a profile keeps the colours saved for each cosmetic (" + colours.get() + ")");
+        ctx.runOnClient(mc -> { reg.manager.resetAll(); mc.options.setPerspective(net.minecraft.client.option.Perspective.FIRST_PERSON); mc.player.setPitch(0f); });
+        ctx.waitTicks(10);
+    }
+
     // ---------------------------------------------------------------- title screen
 
     private void titleScreen(ClientGameTestContext ctx) {
@@ -1466,31 +1847,118 @@ public class VexxGameTest implements FabricClientGameTest {
         return all.toString();
     }
 
-    /**
-     * The blocks that differ between two readings of {@link #blocksAround}, by name and place. Grass and dirt turning
-     * into each other is the game's own doing (the ground under the removed showcase blocks grows back), so it is
-     * only noted.
-     */
-    private static String changes(String before, String after, int reach) {
-        if (before.equals(after)) return "";
+    /** Every block that differs between two readings of {@link #blocksAround}: "dx dy dz: before -> after". */
+    private static java.util.List<String[]> differences(String before, String after, int reach) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        if (before.equals(after)) return out;
         String[] a = before.split(","), b = after.split(",");
-        int side = reach * 2 + 1, high = 19, grass = 0;
-        StringBuilder out = new StringBuilder();
+        int side = reach * 2 + 1, high = 19;
         for (int i = 0; i < a.length; i++) {
             if (a[i].equals(b[i])) continue;
             var was = net.minecraft.block.Block.getStateFromRawId(Integer.parseInt(a[i]));
             var now = net.minecraft.block.Block.getStateFromRawId(Integer.parseInt(b[i]));
-            boolean wasSoil = was.isOf(net.minecraft.block.Blocks.GRASS_BLOCK) || was.isOf(net.minecraft.block.Blocks.DIRT);
-            boolean nowSoil = now.isOf(net.minecraft.block.Blocks.GRASS_BLOCK) || now.isOf(net.minecraft.block.Blocks.DIRT);
-            if (wasSoil && nowSoil) {
-                grass++;
-                continue;
-            }
-            if (out.length() < 300) out.append(was.getBlock().getName().getString()).append(" -> ").append(now.getBlock().getName().getString())
-                    .append(" at ").append(i / (high * side) - reach).append(' ').append(i / side % high - 2).append(' ').append(i % side - reach).append("; ");
+            out.add(new String[]{(i / (high * side) - reach) + " " + (i / side % high - 2) + " " + (i % side - reach),
+                    was.toString().replace("Block{minecraft:", "").replace("}", "") + " -> " + now.toString().replace("Block{minecraft:", "").replace("}", "")});
         }
-        if (grass > 0) System.out.println("[VexxGameTest] INFO grass grew or died on " + grass + " block(s) during the preview");
-        return out.toString();
+        return out;
+    }
+
+    /** Prints each change and a count of each kind of change, and returns the number of changed blocks. */
+    private static int report(String what, java.util.List<String[]> found) {
+        java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+        for (String[] d : found) kinds.merge(d[1], 1, Integer::sum);
+        System.out.println("[VexxGameTest] INFO blocks " + what + ": " + found.size() + " changed " + kinds);
+        for (int i = 0; i < Math.min(40, found.size()); i++) System.out.println("[VexxGameTest] INFO   at " + found.get(i)[0] + "  " + found.get(i)[1]);
+        return found.size();
+    }
+
+    private static String changes(String before, String after, int reach) {
+        var found = differences(before, after, reach);
+        if (found.isEmpty()) return "";
+        report("changed during the preview", found);
+        return found.size() + " blocks, first " + found.get(0)[1] + " at " + found.get(0)[0];
+    }
+
+    private void randomTicks(TestSingleplayerContext sp, int speed) {
+        sp.getServer().runCommand("gamerule random_tick_speed " + speed);
+    }
+
+    /**
+     * Which blocks can change around a Fake Base test, and why. The same comparison blocks the texture test uses are placed
+     * and removed, then the world is read again with the preview off and with it on, at three random tick speeds.
+     */
+    private void blockChanges(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        var base = reg.fakeBase;
+        var blocks = showcaseBlocks();
+        double[] home = ctx.computeOnClient(mc -> new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()});
+        ctx.runOnClient(mc -> reg.manager.resetAll());
+        sp.getServer().runCommand("kill @e[type=!minecraft:player]");
+        sp.getServer().runCommand("gamemode creative @a");
+        sp.getServer().runCommand("execute as @a at @s run tp @s ~90 -60 ~-90 0 25");
+        ctx.waitTicks(80);
+        int[] me = ctx.computeOnClient(mc -> new int[]{mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()});
+        int ox = me[0] - 7, oy = me[1], oz = me[2] + 7;
+        java.util.function.Supplier<String> read = () -> sp.getServer().computeOnServer(server -> blocksAround(server, me[0], oy, me[2], 24));
+        Runnable placeAndRemove = () -> {
+            for (var b : blocks) sp.getServer().runCommand("setblock " + (ox + b.x()) + " " + (oy + b.y()) + " " + (oz + b.z()) + " " + b.state() + " strict");
+            ctx.waitTicks(60);
+            for (var b : blocks) sp.getServer().runCommand("setblock " + (ox + b.x()) + " " + (oy + b.y()) + " " + (oz + b.z()) + " air strict");
+            ctx.waitTicks(40);
+        };
+        ctx.runOnClient(mc -> {
+            try {
+                base.store.save(new dev.vexx.client.fakebase.BaseLayout("Block showcase", blocks));
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            base.choose("Block showcase");
+        });
+
+        // 1. random ticks sped up, preview never switched on: whatever changes here is the world's own doing
+        randomTicks(sp, 300);
+        String s0 = read.get();
+        placeAndRemove.run();
+        String s1 = read.get();
+        int left = report("left behind by the comparison blocks (random ticks x100, preview OFF)", differences(s0, s1, 24));
+        ctx.waitTicks(200);
+        int drift = report("changing afterwards (random ticks x100, preview OFF)", differences(s1, read.get(), 24));
+        check(left + drift > 0, "with random ticks sped up, blocks change although the preview is never on (" + left + " after removing the comparison blocks, " + drift + " later)");
+
+        // 2. random ticks off: nothing at all may change, with or without the preview
+        randomTicks(sp, 0);
+        ctx.waitTicks(20);
+        String t0 = read.get();
+        placeAndRemove.run();
+        String t1 = read.get();
+        report("left behind by the comparison blocks (random ticks off)", differences(t0, t1, 24));
+        ctx.waitTicks(200);
+        String t2 = read.get();
+        check(differences(t1, t2, 24).isEmpty(), "random ticks off, preview off: no block changes in 200 ticks (" + changes(t1, t2, 24) + ")");
+        ctx.runOnClient(mc -> { base.setEnabled(true); base.placeHere(); });
+        ctx.waitTicks(200);
+        String t3 = read.get();
+        check(differences(t2, t3, 24).isEmpty(), "random ticks off, preview on: no block changes in 200 ticks (" + changes(t2, t3, 24) + ")");
+        ctx.runOnClient(mc -> base.setEnabled(false));
+
+        // 3. the game's normal speed, as the first failing run had it
+        randomTicks(sp, 3);
+        String u0 = read.get();
+        placeAndRemove.run();
+        String u1 = read.get();
+        report("left behind by the comparison blocks (normal random ticks)", differences(u0, u1, 24));
+        for (int round = 1; round <= 3; round++) {
+            String off0 = read.get();
+            ctx.waitTicks(200);
+            report("changing with the preview OFF, normal random ticks, round " + round, differences(off0, read.get(), 24));
+            ctx.runOnClient(mc -> { base.setEnabled(true); base.placeHere(); });
+            String on0 = read.get();
+            ctx.waitTicks(200);
+            report("changing with the preview ON, normal random ticks, round " + round, differences(on0, read.get(), 24));
+            ctx.runOnClient(mc -> base.setEnabled(false));
+        }
+        sp.getServer().runCommand("execute as @a at @s run tp @s " + home[0] + " " + home[1] + " " + home[2]);
+        ctx.runOnClient(mc -> reg.manager.resetAll());
+        ctx.waitTicks(20);
     }
 
     private void press(ClientGameTestContext ctx, Module m, String row, int button) {
@@ -1720,9 +2188,7 @@ public class VexxGameTest implements FabricClientGameTest {
         return Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
     }
 
-    /** Builds a row of awkward blocks for real, then shows the same blocks as a preview in the same place and compares. */
-    private void fakeBaseTextures(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
-        var base = reg.fakeBase;
+    private static java.util.List<dev.vexx.client.fakebase.BaseLayout.Block> showcaseBlocks() {
         String[][] rows = {
             {"stone_slab[type=bottom]", "oak_slab[type=top]", "oak_stairs[facing=east]", "stone_brick_stairs[facing=north,half=top]",
              "oak_fence[east=true]", "oak_fence[west=true]", "cobblestone_wall", "glass_pane[east=true,west=true]", "chest[facing=north]",
@@ -1743,6 +2209,13 @@ public class VexxGameTest implements FabricClientGameTest {
         blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(4, 0, 3, "minecraft:stone"));
         for (int x = 6; x < 15; x++) blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(x, 1, 4, x % 2 == 0 ? "minecraft:stone_bricks" : "minecraft:oak_stairs[facing=south]"));
         for (int x = 11; x < 15; x++) blocks.add(new dev.vexx.client.fakebase.BaseLayout.Block(x, 2, 4, "minecraft:spruce_planks"));
+        return blocks;
+    }
+
+    /** Builds a row of awkward blocks for real, then shows the same blocks as a preview in the same place and compares. */
+    private void fakeBaseTextures(ClientGameTestContext ctx, ModuleRegistry reg, TestSingleplayerContext sp) {
+        var base = reg.fakeBase;
+        var blocks = showcaseBlocks();
 
         sp.getServer().runCommand("time set 6000");
         sp.getServer().runCommand("kill @e[type=!minecraft:player]");
